@@ -918,13 +918,16 @@
       const params = new URLSearchParams(location.search);
       const source = (params.get('utm_source') || '').trim();
       const clickId = params.has('ttclid') || params.has('tik_tok_click_id');
-      const fromInstagram = /^(instagram|ig)$/i.test(source) || /(?:^|\.)instagram\.com$/i.test(referrerHost);
-      const fromFacebook = /^(facebook|fb|meta)$/i.test(source) || /(?:^|\.)(facebook|fb)\.com$/i.test(referrerHost);
-      const fromTikTok = clickId || /^(tiktok|tik_tok|tt)$/i.test(source)
-        || /(?:^|\.)(tiktok\.com|tiktokv\.com|tiktokcdn\.com)$/i.test(referrerHost);
-      const fromThreads = /^threads$/i.test(source) || /(?:^|\.)threads\.(net|com)$/i.test(referrerHost);
-      const fromWhatsApp = /^(whatsapp|wa)$/i.test(source) || /(?:^|\.)whatsapp\.com$/i.test(referrerHost);
-      let channel = fromWhatsApp ? 'whatsapp' : fromThreads ? 'threads' : fromInstagram ? 'instagram' : fromFacebook ? 'facebook' : fromTikTok ? 'tiktok' : 'other';
+      const channels = [
+        ['instagram', /^(instagram|ig)$/i, /(?:^|\.)instagram\.com$/i],
+        ['facebook', /^(facebook|fb|meta)$/i, /(?:^|\.)(facebook|fb)\.com$/i],
+        ['threads', /^threads?$/i, /(?:^|\.)threads\.(net|com)$/i],
+        ['whatsapp', /^(whatsapp|wa)$/i, /(?:^|\.)whatsapp\.com$/i],
+        ['tiktok', /^(tiktok|tik_tok|tt)$/i, /(?:^|\.)(tiktok\.com|tiktokv\.com|tiktokcdn\.com)$/i],
+      ];
+      const taggedChannel = channels.find(([, pattern]) => pattern.test(source))?.[0];
+      const referringChannel = channels.find(([, , pattern]) => pattern.test(referrerHost))?.[0];
+      let channel = taggedChannel || (clickId ? 'tiktok' : referringChannel) || 'other';
       try {
         const attributionKey = 'archivio-scarpe-traffic-source';
         if (channel !== 'other') sessionStorage.setItem(attributionKey, channel);
