@@ -319,7 +319,7 @@
 <section class="panel panel-wide" id="sectionsPanel" hidden><h2>Aperture per sezione</h2><ul id="sectionCounts"></ul></section>
 <section class="panel panel-wide" aria-labelledby="feedListHeading">
 <h2 id="feedListHeading">Listini Awin per advertiser</h2>
-<p class="muted">Articoli nel listino e offerte effettivamente pubblicate nell’ultimo aggiornamento.</p>
+<p class="muted">Articoli nel feed e offerte pubblicate per i venditori presenti nel catalogo.</p>
 <div id="feedList" aria-live="polite">Caricamento dei listini…</div>
 </section>
 <section class="panel panel-wide" aria-labelledby="exportsHeading">
@@ -554,13 +554,14 @@ function renderQuality(report){
 }
 function renderFeedList(feeds){
  const target=document.getElementById('feedList');
- if(!feeds.length){target.textContent='Nessun listino disponibile.';return;}
+ const publishedFeeds=feeds.filter(feed=>Number(feed.published)>0);
+ if(!publishedFeeds.length){target.textContent='Nessun advertiser con offerte pubblicate.';return;}
  const table=document.createElement('table');
  table.className='data-table';
  const head=table.createTHead().insertRow();
  for(const label of ['Advertiser','Articoli nel feed','Offerte pubblicate'])appendText(head,'th',label).scope='col';
  const body=table.createTBody();
- for(const feed of [...feeds].sort((a,b)=>a.merchant.localeCompare(b.merchant,'it'))){
+ for(const feed of publishedFeeds.sort((a,b)=>a.merchant.localeCompare(b.merchant,'it'))){
   const row=body.insertRow();
   appendText(row,'th',feed.merchant).scope='row';
   appendText(row,'td',formatNumber.format(feed.rows));
