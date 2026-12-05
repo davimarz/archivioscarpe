@@ -925,18 +925,22 @@
         ['whatsapp', /^(whatsapp|wa)$/i, /(?:^|\.)whatsapp\.com$/i],
         ['tiktok', /^(tiktok|tik_tok|tt)$/i, /(?:^|\.)(tiktok\.com|tiktokv\.com|tiktokcdn\.com)$/i],
       ];
+      const fromTelegram = /^telegram$/i.test(source);
       const taggedChannel = channels.find(([, pattern]) => pattern.test(source))?.[0];
       const referringChannel = channels.find(([, , pattern]) => pattern.test(referrerHost))?.[0];
       let channel = taggedChannel || (clickId ? 'tiktok' : referringChannel) || 'other';
       try {
         const attributionKey = 'archivio-scarpe-traffic-source';
-        if (channel !== 'other') sessionStorage.setItem(attributionKey, channel);
+        if (fromTelegram) {
+          channel = 'other';
+          sessionStorage.removeItem(attributionKey);
+        } else if (channel !== 'other') sessionStorage.setItem(attributionKey, channel);
         else {
           const stored = sessionStorage.getItem(attributionKey);
           if (/^(instagram|facebook|tiktok|threads|whatsapp)$/.test(stored || '')) channel = stored;
         }
       } catch {}
-      let campaign = channel !== 'other' ? awinCatalog.instagramCampaign(params.get('utm_campaign')) : '';
+      let campaign = fromTelegram ? 'telegram' : channel !== 'other' ? awinCatalog.instagramCampaign(params.get('utm_campaign')) : '';
       if (channel === 'tiktok') {
         const medium = (params.get('utm_medium') || '').trim().toLowerCase();
         const paid = clickId || /^(paid[_-]?social|paid|cpc|cpm|ppc)$/.test(medium);
