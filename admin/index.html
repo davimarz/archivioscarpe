@@ -282,6 +282,7 @@
 <button type="button" data-social="Facebook" aria-pressed="false">Facebook</button>
 <button type="button" data-social="Threads" aria-pressed="false">Threads</button>
 <button type="button" data-social="WhatsApp" aria-pressed="false">WhatsApp</button>
+<button type="button" data-social="Telegram" aria-pressed="false">Telegram</button>
 </div>
 <div class="topic-block">
 
@@ -543,7 +544,7 @@ function renderTraffic(currentReport,previousReport){
 function renderQuality(report){
  const list=document.getElementById('qualityList');
  const social=['instagram','facebook','tiktok','threads','whatsapp'].reduce((sum,key)=>sum+Number(report[key]||0),0);
- const tagged=report.campaigns.reduce((sum,row)=>sum+Number(row.visits),0);
+ const tagged=report.campaigns.filter(row=>row.source!=='other').reduce((sum,row)=>sum+Number(row.visits),0);
  const covered=report.stores.reduce((sum,row)=>sum+Number(row.clicks),0);
  const entries=[];
  if(tagged<social)entries.push('Visite social con campagna identificata: '+formatNumber.format(tagged)+' su '+formatNumber.format(social));
@@ -588,7 +589,7 @@ function downloadCsv(name,rows){
  const columns=Object.keys(rows[0]),content='\uFEFF'+[columns.join(';'),...rows.map(row=>columns.map(column=>csvCell(row[column])).join(';'))].join('\n');
  const url=URL.createObjectURL(new Blob([content],{type:'text/csv;charset=utf-8'})),link=document.createElement('a');link.href=url;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
-const socialChannels=[['instagram','Instagram'],['facebook','Facebook'],['tiktok','TikTok'],['threads','Threads'],['whatsapp','WhatsApp'],['other','Dirette, ricerca e altre sorgenti']];
+const socialChannels=[['instagram','Instagram'],['facebook','Facebook'],['tiktok','TikTok'],['threads','Threads'],['whatsapp','WhatsApp'],['telegram','Telegram'],['other','Dirette, ricerca e altre sorgenti']];
 let socialRows=[];
 let activeSocial='TikTok', latestSocialReport, latestSocialComparison;
 for(const button of document.querySelectorAll('[data-social]')){
@@ -608,13 +609,15 @@ function renderSocialComparison(report,previous){
  target.replaceChildren();exportButton.disabled=!report;
  if(!report){socialRows=[];status.textContent='Caricamento del confronto…';return;}
  const total=Number(report.visits);
+ const telegram=(data,key)=>data.campaigns.filter(row=>row.source==='other'&&row.name==='telegram')
+  .reduce((sum,row)=>sum+Number(row[key]),0);
  socialRows=socialChannels.map(([source,canale])=>{
-  const visite=source==='other'
-   ? Math.max(0,total-Number(report.instagram||0)-Number(report.facebook||0)-Number(report.tiktok||0)-Number(report.threads||0)-Number(report.whatsapp||0))
+  const visite=source==='telegram'?telegram(report,'visits'):source==='other'
+   ? Math.max(0,total-Number(report.instagram||0)-Number(report.facebook||0)-Number(report.tiktok||0)-Number(report.threads||0)-Number(report.whatsapp||0)-telegram(report,'visits'))
    : Number(report[source]||0);
   return {canale,visite,quota_percento:total?Number((100*visite/total).toFixed(1)):null,
-   variazione_visite:visite-Number(previous[source]||0),
-   clic_awin_tracciati:report.campaigns.filter(row=>row.source===source).reduce((sum,row)=>sum+Number(row.clicks),0)};
+   variazione_visite:visite-(source==='telegram'?telegram(previous,'visits'):Number(previous[source]||0)),
+   clic_awin_tracciati:source==='telegram'?telegram(report,'clicks'):report.campaigns.filter(row=>row.source===source&&!(source==='other'&&row.name==='telegram')).reduce((sum,row)=>sum+Number(row.clicks),0)};
  }).sort((a,b)=>b.visite-a.visite);
  if(activeSocial==='Threads'&&report.threads==null){
   status.textContent='Il tracciamento separato di Threads non è ancora attivo.';
