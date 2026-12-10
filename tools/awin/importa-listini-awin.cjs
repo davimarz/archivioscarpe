@@ -13,7 +13,7 @@ const reportFile = 'catalogo-awin-report.json';
 const trackedFiles = [catalogFile, indexFile, reportFile];
 const sourceExtension = /\.(?:csv|tsv|jsonl|ndjson)(?:\.gz)?$|\.gz$/i;
 const isFootwear = require('../../assets/footwear.js');
-const MINIMUM_DISCOUNT_PERCENT = 10;
+const MINIMUM_DISCOUNT_PERCENT = 25;
 
 function* csvRows(text, separator) {
   let row = [];
@@ -404,7 +404,10 @@ function main() {
   if (!products.length) throw new Error('Il catalogo generato non contiene offerte.');
   if (fs.existsSync(previousReportPath)) {
     const previous = JSON.parse(fs.readFileSync(previousReportPath, 'utf8'));
+    // Il calo atteso da un cambio intenzionale di soglia (es. 10% -> 25%)
+    // non deve bloccare la pubblicazione: il controllo vale a soglia invariata.
     if (previous.selectionPolicy === 'lowest-price-by-brand-and-model' && Number.isInteger(previous.publishedOffers) &&
+        (previous.minimumDiscountPercent ?? MINIMUM_DISCOUNT_PERCENT) === MINIMUM_DISCOUNT_PERCENT &&
         products.length < previous.publishedOffers * 0.7) {
       throw new Error('Offerte in calo di oltre il 30% (' + previous.publishedOffers + ' → ' +
         products.length + '). Controlla i listini prima di sostituire il catalogo.');
