@@ -192,27 +192,28 @@ const manidaVerifiedPrices = new Map([
   ['43576516608247', new Map([[18500, 36500]])],
 ]);
 
-function offer(record, merchant) {
+function offer(record, merchant, rejected) {
+  const reject = reason => { if (rejected) rejected[reason] = (rejected[reason] ?? 0) + 1; return null; };
   const name = pick(record.product_name, record.title);
   const category = [record.merchant_category, record.merchant_product_category_path, record.category_name, record.product_type, record.google_product_category].map(clean).join(' ');
-  if (!isFootwear(name, category) && !isFootwear(name, record.google_product_category)) return null;
+  if (!isFootwear(name, category) && !isFootwear(name, record.google_product_category)) return reject('notFootwear');
   const availability = normalize(pick(record.availability, record.in_stock, record.stock_status));
-  if (/^(?:0|no|false|out[ _-]?of[ _-]?stock|sold[ _-]?out|unavailable|esaurito|non disponibile|pre[ _-]?order)$/.test(availability)) return null;
+  if (/^(?:0|no|false|out[ _-]?of[ _-]?stock|sold[ _-]?out|unavailable|esaurito|non disponibile|pre[ _-]?order)$/.test(availability)) return reject('unavailable');
   // Filtro italiano esplicito quando il feed dichiara lingua/paese: valori
   // diversi da italiano/IT sono scartati. Se il feed non li dichiara, la
   // garanzia viene dalla selezione dei soli feed IT nell'automazione Awin.
   const language = normalize(pick(record.language, record.language_code, record.product_language,
     record.locale, record.feed_language));
-  if (language && !/^(?:it|ita|italiano|italian|it[-_ ]it)$/.test(language)) return null;
+  if (language && !/^(?:it|ita|italiano|italian|it[-_ ]it)$/.test(language)) return reject('nonItalian');
   const country = normalize(pick(record.country, record.country_code, record.feed_country, record.region));
-  if (country && !/^(?:it|ita|italia|italy)$/.test(country)) return null;
+  if (country && !/^(?:it|ita|italia|italy)$/.test(country)) return reject('nonItalian');
   const currency = pick(record.currency, record.currency_code) ||
     (/^(?:EUR\s*|€\s*)\d|\d\s*(?:EUR|€)$/i.test(clean(record.product_price_old)) ? 'EUR' : '');
   const feedCurrent = [record.sale_price, record.search_price, record.store_price, record.price, record.display_price]
     .map(value => cents(value, currency)).find(value => value > 0);
   const image = https(pick(record.merchant_image_url, record.aw_image_url, record.image_link));
   const url = trackingLink(record, merchant);
-  if (!name || !feedCurrent || !image || !url) return null;
+  if (!name || !feedCurrent || !image || !url) return reject('incomplete');
   const storeUrl = pick(record.merchant_deep_link, record.merchant_product_url, record.link);
   const verified = verifiedStorePrices[merchant]?.[storeUrl]?.[feedCurrent];
   const current = verified?.current ?? feedCurrent;
@@ -340,6 +341,7 @@ function main() {
   for (const { name } of feeds) {
     const merchant = name.replace(sourceExtension, '');
     let rowCount = 0, offerCount = 0, skipped = 0, missingPrice = 0, unexpectedCurrency = 0;
+    const rejected = {};
     const reportInvalid = (record, columns, expected) => {
       skipped++;
       if (skipped <= 5) console.warn(name + ' | record CSV ' + record +
@@ -352,7 +354,7 @@ function main() {
         const unit = pick(record.currency, record.currency_code);
         if (prices.every(value => value == null || clean(value) === '')) missingPrice++;
         if (unit && !/^(EUR|€)$/i.test(unit)) unexpectedCurrency++;
-        const item = offer(record, merchant);
+        const item = offer(record, merchant, rejected);
         if (!item) continue;
         if (audit) item.auditSignature = JSON.stringify([
           item.name, pick(record.colour, record.color), pick(record['fashion:size'], record.size)
@@ -367,14 +369,23 @@ function main() {
     console.log(merchant + ' | ' + offerCount + ' offerte utilizzabili su ' + (rowCount + skipped) + ' righe' +
       (skipped ? ' | ' + skipped + ' record CSV saltati' : ''));
     console.log(merchant + ' | prezzi mancanti: ' + missingPrice + ' | valuta inattesa: ' + unexpectedCurrency);
-    feedStats.push({ merchant, rows: rowCount + skipped, usable: offerCount, skipped, missingPrice, unexpectedCurrency });
+    if (skipped) rejected.invalidRecord = skipped;
+    feedStats.push({ merchant, rows: rowCount + skipped, usable: offerCount, skipped, missingPrice, unexpectedCurrency, rejected });
   }
   const discountedOffers = allOffers.filter(item => {
     const original = cents(item.originalPrice, 'EUR');
-    if (!(original > item.current)) return false;
-    const discount = (original - item.current) / original * 100;
-    return discount >= MINIMUM_DISCOUNT_PERCENT - 1e-9 && discount <= 99;
+    const discount = original > item.current ? (original - item.current) / original * 100 : NaN;
+    const keep = discount >= MINIMUM_DISCOUNT_PERCENT - 1e-9 && discount <= 99;
+    if (!keep) {
+      const feed = feedStats.find(entry => entry.merchant === item.merchant);
+      if (feed) feed.rejected.belowMinimumDiscount = (feed.rejected.belowMinimumDiscount ?? 0) + 1;
+    }
+    return keep;
   });
+  const discountedByMerchant = new Map();
+  for (const item of discountedOffers) {
+    discountedByMerchant.set(item.merchant, (discountedByMerchant.get(item.merchant) ?? 0) + 1);
+  }
   const cheapest = cheapestOffers(discountedOffers);
   const band = card => {
     const price = Number(card.price.replace(',', '.'));
@@ -423,7 +434,12 @@ function main() {
     minimumDiscountPercent: MINIMUM_DISCOUNT_PERCENT,
     discountPricePolicy: 'previous-and-current',
     selectionPolicy: 'lowest-price-by-brand-and-model',
-    feeds: feedStats.map(feed => ({ ...feed, published: publishedByMerchant.get(feed.merchant) ?? 0 })),
+    feeds: feedStats.map(feed => {
+      const published = publishedByMerchant.get(feed.merchant) ?? 0;
+      const discounted = discountedByMerchant.get(feed.merchant) ?? 0;
+      return { ...feed, discounted, published,
+        rejected: { ...feed.rejected, duplicateOrHigherPrice: Math.max(0, discounted - published) } };
+    }),
     sourceRows: feedStats.reduce((sum, feed) => sum + feed.rows, 0),
     usableOffers: allOffers.length,
     comparedOffers: cheapest.length,

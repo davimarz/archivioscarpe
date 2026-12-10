@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>Amministrazione · Archivio Scarpe</title>
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#141414">
 <link rel="icon" type="image/svg+xml" href="../assets/archivio-scarpe-lime.svg">
-<link rel="stylesheet" href="../assets/guardaroba.css?v=7">
+<link rel="stylesheet" href="../assets/guardaroba.css?v=8">
 <style>
   body {
     margin: 0;
@@ -215,27 +215,211 @@
   }
 
   [hidden] { display:none !important; }
-  body { background:#f3f6fa; color:#16273b; }
-  #dashboard { font-size:.95rem; line-height:1.45; }
-  #dashboard .dashboard-grid { gap:12px; }
-  #dashboard .panel, #dashboardMetrics > div { background:white; border:1px solid #d6dfe9; border-radius:10px; }
-  #dashboard .panel { padding:clamp(12px,2.5vw,20px); }
-  #dashboard h2 { font-size:1.1rem; line-height:1.25; margin:0 0 10px; }
-  #dashboard h3 { font-size:.95rem; line-height:1.3; margin:10px 0 6px; }
-  #dashboard .muted, #dashboard .data-table td::before { color:#48596d; }
-  #dashboard button, #dashboard select, #dashboard input[type=date] { min-height:40px; border-radius:6px; }
-  #dashboard .social-tabs { display:flex; flex-wrap:wrap; gap:6px; }
-  #dashboard .social-tabs button { flex:0 1 auto; padding-inline:9px; }
-  #dashboard .report-block { margin-top:14px; }
-  #dashboard .chart-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr)); }
-  #dashboard .chart-grid:empty, #dashboard .insight-grid:empty, #dashboard .quality-list:empty, #dashboard .trend-scroll:empty, #dashboard .muted:empty { display:none; }
-  #dashboard .data-table th, #dashboard .data-table td { line-height:1.35; overflow-wrap:anywhere; }
-  #dashboard #dashboardMetrics > div { padding:9px 10px; }
-  #dashboard #dashboardMetrics dd { font-size:1.35rem; }
-  @media (max-width:580px) {
-    #dashboard .insight-grid { grid-template-columns:minmax(0,1fr); }
-    #dashboard button, #dashboard select, #dashboard input[type=date] { min-height:44px; }
+
+  /* Amministrazione coerente con il tema Dark premium dell'app.
+     Le vecchie variabili --paper/--wash/--rule non esistono più nel foglio
+     condiviso: qui vengono riallineate alle superfici scure correnti. */
+  :root {
+    --paper: var(--surface);
+    --wash: var(--surface-2);
+    --rule: var(--line);
+    --admin-warning: #ffd166;
   }
+  * { box-sizing: border-box; }
+  html { color-scheme: dark; }
+  body {
+    min-height: 100vh;
+    padding: clamp(14px, 4vw, 40px);
+    background:
+      radial-gradient(ellipse 90% 30% at 50% -6%, rgba(200,243,29,.10), transparent 70%),
+      var(--bg);
+    color: var(--ink);
+  }
+  main {
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    background: var(--surface);
+    box-shadow: 0 18px 48px rgba(0,0,0,.38);
+    padding: clamp(18px, 4vw, 32px);
+  }
+  main:has(#dashboard:not([hidden])) { padding: clamp(14px, 3vw, 28px); }
+  main > a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 7px 13px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--lime);
+    font-weight: 800;
+    text-decoration: none;
+  }
+  main > a:hover { border-color: rgba(200,243,29,.65); }
+  .admin-header {
+    border-bottom: 1px solid var(--line);
+    padding: 16px 0 14px;
+    margin-bottom: 18px;
+  }
+  .admin-header h1 { color: var(--ink); }
+  .admin-header img { border-radius: 14px; }
+  h2, h3, label, summary { color: var(--ink); }
+  a { color: var(--lime); }
+  ::selection { background: var(--lime); color: var(--lime-ink); }
+
+  input, select {
+    min-height: 48px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--surface-2);
+    color: var(--ink);
+    color-scheme: dark;
+  }
+  input::placeholder { color: var(--muted); opacity: 1; }
+  input:-webkit-autofill {
+    -webkit-text-fill-color: var(--ink);
+    box-shadow: 0 0 0 1000px var(--surface-2) inset;
+    caret-color: var(--ink);
+  }
+  button {
+    min-height: 44px;
+    border: 1px solid var(--lime);
+    border-radius: 999px;
+    background: var(--lime);
+    color: var(--lime-ink);
+    font-weight: 800;
+  }
+  button:hover:not(:disabled) { filter: brightness(1.06); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  #recover, #signout, .panel-head button, .export-actions button,
+  .social-tabs button[aria-pressed="false"] {
+    border-color: var(--line);
+    background: var(--surface-2);
+    color: var(--ink);
+  }
+  #recover:hover:not(:disabled), #signout:hover:not(:disabled),
+  .panel-head button:hover:not(:disabled), .export-actions button:hover:not(:disabled),
+  .social-tabs button[aria-pressed="false"]:hover:not(:disabled) {
+    border-color: rgba(200,243,29,.65);
+    color: var(--lime);
+    filter: none;
+  }
+  :is(a, button, input, select, summary, [tabindex]):focus-visible {
+    outline: 3px solid var(--lime);
+    outline-offset: 3px;
+  }
+
+  #message:not(:empty) {
+    margin-top: 18px;
+    padding: 12px 14px;
+    border: 1px solid rgba(200,243,29,.45);
+    border-radius: 14px;
+    background: rgba(200,243,29,.10);
+    color: var(--ink);
+    font-weight: 700;
+  }
+  .muted, #dashboard .muted, #dashboard .data-table td::before { color: var(--muted); }
+
+  #dashboard { font-size: .95rem; line-height: 1.45; color: var(--ink); }
+  #dashboard .dashboard-grid { gap: 12px; }
+  #dashboard .panel, #dashboardMetrics > div {
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    box-shadow: 0 10px 28px rgba(0,0,0,.24);
+  }
+  #dashboard .panel { padding: clamp(14px, 2.5vw, 20px); }
+  #dashboard h2 { font-size: 1.1rem; line-height: 1.25; margin: 0 0 10px; }
+  #dashboard h3 { font-size: .95rem; line-height: 1.3; margin: 10px 0 6px; }
+  #dashboard button, #dashboard select, #dashboard input[type="date"] {
+    min-height: 44px;
+    border-radius: 999px;
+  }
+  #dashboard select, #dashboard input[type="date"] { border-radius: 14px; }
+  #dashboard .social-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+  #dashboard .social-tabs button { flex: 0 1 auto; padding-inline: 12px; }
+  #dashboard .report-block { margin-top: 14px; }
+  #dashboard .chart-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
+  #dashboard .chart-grid:empty, #dashboard .insight-grid:empty,
+  #dashboard .quality-list:empty, #dashboard .trend-scroll:empty,
+  #dashboard .muted:empty { display: none; }
+  #dashboard #dashboardMetrics > div { padding: 12px 14px; }
+  #dashboard #dashboardMetrics dt { color: var(--muted); font-weight: 700; }
+  #dashboard #dashboardMetrics dd { color: var(--ink); font-size: 1.45rem; }
+  .delta { color: var(--muted); }
+  .delta.positive, .status-good { color: var(--lime); }
+  .delta.negative { color: var(--danger); }
+  .status-attention { color: var(--admin-warning); }
+
+  .dashboard-nav a {
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--ink);
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .dashboard-nav a:hover { border-color: rgba(200,243,29,.65); color: var(--lime); }
+  .dashboard-group > h2 { border-bottom-color: var(--line); }
+  .topic-block + .topic-block { border-top-color: var(--line); }
+
+  .chart-card, .insight, .awin-store {
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--surface);
+    color: var(--ink);
+  }
+  .chart-card small, .insight span { color: var(--muted); }
+  .insight strong, .ranking-list strong { color: var(--lime); }
+  .chart-zero { stroke: var(--line); }
+  .quality-list li::marker { color: var(--lime); }
+
+  .data-table, .trend-table { color: var(--ink); }
+  .data-table th, .data-table td, .trend-table th, .trend-table td {
+    border-bottom: 1px solid var(--line);
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+  .data-table thead th, .trend-table thead th {
+    color: var(--muted);
+    font-size: .78rem;
+    letter-spacing: .02em;
+    text-transform: uppercase;
+  }
+  .data-table tbody tr:nth-child(even), .trend-table tbody tr:nth-child(even) {
+    background: rgba(255,255,255,.025);
+  }
+  .ranking-list li, #sectionCounts li { border-bottom-color: var(--line); }
+  .social-share meter {
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface-3);
+  }
+  .social-share meter::-webkit-meter-bar { background: var(--surface-3); }
+  .social-share meter::-webkit-meter-optimum-value { background: var(--lime); }
+  .social-share meter::-moz-meter-bar { background: var(--lime); }
+  .trend-scroll { scrollbar-color: var(--surface-3) var(--surface); }
+
+  @media (max-width: 680px) {
+    body { padding: 10px; }
+    main { border-radius: 20px; padding: 16px; }
+    main:has(#dashboard:not([hidden])) { padding: 12px; }
+    #dashboard .panel { padding: 14px; }
+    #dashboardMetrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #dashboard .data-table tbody tr { border-bottom-color: var(--line); }
+  }
+  @media (max-width: 580px) {
+    #dashboard .insight-grid { grid-template-columns: minmax(0, 1fr); }
+    #dashboard button, #dashboard select, #dashboard input[type="date"] { min-height: 44px; }
+    .social-share meter { display: none; }
+  }
+
+  /* Priorità admin: numeri grandi, tocchi comodi, dettaglio scarti leggibile. */
+  #dashboardMetrics dd { font-size: clamp(1.65rem, 7vw, 2.35rem); line-height: 1.05; }
+  #dashboard .social-tabs button { min-height: 44px; padding-inline: 14px; }
+  #feedList th small { display: block; margin-top: 3px; color: var(--muted); font-size: .78rem; font-weight: 500; line-height: 1.35; }
+  #awinStatus { font-weight: 700; }
 </style>
 </head>
 <body><main>
@@ -252,7 +436,7 @@
 </form>
 <section id="dashboard" hidden>
 <div class="top"><p id="identity"></p><button id="signout">Esci</button></div>
-<div class="stats-actions"><h2>Riepilogo</h2><div class="period-tools"><div>
+<div class="stats-actions"><h2>1 · Visite e click Awin</h2><div class="period-tools"><div>
 <label for="statsPeriod">Periodo</label>
 <select id="statsPeriod">
 <option value="today" selected>Oggi</option>
@@ -267,6 +451,7 @@
 <button type="submit">Applica date</button>
 </form>
 <p id="statsStatus" role="status"></p>
+<p class="muted">Periodo selezionato sopra. Visite e click Awin sono eventi reali raccolti dall’app; ordini e commissioni arrivano da Awin solo se il collegamento lato server è attivo.</p>
 <dl id="dashboardMetrics">
 <div><dt>Visite</dt><dd id="statVisits">—</dd><small class="delta" id="deltaVisits"></small></div>
 <div><dt>Clic Awin</dt><dd id="statClicks">—</dd><small class="delta" id="deltaClicks"></small></div>
@@ -274,15 +459,21 @@
 <div><dt>Commissioni approvate</dt><dd id="statCommission">—</dd><small class="delta" id="deltaCommission"></small></div>
 </dl>
 <div class="dashboard-grid">
+<section class="panel panel-wide" aria-labelledby="awinHeading">
+<div class="panel-head"><div><h2 id="awinHeading">Ordini e commissioni Awin</h2><p class="muted">Acquisti, valore delle calzature e commissioni attribuiti ad Archivio Scarpe nel periodo selezionato.</p></div></div>
+<p id="awinStatus" role="status">Verifica del collegamento Awin…</p><div id="awinTotals"></div>
+<div class="awin-store-list" id="footwearStores"></div><p class="muted" id="footwearNotes"></p>
+</section>
 <section class="panel panel-wide" id="socialOverview" aria-labelledby="socialHeading">
-<h2 id="socialHeading">Traffico dai social</h2>
+<h2 id="socialHeading">2 · Traffico per social</h2>
+<p class="muted">Scegli un canale: visite e click verso Awin attribuiti dai link tracciati nel periodo selezionato.</p>
 <div class="social-tabs" role="group" aria-label="Scegli il social">
 <button type="button" data-social="TikTok" aria-pressed="true">TikTok</button>
 <button type="button" data-social="Instagram" aria-pressed="false">Instagram</button>
-<button type="button" data-social="Facebook" aria-pressed="false">Facebook</button>
-<button type="button" data-social="Threads" aria-pressed="false">Threads</button>
 <button type="button" data-social="WhatsApp" aria-pressed="false">WhatsApp</button>
+<button type="button" data-social="Threads" aria-pressed="false">Threads</button>
 <button type="button" data-social="Telegram" aria-pressed="false">Telegram</button>
+<button type="button" data-social="Facebook" aria-pressed="false">Facebook</button>
 </div>
 <div class="topic-block">
 
@@ -309,20 +500,14 @@
 <section class="panel panel-wide" id="qualityPanel" hidden><h2>Copertura del tracciamento</h2>
 <div id="trafficInsights" class="insight-grid"></div><ul id="qualityList" class="quality-list"></ul>
 </section>
-<section class="panel panel-wide" aria-labelledby="awinHeading">
-<div class="panel-head"><div><h2 id="awinHeading">Risultati Awin</h2><p class="muted">Acquisti, valore delle calzature e commissioni attribuiti ad Archivio Scarpe.</p></div></div>
-<p id="awinStatus" role="status"></p><div id="awinTotals"></div>
-<div class="awin-store-list" id="footwearStores"></div><p class="muted" id="footwearNotes"></p>
-</section>
 <section class="panel panel-wide" aria-labelledby="catalogHeading">
-<h2 id="catalogHeading">Controllo catalogo</h2><p id="catalogStatus" class="muted" role="status">Analisi del catalogo…</p><div id="catalogMetrics" class="catalog-grid"></div>
+<h2 id="catalogHeading">3 · Situazione catalogo</h2><p id="catalogStatus" class="muted" role="status">Analisi del catalogo…</p><div id="catalogMetrics" class="catalog-grid"></div>
+<h3 id="feedListHeading">Per rivenditore Awin</h3>
+<p class="muted">Articoli presenti nel feed, offerte pubblicate dopo i filtri e totale scartato. Sono inclusi anche i rivenditori con 0 pubblicati.</p>
+<div id="feedList" aria-live="polite">Caricamento dei listini…</div>
+
 </section>
 <section class="panel panel-wide" id="sectionsPanel" hidden><h2>Aperture per sezione</h2><ul id="sectionCounts"></ul></section>
-<section class="panel panel-wide" aria-labelledby="feedListHeading">
-<h2 id="feedListHeading">Listini Awin per advertiser</h2>
-<p class="muted">Articoli nel feed e offerte pubblicate per i venditori presenti nel catalogo.</p>
-<div id="feedList" aria-live="polite">Caricamento dei listini…</div>
-</section>
 <section class="panel panel-wide" aria-labelledby="exportsHeading">
 <h2 id="exportsHeading">Esportazioni CSV</h2>
 <div class="export-actions">
@@ -521,7 +706,7 @@ async function loadTrend(range,current){
  if(!current())return;if(error)throw error;
  if(!data.length){status.textContent='Nessun dato nel periodo selezionato.';return;}
  if(data.length>1){
-  for(const [key,title,color] of [['visits','Visite','#173f6b'],['clicks','Clic Awin','#0b706e']]){
+  for(const [key,title,color] of [['visits','Visite','#c8f31d'],['clicks','Clic Awin','#7dd3fc']]){
    if(data.some(row=>Number(row[key])>0))charts.append(renderChart(data,key,title,color));
   }
  }
@@ -553,20 +738,29 @@ function renderQuality(report){
  list.replaceChildren(...entries.map(value=>{const item=document.createElement('li');item.textContent=value;return item;}));
  document.getElementById('qualityPanel').hidden=!entries.length&&!(report.clicks&&report.visitSessions);
 }
+function rejectedText(feed){
+ const labels={notFootwear:'non calzature',unavailable:'non disponibili',nonItalian:'non italiani',incomplete:'senza prezzo/immagine/link',belowMinimumDiscount:'sconto sotto il 10%',duplicateOrHigherPrice:'duplicati o prezzo più alto',invalidRecord:'record non validi'};
+ const parts=Object.entries(feed.rejected||{}).filter(([,value])=>Number(value)>0)
+  .map(([key,value])=>(labels[key]||key)+': '+formatNumber.format(value));
+ return parts.join(' · ');
+}
 function renderFeedList(feeds){
  const target=document.getElementById('feedList');
- const publishedFeeds=feeds.filter(feed=>Number(feed.published)>0);
- if(!publishedFeeds.length){target.textContent='Nessun advertiser con offerte pubblicate.';return;}
+ if(!feeds.length){target.textContent='Nessun listino registrato nei metadati del catalogo.';return;}
  const table=document.createElement('table');
  table.className='data-table';
  const head=table.createTHead().insertRow();
- for(const label of ['Advertiser','Articoli nel feed','Offerte pubblicate'])appendText(head,'th',label).scope='col';
+ for(const label of ['Rivenditore','Articoli nel feed','Pubblicati dopo i filtri','Scartati'])appendText(head,'th',label).scope='col';
  const body=table.createTBody();
- for(const feed of publishedFeeds.sort((a,b)=>a.merchant.localeCompare(b.merchant,'it'))){
+ const sorted=[...feeds].sort((a,b)=>(Number(b.published)||0)-(Number(a.published)||0)||a.merchant.localeCompare(b.merchant,'it'));
+ for(const feed of sorted){
   const row=body.insertRow();
-  appendText(row,'th',feed.merchant).scope='row';
-  appendText(row,'td',formatNumber.format(feed.rows));
+  const merchant=appendText(row,'th',feed.merchant);merchant.scope='row';
+  const detail=rejectedText(feed);
+  if(detail)appendText(merchant,'small','Scarti per filtro — '+detail);
+  appendText(row,'td',Number.isFinite(Number(feed.rows))&&feed.rows!=null?formatNumber.format(feed.rows):'nel feed: non registrato');
   appendText(row,'td',Number.isInteger(feed.published)?formatNumber.format(feed.published):'—');
+  appendText(row,'td',Number.isFinite(Number(feed.rows))&&Number.isInteger(feed.published)?formatNumber.format(Math.max(0,feed.rows-feed.published)):'non registrato');
  }
  target.replaceChildren(labelReportCells(table));
 }
@@ -574,10 +768,15 @@ async function loadCatalogHealth(current){
  const status=document.getElementById('catalogStatus'),metrics=document.getElementById('catalogMetrics');
  try{
   const response=await fetch('../catalogo-awin-report.json',{cache:'no-store'});if(!response.ok)throw new Error();const report=await response.json();if(!current())return;
-  const date=new Intl.DateTimeFormat('it-IT',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Rome'}).format(new Date(report.updatedAt));
-  status.textContent='Ultimo aggiornamento: '+date;metrics.replaceChildren();
+  const dateFormat=new Intl.DateTimeFormat('it-IT',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Rome'});
+  const date=dateFormat.format(new Date(report.updatedAt));
+  status.textContent='Ultimo aggiornamento listini: '+date+(report.filteredAt?' · Filtro sconto minimo '+(report.minimumDiscountPercent??10)+'% applicato il '+dateFormat.format(new Date(report.filteredAt)):'')+'. Filtri: solo disponibili, sconto verificato minimo '+(report.minimumDiscountPercent??10)+'%, con immagine, siti italiani in italiano, solo calzature.';
+  metrics.replaceChildren();
   renderFeedList(report.feeds);
-  setInsight(metrics,'Offerte pubblicate',formatNumber.format(report.publishedOffers));setInsight(metrics,'Listini presenti',formatNumber.format(report.feeds.length));
+  setInsight(metrics,'Prodotti pubblicati',formatNumber.format(report.publishedOffers));
+  setInsight(metrics,'Listini/feed',formatNumber.format(report.feeds.length));
+  setInsight(metrics,'Articoli nei feed',Number.isFinite(Number(report.sourceRows))?formatNumber.format(report.sourceRows):'non registrato');
+  setInsight(metrics,'Rivenditori con pubblicati',formatNumber.format(report.feeds.filter(feed=>Number(feed.published)>0).length)+' su '+formatNumber.format(report.feeds.length));
  }catch{if(current()){
   status.textContent='Controllo catalogo non disponibile.';
   document.getElementById('feedList').textContent='Elenco listini non disponibile.';
@@ -589,7 +788,7 @@ function downloadCsv(name,rows){
  const columns=Object.keys(rows[0]),content='\uFEFF'+[columns.join(';'),...rows.map(row=>columns.map(column=>csvCell(row[column])).join(';'))].join('\n');
  const url=URL.createObjectURL(new Blob([content],{type:'text/csv;charset=utf-8'})),link=document.createElement('a');link.href=url;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
-const socialChannels=[['instagram','Instagram'],['facebook','Facebook'],['tiktok','TikTok'],['threads','Threads'],['whatsapp','WhatsApp'],['telegram','Telegram'],['other','Dirette, ricerca e altre sorgenti']];
+const socialChannels=[['tiktok','TikTok'],['instagram','Instagram'],['whatsapp','WhatsApp'],['threads','Threads'],['telegram','Telegram'],['facebook','Facebook'],['other','Dirette, ricerca e altre sorgenti']];
 let socialRows=[];
 let activeSocial='TikTok', latestSocialReport, latestSocialComparison;
 for(const button of document.querySelectorAll('[data-social]')){
@@ -615,10 +814,14 @@ function renderSocialComparison(report,previous){
   const visite=source==='telegram'?telegram(report,'visits'):source==='other'
    ? Math.max(0,total-Number(report.instagram||0)-Number(report.facebook||0)-Number(report.tiktok||0)-Number(report.threads||0)-Number(report.whatsapp||0)-telegram(report,'visits'))
    : Number(report[source]||0);
+  const campaignClicks=source==='telegram'?telegram(report,'clicks')
+   : report.campaigns.filter(row=>row.source===source&&!(source==='other'&&row.name==='telegram')).reduce((sum,row)=>sum+Number(row.clicks),0);
+  const hasCampaign=report.campaigns.some(row=>row.source===source||(source==='telegram'&&row.source==='other'&&row.name==='telegram'));
+  const sourceClicks=report.clicksBySource?.[source];
   return {canale,visite,quota_percento:total?Number((100*visite/total).toFixed(1)):null,
-   variazione_visite:visite-(source==='telegram'?telegram(previous,'visits'):Number(previous[source]||0)),
-   clic_awin_tracciati:source==='telegram'?telegram(report,'clicks'):report.campaigns.filter(row=>row.source===source&&!(source==='other'&&row.name==='telegram')).reduce((sum,row)=>sum+Number(row.clicks),0)};
- }).sort((a,b)=>b.visite-a.visite);
+   variazione_visite:visite-(source==='telegram'?telegram(previous,'visits'):source==='other'?0:Number(previous[source]||0)),
+   clic_awin_tracciati:Number.isFinite(Number(sourceClicks))&&sourceClicks!=null?Number(sourceClicks):hasCampaign?campaignClicks:null};
+ });
  if(activeSocial==='Threads'&&report.threads==null){
   status.textContent='Il tracciamento separato di Threads non è ancora attivo.';
   return;
@@ -638,7 +841,7 @@ function renderSocialComparison(report,previous){
    wrap.append(bar);appendText(wrap,'span',ratioFormat.format(row.quota_percento)+'%');share.append(wrap);
   }
   appendText(line,'td',(row.variazione_visite>0?'+':'')+formatNumber.format(row.variazione_visite));
-  appendText(line,'td',formatNumber.format(row.clic_awin_tracciati));
+  appendText(line,'td',row.clic_awin_tracciati==null?'non raccolto per canale':formatNumber.format(row.clic_awin_tracciati));
  }
  target.append(labelReportCells(table));
  const source=socialChannels.find(([,name])=>name===activeSocial)?.[0];
@@ -651,7 +854,7 @@ function renderSocialComparison(report,previous){
   const heading=campaignTable.createTHead().insertRow();
   for(const label of ['Campagna','Visite','Clic Awin tracciati'])appendText(heading,'th',label).scope='col';
   const rows=campaignTable.createTBody();
-  const names={'ig-storia':'Instagram · Storie','ig-storia-prova':'Instagram · Storia di prova'};
+  const names={'ig-storia':'Instagram · Storie','ig-storia-prova':'Instagram · Storia di prova','ig-reel':'Instagram · Reel','ig-reel-prova':'Instagram · Reel di prova','tt-organic-generale':'TikTok · organico','tt-paid-generale':'TikTok · a pagamento','telegram':'Telegram · link utm_source=telegram'};
   for(const campaign of campaigns){
    const row=rows.insertRow();
    appendText(row,'th',names[campaign.name]||campaign.name).scope='row';
@@ -661,7 +864,12 @@ function renderSocialComparison(report,previous){
   details.append(labelReportCells(campaignTable));
   target.append(details);
  }
- status.textContent='Visite ad Archivio Scarpe attribuite al canale selezionato.';
+ const selectedRow=socialRows.find(row=>row.canale===activeSocial);
+ status.textContent=activeSocial==='Telegram'
+  ? 'Telegram è riconosciuto solo dai link con utm_source=telegram. Il link tracciato Telegram ufficiale è da definire: senza quel link, visite e click Telegram non vengono attribuiti.'
+  : selectedRow?.clic_awin_tracciati==null
+   ? 'Visite reali del canale selezionato. I click Awin per questo canale non sono ancora esposti dal report: non mostro uno zero fuorviante.'
+   : 'Visite e click Awin reali attribuiti al canale selezionato dai link tracciati.';
 }
 function tiktokBreakdown(report){
  const totals={organico:0,pagamento:0,non_classificato:Number(report.tiktok),
@@ -736,13 +944,18 @@ async function loadStats(){
  try{
   const currentRequest=client.rpc('dashboard_admin_report',{since:range.since,until_at:range.until});
   const previousRequest=client.rpc('dashboard_admin_report',{since:range.previousSince,until_at:range.previousUntil});
-  const awinRequest=loadAwinStats(range,current).catch(()=>null);
+  const awinRequest=loadAwinStats(range,current).catch(error=>({awinError:String(error?.message||'AWIN_UNAVAILABLE')}));
   const [currentResult,previousResult]=await Promise.all([currentRequest,previousRequest]);
   if(currentResult.error)throw currentResult.error;if(previousResult.error)throw previousResult.error;if(!current())return;
   void awinRequest.then(awinResult=>{
    if(!current())return;
-   if(!awinResult){
-   document.getElementById('awinStatus').textContent='Awin non ha restituito il report. Le statistiche del sito restano disponibili; premi Aggiorna per riprovare.';
+   if(!awinResult||awinResult.awinError){
+   const notConfigured=['AWIN_NOT_CONFIGURED','AWIN_AUTH'].includes(awinResult?.awinError);
+   document.getElementById('awinStatus').textContent=notConfigured
+    ? 'Ordini e commissioni: da collegare ad Awin. Serve configurare il token Awin lato server; nessun numero viene inventato.'
+    : 'Awin non ha restituito il report. Le statistiche del sito restano disponibili; premi Aggiorna per riprovare.';
+   document.getElementById('deltaOrders').textContent=notConfigured?'Da collegare ad Awin':'Confronto non disponibile';
+   document.getElementById('deltaCommission').textContent=notConfigured?'Da collegare ad Awin':'Confronto non disponibile';
    document.getElementById('footwearStores').replaceChildren();
    document.getElementById('footwearNotes').textContent='';
    document.getElementById('exportAwin').disabled=true;
