@@ -53,16 +53,11 @@
       const formatEuro = amount => euroFormatter.format(amount);
       const disabledMerchants = new Set(['voghion global', 'goicon global']);
       const bands = { low: [], mid: [], high: [] };
-      let catalogLoaded = false;
-      const catalog = {
-        ended: () => catalogLoaded,
-        async next() {
-          if (catalogLoaded) return [];
-          const { products } = await awinCatalog.loadCurrentAwinCatalog();
-          catalogLoaded = true;
-          return awinCatalog.shuffleProducts(products).sort(compareOfferPriority);
-        }
-      };
+      // Caricamento a blocchi tramite indice: la home scarica solo i primi
+      // blocchi per il banner; il catalogo intero si legge solo aprendo
+      // Promozioni (preparePromotions attende la fine della lettura).
+      const catalog = awinCatalog.openIndexedAwinCatalog(
+        './catalogo-awin.json', './catalogo-awin-indice.json');
       function cheapestMerchantOffers(products) {
         const groups = new Map();
         const sharedVariants = new Map();
@@ -250,12 +245,19 @@
           if (['www.awin1.com', 'awin1.com'].includes(affiliateUrl.hostname) &&
               (affiliateUrl.searchParams.get('a') === '3150312' || affiliateUrl.searchParams.get('awinaffid') === '3150312')) {
             affiliateUrl.searchParams.set('clickref6', 'archivioscarpe');
-            const tracking = new URLSearchParams(location.search);
-            const source = /^(instagram|facebook|tiktok|threads|whatsapp)$/i.test(tracking.get('utm_source') || '')
-              ? tracking.get('utm_source').toLowerCase() : '';
-            const campaign = awinCatalog.instagramCampaign(tracking.get('utm_campaign'));
-            if (source) affiliateUrl.searchParams.set('clickref4', source);
-            if (campaign) affiliateUrl.searchParams.set('clickref5', campaign);
+            // Provenienza normalizzata (utm_source=tt -> tiktok, con
+            // tt-organic/tt-paid come campagna): prima tt veniva perso e
+            // Awin non riceveva il canale. Se la pagina è stata ricaricata
+            // senza parametri UTM, si riusa l'attribuzione di sessione.
+            let attribution = awinCatalog.trafficAttribution(location.search);
+            if (!attribution.channel) {
+              try {
+                attribution = awinCatalog.parseStoredAttribution(
+                  sessionStorage.getItem('archivio-scarpe-traffic-source'));
+              } catch {}
+            }
+            if (attribution.channel) affiliateUrl.searchParams.set('clickref4', attribution.channel);
+            if (attribution.campaign) affiliateUrl.searchParams.set('clickref5', attribution.campaign);
             card.href = affiliateUrl.href;
           }
         }
@@ -451,10 +453,17 @@
         if (rotationButton) rotationButton.hidden = pageCount < 2;
         scheduleRotation();
       }
-      readUntil(ended => ended).then(() => {
+      // Banner home: bastano poche offerte scontate, non tutto il catalogo.
+      // Al massimo 4 blocchi; il resto si carica solo aprendo Promozioni.
+      (async () => {
+        for (let block = 0; block < 4 && !catalog.ended(); block++) {
+          await readNextBlock();
+          const discounted = [...bands.low, ...bands.mid, ...bands.high].filter(discountFor);
+          if (discounted.length >= 24) break;
+        }
         discountedBannerPool = [...bands.low, ...bands.mid, ...bands.high].filter(discountFor);
         refreshBanner();
-      }).catch(() => slot.closest('aside').classList.add('hidden'));
+      })().catch(() => slot.closest('aside').classList.add('hidden'));
 
       const grid = document.getElementById('promotionsGrid');
       const status = document.getElementById('promotionsStatus');
@@ -929,17 +938,6 @@
       const taggedChannel = channels.find(([, pattern]) => pattern.test(source))?.[0];
       const referringChannel = channels.find(([, , pattern]) => pattern.test(referrerHost))?.[0];
       let channel = taggedChannel || (clickId ? 'tiktok' : referringChannel) || 'other';
-      try {
-        const attributionKey = 'archivio-scarpe-traffic-source';
-        if (fromTelegram) {
-          channel = 'other';
-          sessionStorage.removeItem(attributionKey);
-        } else if (channel !== 'other') sessionStorage.setItem(attributionKey, channel);
-        else {
-          const stored = sessionStorage.getItem(attributionKey);
-          if (/^(instagram|facebook|tiktok|threads|whatsapp)$/.test(stored || '')) channel = stored;
-        }
-      } catch {}
       let campaign = fromTelegram ? 'telegram' : channel !== 'other' ? awinCatalog.instagramCampaign(params.get('utm_campaign')) : '';
       if (channel === 'tiktok') {
         const medium = (params.get('utm_medium') || '').trim().toLowerCase();
@@ -947,6 +945,23 @@
         const organic = /^(organic[_-]?social|organic)$/.test(medium);
         if (paid || organic) campaign = (paid ? 'tt-paid-' : 'tt-organic-') + (campaign || 'generale').slice(0, 37);
       }
+      // Canale e campagna insieme in sessione: un ricaricamento senza
+      // parametri UTM non deve perdere ig-reel-prova / tt-organic ecc.
+      try {
+        const attributionKey = 'archivio-scarpe-traffic-source';
+        if (fromTelegram) {
+          channel = 'other';
+          sessionStorage.removeItem(attributionKey);
+        } else if (channel !== 'other') {
+          sessionStorage.setItem(attributionKey, JSON.stringify({ channel, campaign }));
+        } else {
+          const stored = awinCatalog.parseStoredAttribution(sessionStorage.getItem(attributionKey));
+          if (stored.channel) {
+            channel = stored.channel;
+            campaign = stored.campaign;
+          }
+        }
+      } catch {}
       recordAppEvent('visit', channel, campaign);
       const recordAffiliateClick = link => recordAppEvent('affiliate_click', 'awin', campaign, {
         source: channel,
