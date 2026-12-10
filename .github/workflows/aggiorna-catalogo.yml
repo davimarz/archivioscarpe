@@ -1,0 +1,168 @@
+name: Aggiorna catalogo Awin
+
+# Ogni mattina ~05:30 Europe/Rome (doppio cron UTC + guardia sull'ora locale)
+# scarica i listini Awin joined/italiani, applica i filtri fissi (disponibili,
+# sconto verificato >= 10%, immagine, calzature, EUR) e pubblica solo se i
+# controlli qualità passano. Lancio manuale: modalità "prova" (default, non
+# pubblica nulla) oppure "pubblica". Sulle pull request gira solo in prova e
+# solo con l'etichetta awin-prova, così il primo giro si può verificare con i
+# segreti veri prima del merge. Le chiavi sono segreti Actions e non vengono
+# mai stampate; in caso di errore il sito resta col catalogo precedente.
+on:
+  schedule:
+    - cron: '30 3 * * *'
+    - cron: '30 4 * * *'
+  workflow_dispatch:
+    inputs:
+      modalita:
+        description: 'prova = genera e confronta senza pubblicare; pubblica = aggiorna il sito'
+        type: choice
+        options: [prova, pubblica]
+        default: prova
+  pull_request:
+    types: [labeled, synchronize]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aggiorna-catalogo-awin
+  cancel-in-progress: false
+
+jobs:
+  prova:
+    name: Scarica listini e genera catalogo (controlli qualità)
+    if: >-
+      github.event_name != 'pull_request' ||
+      contains(github.event.pull_request.labels.*.name, 'awin-prova')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      proceed: ${{ steps.guardia.outputs.proceed }}
+      modalita: ${{ steps.guardia.outputs.modalita }}
+    steps:
+      - name: Guardia orario e modalità
+        id: guardia
+        env:
+          EVENTO: ${{ github.event_name }}
+          MODALITA_INPUT: ${{ inputs.modalita }}
+        run: |
+          ORA_ROMA=$(TZ=Europe/Rome date +%H)
+          if [ "$EVENTO" = "schedule" ] && [ "$ORA_ROMA" != "05" ]; then
+            echo "Cron UTC fuori dalla finestra 05:30 Europe/Rome (ora locale $ORA_ROMA): salto."
+            echo "proceed=false" >> "$GITHUB_OUTPUT"
+            echo "modalita=prova" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "proceed=true" >> "$GITHUB_OUTPUT"
+          if [ "$EVENTO" = "schedule" ]; then
+            echo "modalita=pubblica" >> "$GITHUB_OUTPUT"
+          elif [ "$EVENTO" = "workflow_dispatch" ]; then
+            echo "modalita=$MODALITA_INPUT" >> "$GITHUB_OUTPUT"
+          else
+            echo "modalita=prova" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.guardia.outputs.proceed == 'true'
+
+      - uses: actions/setup-node@v4
+        if: steps.guardia.outputs.proceed == 'true'
+        with:
+          node-version: '22'
+
+      - name: Salva report catalogo attuale per il confronto
+        if: steps.guardia.outputs.proceed == 'true'
+        run: cp catalogo-awin-report.json "$RUNNER_TEMP/report-precedente.json"
+
+      - name: Scarica feed Awin joined in italiano
+        if: steps.guardia.outputs.proceed == 'true'
+        env:
+          AWIN_API_TOKEN: ${{ secrets.AWIN_API_TOKEN }}
+          AWIN_DATAFEED_API_KEY: ${{ secrets.AWIN_DATAFEED_API_KEY }}
+          AWIN_PUBLISHER_ID: '3150312'
+        run: node tools/awin/scarica-feed-awin.cjs "$RUNNER_TEMP/listini"
+
+      - name: Genera catalogo con i filtri fissi
+        if: steps.guardia.outputs.proceed == 'true'
+        run: node tools/awin/importa-listini-awin.cjs . "$RUNNER_TEMP/listini" 3150312
+
+      - name: Verifica qualità catalogo generato
+        if: steps.guardia.outputs.proceed == 'true'
+        run: node tools/awin/verifica-catalogo.cjs
+
+      - name: Confronto col catalogo attuale
+        if: steps.guardia.outputs.proceed == 'true'
+        env:
+          CONFRONTO_FILE: confronto-catalogo.md
+        run: >-
+          node tools/awin/confronta-catalogo.cjs
+          "$RUNNER_TEMP/report-precedente.json" catalogo-awin-report.json
+          "$RUNNER_TEMP/awin-manifest.json"
+
+      - name: Verifica collegamento transazioni Awin (ordini e commissioni)
+        if: steps.guardia.outputs.proceed == 'true'
+        env:
+          AWIN_API_TOKEN: ${{ secrets.AWIN_API_TOKEN }}
+          AWIN_PUBLISHER_ID: '3150312'
+        run: node tools/awin/riepilogo-transazioni-awin.cjs --giorni 30
+
+      - name: Conserva catalogo generato e confronto
+        if: steps.guardia.outputs.proceed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: catalogo-awin-generato
+          path: |
+            catalogo-awin.json
+            catalogo-awin-indice.json
+            catalogo-awin-report.json
+            confronto-catalogo.md
+          retention-days: 7
+
+  pubblica:
+    name: Pubblica catalogo sul sito
+    needs: prova
+    if: >-
+      needs.prova.outputs.proceed == 'true' &&
+      needs.prova.outputs.modalita == 'pubblica' &&
+      github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: catalogo-awin-generato
+
+      - name: Commit e push del nuovo catalogo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add catalogo-awin.json catalogo-awin-indice.json catalogo-awin-report.json
+          if git diff --cached --quiet; then
+            echo "Catalogo invariato: niente da pubblicare."
+            exit 0
+          fi
+          git commit -m "Aggiorna catalogo offerte Awin (automatico)"
+          git push origin main
+
+      - name: Verifica pubblicazione GitHub Pages
+        run: |
+          ATTESO=$(python3 -c "import json;print(json.load(open('catalogo-awin-report.json'))['updatedAt'])")
+          for tentativo in $(seq 1 18); do
+            ONLINE=$(curl -fsSL "https://davimarz.github.io/archivioscarpe/catalogo-awin-report.json?ts=$(date +%s)" \
+              | python3 -c "import json,sys;print(json.load(sys.stdin).get('updatedAt',''))" || true)
+            if [ "$ONLINE" = "$ATTESO" ]; then
+              echo "Catalogo online aggiornato: $ATTESO"
+              exit 0
+            fi
+            echo "Pages non ancora aggiornato (tentativo $tentativo), riprovo tra 20 secondi."
+            sleep 20
+          done
+          echo "ATTENZIONE: catalogo committato ma Pages non lo serve ancora; controllare tra qualche minuto."
+          exit 1
