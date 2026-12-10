@@ -45,6 +45,7 @@
         renderArchive();
         updateKeyUI();
         initLocalBackupStatus();
+        updateBackupStatus();
         updateOfflineStatus();
       }, { once: true });
     });
@@ -67,15 +68,86 @@
       setTimeout(() => URL.revokeObjectURL(url), 30000);
     }
 
+    const LAST_BACKUP_KEY = 'archivio_last_backup_v1';
+    const BACKUP_REMINDER_DISMISSED_KEY = 'archivio_backup_reminder_dismissed_v1';
+
+    function readLastBackup() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(LAST_BACKUP_KEY) || 'null');
+        return saved && Number.isFinite(saved.at) ? saved : null;
+      } catch { return null; }
+    }
+
+    function recordLastBackup() {
+      try { localStorage.setItem(LAST_BACKUP_KEY, JSON.stringify({ at: Date.now(), count: shoes.length })); } catch {}
+      updateBackupStatus();
+    }
+
+    function updateBackupStatus() {
+      const el = document.getElementById('lastBackupStatus');
+      if (el) {
+        const last = readLastBackup();
+        el.textContent = last
+          ? 'Ultima copia: ' + new Date(last.at).toLocaleDateString('it-IT') + ' · ' + last.count + (last.count === 1 ? ' paio' : ' paia')
+          : 'Ultima copia: mai salvata fuori dal telefono';
+      }
+      updateBackupReminder();
+    }
+
+    function updateBackupReminder() {
+      const card = document.getElementById('backupReminder');
+      if (!card) return;
+      const last = readLastBackup();
+      const dismissedAt = Number(localStorage.getItem(BACKUP_REMINDER_DISMISSED_KEY) || 0);
+      const stale = !last || Date.now() - last.at > 30 * 24 * 60 * 60 * 1000;
+      const snoozed = dismissedAt && Date.now() - dismissedAt < 14 * 24 * 60 * 60 * 1000;
+      card.hidden = !(shoes.length >= 3 && stale && !snoozed);
+      const text = document.getElementById('backupReminderText');
+      if (text && last) {
+        text.textContent = 'Ultima copia salvata il ' + new Date(last.at).toLocaleDateString('it-IT') +
+          '. Salva una copia aggiornata fuori dal telefono per non perdere le nuove scarpe.';
+      }
+    }
+
+    function dismissBackupReminder() {
+      try { localStorage.setItem(BACKUP_REMINDER_DISMISSED_KEY, String(Date.now())); } catch {}
+      updateBackupReminder();
+    }
+
     async function exportShoeBackup() {
       await archiveReady;
       const feedback = document.getElementById('backupFeedback');
       try {
         downloadShoeBackup(createShoeBackupFile());
+        recordLastBackup();
         feedback.textContent = 'Download del backup avviato. Conserva il file JSON in un luogo sicuro.';
         showToast('Backup esportato.');
       } catch (error) {
         feedback.textContent = 'Impossibile esportare: ' + error.message;
+      }
+    }
+
+    // Condivisione del file di backup (Drive, File, WhatsApp a sé stessi...).
+    // Se il browser non la supporta, ricade sul download classico.
+    async function shareShoeBackup() {
+      await archiveReady;
+      const feedback = document.getElementById('backupFeedback');
+      const file = createShoeBackupFile();
+      try {
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: 'Backup Archivio Scarpe', text: 'Copia di sicurezza del mio archivio scarpe' });
+          recordLastBackup();
+          if (feedback) feedback.textContent = 'Copia condivisa. Conservala in un luogo sicuro.';
+          showToast('Copia di sicurezza salvata.');
+          return;
+        }
+        downloadShoeBackup(file);
+        recordLastBackup();
+        if (feedback) feedback.textContent = 'Download del backup avviato. Conserva il file JSON in un luogo sicuro.';
+        showToast('Backup esportato.');
+      } catch (error) {
+        if (error && error.name === 'AbortError') return; // condivisione annullata dall'utente
+        if (feedback) feedback.textContent = 'Impossibile salvare la copia: ' + error.message;
       }
     }
 
@@ -101,13 +173,25 @@
         )) throw new Error('Il backup contiene dati non validi.');
         const ids = parsed.shoes.map(item => String(item.id));
         if (new Set(ids).size !== ids.length) throw new Error('Il backup contiene identificativi duplicati.');
-        if (!confirm('Ripristinare ' + parsed.shoes.length + (parsed.shoes.length === 1 ? ' paio' : ' paia') + '? Le ' + shoes.length + ' scarpe attualmente nell’archivio saranno sostituite. Esporta prima un backup se vuoi conservarle.')) {
+        const restoredCollections = Array.isArray(parsed.collections)
+          ? parsed.collections.filter(value => typeof value === 'string') : [];
+        const replace = confirm('Ripristinare ' + parsed.shoes.length + (parsed.shoes.length === 1 ? ' paio' : ' paia') +
+          ' dal backup?\n\nOK = Sostituisci: le ' + shoes.length + ' scarpe attualmente nell’archivio saranno sostituite (l’app conserva comunque la copia locale precedente).\nAnnulla = altre opzioni (Unisci oppure annulla).');
+        if (replace) {
+          await commitArchive(parsed.shoes, restoredCollections);
+        } else if (confirm('Unire le scarpe del backup a quelle già presenti? Le scarpe già in archivio restano; vengono aggiunte solo quelle mancanti.')) {
+          const knownIds = new Set(shoes.map(item => String(item.id)));
+          const additions = parsed.shoes.filter(item => !knownIds.has(String(item.id)));
+          const mergedCollections = [...new Set([...collectionNames, ...restoredCollections])];
+          await commitArchive([...shoes, ...additions], mergedCollections);
+          resetArchiveFilters();
+          feedback.textContent = 'Unione completata: ' + additions.length + (additions.length === 1 ? ' paio aggiunto' : ' paia aggiunte') +
+            ', archivio con ' + shoes.length + (shoes.length === 1 ? ' paio.' : ' paia.');
+          return true;
+        } else {
           feedback.textContent = 'Ripristino annullato.';
           return false;
         }
-        const restoredCollections = Array.isArray(parsed.collections)
-          ? parsed.collections.filter(value => typeof value === 'string') : [];
-        await commitArchive(parsed.shoes, restoredCollections);
         resetArchiveFilters();
         feedback.textContent = 'Ripristino completato: ' + shoes.length + (shoes.length === 1 ? ' paio recuperato.' : ' paia recuperate.');
         return true;
@@ -140,10 +224,100 @@
     // La cache offline si attiva automaticamente; nessuna preparazione manuale richiesta.
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js?v=28', { scope: './', updateViaCache: 'none' })
+        navigator.serviceWorker.register('./sw.js?v=30', { scope: './', updateViaCache: 'none' })
           .catch(error => console.warn('Cache offline non disponibile:', error));
       });
     }
+    // Chiede al browser di non cancellare i dati dell'archivio per fare spazio.
+    if (navigator.storage && navigator.storage.persist) {
+      navigator.storage.persist().catch(() => {});
+    }
+
+    // ---- Installazione dell'app (PWA) ----
+    let deferredInstallPrompt = null;
+    const INSTALL_DISMISSED_KEY = 'archivio_install_dismissed_v1';
+
+    function isAppInstalled() {
+      return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    }
+    function isIosDevice() {
+      return /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    }
+    function isInAppBrowser() {
+      return /tiktok|instagram|fbav|fban|fb_iab|line\/|micromessenger/i.test(navigator.userAgent);
+    }
+
+    function updateInstallUI() {
+      const installed = isAppInstalled();
+      const dismissedAt = Number(localStorage.getItem(INSTALL_DISMISSED_KEY) || 0);
+      const snoozed = dismissedAt && Date.now() - dismissedAt < 14 * 24 * 60 * 60 * 1000;
+      const hero = document.getElementById('installHero');
+      if (hero) hero.hidden = installed || snoozed;
+      const settingsButton = document.getElementById('settingsInstallButton');
+      const settingsText = document.getElementById('settingsInstallText');
+      if (settingsButton) settingsButton.hidden = installed;
+      if (settingsText && installed) settingsText.textContent = 'Archivio Scarpe è già installata su questo dispositivo. Buon archivio!';
+    }
+
+    function showInstallHelp(html) {
+      for (const id of ['installHelp', 'settingsInstallHelp']) {
+        const el = document.getElementById(id);
+        if (el) { el.innerHTML = html; el.hidden = false; }
+      }
+    }
+
+    async function installApp() {
+      if (isAppInstalled()) { updateInstallUI(); return; }
+      if (isInAppBrowser()) {
+        showInstallHelp('<strong>Per installarla, aprila nel browser.</strong><ol>' +
+          '<li>Tocca il menu <strong>⋯</strong> in alto</li>' +
+          '<li>Scegli <strong>Apri nel browser</strong></li>' +
+          '<li>Tocca di nuovo <strong>Installa l’app gratuita</strong></li></ol>');
+        return;
+      }
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice.catch(() => null);
+        if (choice && choice.outcome === 'accepted') deferredInstallPrompt = null;
+        updateInstallUI();
+        return;
+      }
+      if (isIosDevice()) {
+        showInstallHelp('<strong>Su iPhone si installa da Safari:</strong><ol>' +
+          '<li>Tocca <strong>Condividi</strong> (il quadrato con la freccia in su)</li>' +
+          '<li>Scegli <strong>Aggiungi alla schermata Home</strong></li>' +
+          '<li>Tocca <strong>Aggiungi</strong>: l’icona è in Home, gratis</li></ol>');
+        return;
+      }
+      showInstallHelp('<strong>Installazione dal menu del browser:</strong><ol>' +
+        '<li>Tocca il menu <strong>⋮</strong> del browser</li>' +
+        '<li>Scegli <strong>Installa app</strong> oppure <strong>Aggiungi a schermata Home</strong></li>' +
+        '<li>Conferma: l’icona è in Home, gratis</li></ol>');
+    }
+
+    function dismissInstallCard() {
+      try { localStorage.setItem(INSTALL_DISMISSED_KEY, String(Date.now())); } catch {}
+      updateInstallUI();
+    }
+
+    window.addEventListener('beforeinstallprompt', event => {
+      event.preventDefault();
+      deferredInstallPrompt = event;
+      updateInstallUI();
+    });
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      updateInstallUI();
+      showToast('Archivio Scarpe installata. La trovi nella schermata Home!');
+    });
+    document.addEventListener('DOMContentLoaded', () => {
+      updateInstallUI();
+      updateBackupStatus();
+      // Scorciatoie dall'icona dell'app installata (manifest): ?tab=add|check|promotions
+      const requestedTab = new URLSearchParams(location.search).get('tab');
+      if (['add', 'check', 'promotions', 'settings'].includes(requestedTab)) switchTab(requestedTab);
+    }, { once: true });
 
 
     async function initializeArchive() {
@@ -199,6 +373,7 @@
         collectionNames = nextCollections;
         initLocalBackupStatus();
         renderArchive();
+        updateBackupReminder();
       } finally { archiveSaving = false; }
     }
 

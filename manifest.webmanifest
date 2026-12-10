@@ -4,21 +4,60 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#ffffff",
-  "description": "Archivio personale di scarpe con consultazione offline",
+  "background_color": "#141414",
+  "theme_color": "#141414",
+  "description": "App gratuita: fotografa e archivia le tue scarpe, confrontale per non comprare doppioni e trova le offerte.",
+  "lang": "it",
   "icons": [
     {
-      "src": "./assets/archivio-scarpe-blu-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any maskable"
+      "src": "./assets/archivio-scarpe-lime.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
     },
     {
-      "src": "./assets/archivio-scarpe-blu-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
+      "src": "./assets/archivio-scarpe-lime.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Aggiungi scarpa",
+      "short_name": "Aggiungi",
+      "url": "./?tab=add",
+      "icons": [
+        {
+          "src": "./assets/archivio-scarpe-lime.svg",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
+    },
+    {
+      "name": "Hai già questa scarpa?",
+      "short_name": "Confronta",
+      "url": "./?tab=check",
+      "icons": [
+        {
+          "src": "./assets/archivio-scarpe-lime.svg",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
+    },
+    {
+      "name": "Offerte",
+      "short_name": "Offerte",
+      "url": "./?tab=promotions",
+      "icons": [
+        {
+          "src": "./assets/archivio-scarpe-lime.svg",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
     }
   ]
 }

@@ -3,26 +3,36 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Archivio Scarpe · Il tuo armadio e le offerte di calzature</title>
+  <title>Archivio Scarpe gratuita · Evita i doppioni e trova le offerte</title>
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Archivio Scarpe">
-  <meta property="og:description" content="Organizza le tue scarpe, confronta i modelli e scopri le offerte dei negozi partner.">
+  <meta property="og:locale" content="it_IT">
+  <meta property="og:site_name" content="Archivio Scarpe">
+  <meta property="og:title" content="Archivio Scarpe gratuita · Evita i doppioni e trova le offerte">
+  <meta property="og:description" content="App gratuita: fotografa e archivia le tue scarpe, confrontale per non comprare doppioni e trova le offerte dei negozi partner.">
   <meta property="og:url" content="https://davimarz.github.io/archivioscarpe/">
-  <meta property="og:image" content="https://davimarz.github.io/archivioscarpe/assets/archivio-scarpe-blu-512.png">
-  <meta property="og:image:width" content="512">
-  <meta property="og:image:height" content="512">
-  <meta property="og:image:alt" content="Archivio Scarpe, il tuo armadio e le offerte di calzature">
+  <meta property="og:image" content="https://davimarz.github.io/archivioscarpe/assets/archivio-scarpe-social.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Archivio Scarpe, l'app gratuita per archiviare le scarpe, evitare i doppioni e trovare le offerte">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="twitter:title" content="Archivio Scarpe gratuita · Evita i doppioni e trova le offerte">
+  <meta name="twitter:description" content="App gratuita: fotografa e archivia le tue scarpe, confrontale per non comprare doppioni e trova le offerte dei negozi partner.">
+  <meta name="twitter:image" content="https://davimarz.github.io/archivioscarpe/assets/archivio-scarpe-social.jpg">
+  <meta name="twitter:image:alt" content="Archivio Scarpe, l'app gratuita per archiviare le scarpe, evitare i doppioni e trovare le offerte">
+  <link rel="canonical" href="https://davimarz.github.io/archivioscarpe/">
+  <meta name="theme-color" content="#141414">
   <meta name="application-name" content="Archivio Scarpe">
-  <link rel="manifest" href="./manifest.webmanifest?v=5">
+  <link rel="manifest" href="./manifest.webmanifest?v=8">
+  <link rel="icon" type="image/svg+xml" href="./assets/archivio-scarpe-lime.svg">
   <link rel="icon" type="image/png" href="./assets/archivio-scarpe-blu-192.png">
   <link rel="apple-touch-icon" href="./assets/archivio-scarpe-blu-180.png">
-  <meta name="description" content="Organizza la tua collezione di scarpe e verifica i nuovi acquisti con il riconoscimento AI.">
+  <meta name="description" content="Archivio Scarpe è un'app gratuita: fotografa e archivia le tue scarpe, confrontale per non comprare doppioni e trova le offerte dei negozi partner.">
   <script>try { localStorage.removeItem('gemini_api_key'); localStorage.removeItem('kicks_gemini_models_v9'); } catch (_) {} </script>
   <link rel="stylesheet" href="./assets/app.css">
   <link rel="stylesheet" href="./assets/icons.css">
   <style>
+    .free-app-badge{display:inline-block;margin-top:2px;padding:2px 8px;border-radius:999px;background:#e7f4ec;color:#166534;font-size:11px;font-weight:800;line-height:1.5}
     .promotion-filters{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
     @media(max-width:479px){.promotion-filters{grid-template-columns:repeat(3,minmax(0,1fr))}}
     .promotion-filters button{min-height:44px;padding:4px;border:1px solid #506059;border-radius:12px;background:#25342e;color:#edece5;font-size:.75rem;font-weight:700}
@@ -291,17 +301,18 @@
     @media(min-width:640px){#promotionsFilterDialog{inset:0;margin:auto;border-radius:16px}}
 </style>
   <link rel="stylesheet" href="./assets/camera.css">
-  <link rel="stylesheet" href="./assets/guardaroba.css?v=7">
+  <link rel="stylesheet" href="./assets/guardaroba.css?v=8">
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans pb-32">
 
   <!-- Header -->
   <header class="bg-slate-900 border-b border-slate-800 px-4 py-3 flex items-center justify-between sticky top-0 z-40 w-full max-w-5xl mx-auto">
     <div class="flex items-center space-x-2.5 min-w-0">
-      <img src="./assets/archivio-scarpe-blu-192.png" alt="" class="brand-mark shrink-0" width="66" height="66">
+      <img src="./assets/archivio-scarpe-lime.svg" alt="" class="brand-mark shrink-0" width="66" height="66">
       <div class="truncate">
         <h1 class="font-bold text-base leading-tight tracking-tight text-white">Archivio Scarpe</h1>
         <p class="text-xs text-slate-400">Le tue scarpe, sempre a portata di mano</p>
+        <p class="free-app-badge">App gratuita</p>
         <p class="text-[11px] text-slate-400">realizzato da Davide Marziano</p>
       </div>
     </div>
@@ -313,7 +324,33 @@
   <main class="flex-1 max-w-5xl w-full mx-auto p-3 sm:p-4">
 
     <!-- VIEW 1: ARCHIVIO SCARPE -->
-    <section id="view-archive" class="space-y-2">
+    <section id="view-archive" class="space-y-3">
+      <div id="installHero" class="install-hero" hidden>
+        <button type="button" class="install-dismiss" onclick="dismissInstallCard()" aria-label="Chiudi invito a installare">×</button>
+        <h2 class="hero-title">Le tue scarpe,<br><span class="lime">niente doppioni.</span></h2>
+        <p class="hero-sub">Archivia, confronta e trova le offerte.</p>
+        <button type="button" id="installAppButton" class="install-cta" onclick="installApp()">📲 Installa l'app gratuita</button>
+        <p class="hero-note">Icona in Home · Schermo intero · Anche offline</p>
+        <div id="installHelp" class="install-help" hidden></div>
+      </div>
+      <div class="home-actions">
+        <button type="button" class="home-action" onclick="switchTab('add')">
+          <span class="home-action-icon" aria-hidden="true">📷</span>
+          <strong>Aggiungi scarpa</strong><span>Foto o galleria</span>
+        </button>
+        <button type="button" class="home-action" onclick="switchTab('check')">
+          <span class="home-action-icon" aria-hidden="true">🔍</span>
+          <strong>Hai già questa scarpa?</strong><span>Confronta l'archivio</span>
+        </button>
+      </div>
+      <div id="backupReminder" class="backup-reminder" hidden>
+        <strong>Il tuo archivio è al sicuro?</strong>
+        <p id="backupReminderText">Le scarpe sono salvate solo su questo telefono. Salva una copia fuori dal telefono per non perderle se lo cambi.</p>
+        <div class="backup-reminder-actions">
+          <button type="button" class="backup-reminder-save" onclick="shareShoeBackup()">Salva una copia</button>
+          <button type="button" class="backup-reminder-later" onclick="dismissBackupReminder()">Più tardi</button>
+        </div>
+      </div>
       <aside id="affiliateAdSlot" aria-label="Prodotti sponsorizzati dei negozi partner" class="hidden">
         <div class="flex items-center justify-between gap-2 mb-2">
           <p class="text-[10px] uppercase tracking-widest font-semibold">Pubblicità · Link affiliati</p>
@@ -562,6 +599,12 @@
     <!-- VIEW 4: SISTEMA E BACKUP -->
     <section id="view-settings" class="hidden space-y-2">
       <h2 class="text-lg font-bold">Impostazioni</h2>
+      <div id="settingsInstallCard" class="rounded-2xl border border-slate-800 p-3 space-y-2">
+        <p class="text-sm font-bold text-slate-100">📲 App installabile gratuita</p>
+        <p class="help-text" id="settingsInstallText">Installa Archivio Scarpe nella schermata Home: si apre a schermo intero e funziona anche offline.</p>
+        <button type="button" id="settingsInstallButton" class="install-cta" onclick="installApp()">Installa l'app gratuita</button>
+        <div id="settingsInstallHelp" class="install-help" hidden></div>
+      </div>
       <div class="rounded-2xl bg-slate-900 border border-slate-800 p-3 flex items-center justify-between gap-3">
         <h3 class="font-semibold text-slate-100 text-sm">Gemini</h3>
     <button onclick="openApiKeyModal()" id="keyStatusBtn" type="button" class="shrink-0 min-h-11 px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-semibold text-amber-400 flex items-center gap-1.5 active:scale-95 transition shadow-sm">
@@ -573,11 +616,13 @@
         <div class="flex items-center justify-between gap-2">
           <div><p class="text-sm font-bold text-slate-100"><i class="fa-solid fa-shield-halved text-amber-400 mr-2"></i>Backup</p></div>
         </div>
+        <p id="lastBackupStatus" class="help-text" role="status">Ultima copia: mai salvata</p>
+        <button type="button" onclick="shareShoeBackup()" class="install-cta">Salva una copia (Drive, File, WhatsApp…)</button>
         <div class="grid grid-cols-2 gap-2">
           <button type="button" onclick="exportShoeBackup()" class="min-h-11 px-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-bold"><i class="fa-solid fa-download mr-1"></i>Esporta</button>
           <button type="button" onclick="document.getElementById('shoeBackupInput').click()" class="min-h-11 px-2 rounded-xl bg-slate-800 border border-slate-700 text-slate-100 text-xs font-semibold"><i class="fa-solid fa-upload mr-1"></i>Importa file</button>
         </div>
-        <p class="help-text">Le scarpe sono salvate su questo dispositivo e il ripristino sostituisce l'archivio attuale.</p>
+        <p class="help-text">Le scarpe sono salvate su questo dispositivo. Al ripristino scegli: con «Sostituisci» il ripristino sostituisce l'archivio attuale, con «Unisci» aggiunge le scarpe del backup a quelle presenti; prima di ogni ripristino l'app conserva comunque la copia locale precedente.</p>
         <input type="file" id="shoeBackupInput" accept=".json,application/json" class="hidden" onchange="importShoeBackup(this)">
         <p id="backupFeedback" role="status" aria-live="polite" class="text-xs text-slate-400"></p>
         <details class="border-t border-slate-700">
@@ -738,31 +783,31 @@
   <div id="appToast" class="hidden fixed bottom-24 left-1/2 -translate-x-1/2 z-50 max-w-xs w-[90%] rounded-xl bg-emerald-700 text-white px-4 py-3 text-sm text-center shadow-xl" role="status" aria-live="polite"></div>
 
   <!-- Bottom Navigation Bar -->
-  <nav aria-label="Navigazione principale" class="fixed bottom-0 left-0 right-0 bg-slate-900/95 backdrop-blur-md border-t border-slate-800 px-2 py-2 z-40 max-w-5xl mx-auto grid grid-cols-4 gap-1 items-center">
+  <nav aria-label="Navigazione principale" class="fixed bottom-0 left-0 right-0 bg-slate-900/95 backdrop-blur-md border-t border-slate-800 px-2 py-2 z-40 max-w-5xl mx-auto grid grid-cols-5 gap-1 items-center">
     <button type="button" onclick="switchTab('archive')" id="tab-archive" class="min-h-14 flex flex-col items-center justify-center gap-1 rounded-xl text-amber-400 transition" aria-label="Armadio">
       <i class="fa-solid fa-shoe-prints text-lg" aria-hidden="true"></i><span class="text-[11px] font-semibold">Armadio</span>
-    </button>
-    <button type="button" onclick="switchTab('add')" id="tab-add" class="min-h-14 flex flex-col items-center justify-center gap-1 rounded-xl text-slate-400 transition" aria-label="Aggiungi scarpa nuova">
-      <i class="fa-solid fa-camera text-lg" aria-hidden="true"></i><span class="text-[11px] font-semibold">Aggiungi</span>
     </button>
     <button type="button" onclick="switchTab('check')" id="tab-check" class="min-h-14 flex flex-col items-center justify-center gap-1 rounded-xl text-slate-400 transition" aria-label="Confronta scarpa">
       <i class="fa-solid fa-magnifying-glass text-lg" aria-hidden="true"></i><span class="text-[11px] font-semibold">Confronta</span>
     </button>
-
+    <button type="button" onclick="switchTab('add')" id="tab-add" class="flex items-center justify-center transition" aria-label="Aggiungi scarpa nuova">+</button>
     <button type="button" onclick="switchTab('promotions')" id="tab-promotions" class="min-h-14 flex flex-col items-center justify-center gap-1 rounded-xl text-slate-400 transition">
-      <i class="fa-solid fa-tags text-lg" aria-hidden="true"></i><span class="text-[11px] font-semibold">Promozioni</span>
+      <i class="fa-solid fa-tags text-lg" aria-hidden="true"></i><span class="text-[11px] font-semibold">Offerte</span>
+    </button>
+    <button type="button" onclick="switchTab('settings')" id="tab-settings" class="min-h-14 flex flex-col items-center justify-center gap-1 rounded-xl text-slate-400 transition" aria-label="Altro e impostazioni">
+      <i class="fa-solid fa-gear text-lg" aria-hidden="true"></i><span class="text-[11px] font-semibold">Altro</span>
     </button>
   </nav>
 
 
-  <script src="./assets/catalogo.js?v=9"></script>
+  <script src="./assets/catalogo.js?v=10"></script>
   <script src="./assets/master-core.js?v=6"></script>
   <script src="./assets/camera.js?v=2"></script>
   <script src="./assets/archive-storage.js?v=1"></script>
-  <script src="./assets/wardrobe-app.js?v=1"></script>
+  <script src="./assets/wardrobe-app.js?v=2"></script>
   <script src="./assets/gemini-app.js?v=1"></script>
 
   <script src="./assets/footwear.js?v=2"></script>
-  <script src="./assets/promotions-app.js?v=22"></script>
+  <script src="./assets/promotions-app.js?v=23"></script>
 </body>
 </html>

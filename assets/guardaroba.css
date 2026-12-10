@@ -1,3 +1,7 @@
+/* Archivio Scarpe — tema "Dark premium" (fase 2, scelta di Davide 2026-12-10)
+   Antracite #141414, card grigio scuro, accento lime. Questo foglio è caricato
+   per ultimo e definisce l'aspetto di tutta l'app: home, navigazione, schede
+   scarpa, Promozioni e Impostazioni. */
 @font-face {
   font-family: Satoshi;
   src: url("./fonts/Satoshi-Regular.ttf") format("truetype");
@@ -23,177 +27,387 @@
 }
 
 :root {
-  color-scheme: light;
-  --paper: #fff;
-  --ink: #050505;
-  --wash: #f4f4f4;
-  --muted: #666;
-  --rule: #d1d1d1;
-  --accent: #ff6a00;
-  --focus: #9a3900;
-  --gutter: clamp(16px, 3vw, 24px);
+  color-scheme: dark;
+  --bg: #141414;
+  --surface: #1e1e1e;
+  --surface-2: #262626;
+  --surface-3: #2e2e2e;
+  --ink: #f5f5f0;
+  --muted: #bdbdb2;
+  --line: #383838;
+  --lime: #c8f31d;
+  --lime-ink: #141414;
+  --danger: #ff9d9d;
+  --gutter: clamp(14px, 3vw, 24px);
+  --radius: 20px;
 }
 
-html, body.bg-slate-950 { background: var(--paper) !important; color: var(--ink) !important; }
+html, body, body.bg-slate-950 {
+  background: radial-gradient(ellipse 90% 30% at 50% -6%, rgba(200,243,29,.10), transparent 70%), var(--bg) !important;
+  color: var(--ink) !important;
+}
 body.bg-slate-950 { font-family: Satoshi, Arial, sans-serif; padding-bottom: 0; letter-spacing: 0; }
+body::before { display: none; }
+
+/* ---------- Header ---------- */
 body > header {
   min-height: 64px;
   padding: 10px var(--gutter);
-  border-bottom: 2px solid var(--ink) !important;
-  background: var(--paper) !important;
+  background: rgba(20,20,20,.92) !important;
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--line) !important;
   box-shadow: none !important;
 }
-body > header h1, main h2, #emptyArchiveTitle, #editShoeTitle {
+body > header h1, main h2, #emptyArchiveTitle, #editShoeTitle, .hero-title {
   font-family: "Clash Display", Satoshi, sans-serif;
   font-weight: 700;
   letter-spacing: 0;
 }
-body > header h1 { color: var(--ink) !important; font-size: clamp(1.2rem, 5.5vw, 1.5rem) !important; }
+body > header h1 { color: var(--ink) !important; font-size: clamp(1.15rem, 5.5vw, 1.5rem) !important; }
 body > header p { color: var(--muted) !important; }
-body > header .brand-mark { width: 66px !important; height: 66px !important; border-radius: 0; }
-#headerSettingsButton { background: var(--paper) !important; border: 2px solid var(--ink) !important; color: var(--ink) !important; border-radius: 0; }
-body > main { padding: 18px var(--gutter) !important; }
-body > footer { margin-bottom: calc(86px + env(safe-area-inset-bottom)); }
-footer, footer a { color: var(--muted); }
+body > header .brand-mark { width: 48px !important; height: 48px !important; border-radius: 14px; }
+#headerSettingsButton {
+  background: var(--surface-2) !important; border: 1px solid var(--line) !important;
+  color: var(--ink) !important; border-radius: 14px;
+}
+.free-app-badge {
+  display: inline-block; margin-top: 3px; padding: 2px 10px; border-radius: 999px;
+  background: rgba(200,243,29,.14) !important; color: var(--lime) !important;
+  border: 1px solid rgba(200,243,29,.55);
+  font-size: 11px; font-weight: 800; line-height: 1.6; white-space: nowrap;
+}
 
+body > main { padding: 16px var(--gutter) calc(125px + env(safe-area-inset-bottom)) !important; }
+body > footer { margin-bottom: calc(86px + env(safe-area-inset-bottom)); border-color: var(--line) !important; }
+footer, footer a { color: var(--muted) !important; }
+
+/* ---------- Testi e superfici generiche ---------- */
 main section, main section h2, main section h3 { color: var(--ink) !important; }
-main :is(.text-slate-100,.text-slate-200,.text-slate-300) { color: var(--ink) !important; }
+main :is(.text-white,.text-slate-100,.text-slate-200,.text-slate-300) { color: var(--ink) !important; }
 main :is(.text-slate-400,.text-slate-500,.text-slate-600,.help-text),
 #view-settings .help-text, #view-check .help-text, #view-add .help-text { color: var(--muted) !important; }
-main :is(.text-amber-200,.text-amber-300,.text-amber-400,.text-indigo-300,.text-indigo-400) { color: var(--focus) !important; }
-main :is(.text-emerald-300,.text-emerald-400) { color: #146037; }
-main :is(.text-red-400,.text-red-500) { color: #a32121; }
+main :is(.text-amber-200,.text-amber-300,.text-amber-400,.text-indigo-300,.text-indigo-400,.text-emerald-300,.text-emerald-400) { color: var(--lime) !important; }
+main :is(.text-red-400,.text-red-500) { color: var(--danger) !important; }
+main :is(.bg-slate-950,.bg-slate-900,.bg-slate-800),
+#view-settings :is(.bg-slate-900,.bg-slate-800,.bg-slate-950),
+#view-add :is(.bg-slate-900,.bg-slate-800,.bg-slate-950),
+#view-check :is(.bg-slate-900,.bg-slate-800,.bg-slate-950),
+#view-settings [class*="bg-slate-900/"], #view-add [class*="bg-slate-950/"], #view-check [class*="bg-slate-950/"] {
+  background: var(--surface) !important;
+}
+main :is(.border-slate-800,.border-slate-700,.border-slate-600),
+#view-settings .border-slate-700, #view-add .border-slate-700, #view-check .border-slate-700 {
+  border-color: var(--line) !important;
+}
+main :is(.rounded-xl,.rounded-2xl) { border-radius: var(--radius); }
+main > section > div:is(.bg-slate-900,[class*="bg-slate-900/"]) { box-shadow: 0 14px 34px rgba(0,0,0,.35); }
 
-main :is(.rounded-xl,.rounded-2xl,button,input,select,textarea,details),
-:is(#apiKeyModal,#editShoeModal) :is(button,input,select,textarea,.rounded-xl,.rounded-2xl) { border-radius: 0 !important; }
-main > section > div:is(.bg-slate-900,[class*="bg-slate-900/"]) { box-shadow: none; }
 body :is(input:not([type="file"],[type="hidden"],[type="checkbox"],[type="radio"]), textarea, select),
-#archiveSearchPanel input, #archiveFiltersDetails select {
-  background: var(--paper) !important;
+#archiveSearchPanel input, #archiveFiltersDetails select,
+.promotion-sort-controls select, #promotionsSearch {
+  background: var(--surface-2) !important;
   color: var(--ink) !important;
   -webkit-text-fill-color: currentColor;
-  caret-color: var(--ink);
-  border: 2px solid var(--ink) !important;
+  caret-color: var(--lime);
+  border: 1px solid var(--line) !important;
+  border-radius: 14px !important;
   box-shadow: none !important;
   font-size: 16px;
 }
 :is(input, textarea)::placeholder { color: var(--muted); opacity: 1; -webkit-text-fill-color: currentColor; }
-select :is(option,optgroup) { color: var(--ink) !important; background: var(--paper) !important; }
+select :is(option,optgroup) { color: var(--ink) !important; background: var(--surface-2) !important; }
 input:autofill { -webkit-text-fill-color: var(--ink); }
-body :is(button,input,select,textarea,a,summary):focus-visible { outline: 2px solid var(--focus) !important; outline-offset: 3px; }
+body :is(button,input,select,textarea,a,summary):focus-visible { outline: 2px solid var(--lime) !important; outline-offset: 3px; }
+button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+button:active { transform: scale(.98); }
+@media (prefers-reduced-motion: reduce) { button:active { transform: none; } }
 
-#view-archive .personal-archive-panel { background: var(--paper) !important; border: 0 !important; border-radius: 0; padding: 0; box-shadow: none; }
+/* Pulsanti primari: lime con testo antracite */
+main :is(.bg-amber-500,.bg-indigo-600),
+#view-settings #settingsBackupCard button.bg-amber-500,
+#view-promotions :is(button[aria-pressed="true"],#promotionsMore,#promotionsApply),
+:is(#apiKeyModal,#editShoeModal) :is(.bg-amber-500,.bg-indigo-600),
+#emptyArchiveAction, #usageGuideButton {
+  background: var(--lime) !important;
+  color: var(--lime-ink) !important;
+  border: 1px solid var(--lime) !important;
+  box-shadow: 0 8px 24px rgba(200,243,29,.22) !important;
+  font-weight: 800;
+}
+main :is(.bg-amber-500,.bg-indigo-600) :is(.text-white,.text-slate-200,.text-slate-300) { color: var(--lime-ink) !important; }
+#usageGuideButton { border-radius: 999px !important; box-shadow: none !important; }
+
+/* ---------- Hero installazione + azioni home ---------- */
+.install-hero {
+  position: relative;
+  background: linear-gradient(160deg, #232323, var(--surface) 60%) !important;
+  border: 1px solid var(--line); border-radius: 24px;
+  padding: 18px; box-shadow: 0 16px 40px rgba(0,0,0,.4);
+}
+.install-hero[hidden] { display: none !important; }
+.hero-title { font-size: clamp(1.55rem, 7vw, 2.1rem); line-height: 1.12; color: var(--ink) !important; margin: 0; }
+.hero-title .lime { color: var(--lime); }
+.install-hero .hero-sub { color: var(--muted); margin-top: 6px; font-size: .92rem; }
+.install-cta {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  width: 100%; min-height: 52px; margin-top: 14px; padding: 12px 16px;
+  background: var(--lime); color: var(--lime-ink);
+  border: 0; border-radius: 999px; font-size: 1rem; font-weight: 900;
+  box-shadow: 0 10px 28px rgba(200,243,29,.28); cursor: pointer;
+}
+.install-hero .hero-note { text-align: center; color: var(--muted); font-size: .78rem; margin-top: 8px; }
+.install-dismiss {
+  position: absolute; top: 8px; right: 8px; width: 40px; height: 40px;
+  background: transparent; border: 0; color: var(--muted); font-size: 20px; cursor: pointer;
+}
+.install-help { margin-top: 12px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; color: var(--ink); font-size: .9rem; }
+.install-help[hidden] { display: none !important; }
+.install-help ol { margin: 6px 0 0 18px; padding: 0; display: grid; gap: 4px; color: var(--muted); }
+.home-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.home-action {
+  text-align: left; background: var(--surface) !important; color: var(--ink) !important;
+  border: 1px solid var(--line) !important; border-radius: 20px !important;
+  padding: 16px; min-height: 104px; cursor: pointer;
+  box-shadow: 0 10px 26px rgba(0,0,0,.32);
+}
+.home-action .home-action-icon { font-size: 26px; display: block; margin-bottom: 8px; }
+.home-action strong { display: block; font-size: 1rem; line-height: 1.25; }
+.home-action span { color: var(--muted); font-size: .82rem; }
+
+/* ---------- Promemoria backup ---------- */
+.backup-reminder {
+  background: var(--surface) !important; border: 1px solid rgba(200,243,29,.45) !important;
+  border-radius: 20px; padding: 14px 16px; color: var(--ink);
+}
+.backup-reminder[hidden] { display: none !important; }
+.backup-reminder strong { color: var(--lime); }
+.backup-reminder p { color: var(--muted); font-size: .88rem; margin-top: 4px; }
+.backup-reminder .backup-reminder-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.backup-reminder button { min-height: 44px; padding: 8px 14px; border-radius: 999px; font-weight: 800; cursor: pointer; }
+.backup-reminder .backup-reminder-save { background: var(--lime); color: var(--lime-ink); border: 0; }
+.backup-reminder .backup-reminder-later { background: var(--surface-2); color: var(--ink); border: 1px solid var(--line); }
+
+/* ---------- Home: offerte e archivio ---------- */
+#view-archive .personal-archive-panel {
+  background: transparent !important; border: 0 !important; border-radius: 0;
+  padding: 0; box-shadow: none;
+}
 #view-archive #affiliateAdSlot {
-  background: var(--paper) !important;
-  border-block: 2px solid var(--ink) !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  margin-inline: calc(-1 * var(--gutter));
-  padding: 12px var(--gutter) !important;
+  background: var(--surface) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 24px !important;
+  box-shadow: 0 14px 34px rgba(0,0,0,.35) !important;
+  padding: 12px !important;
 }
 #view-archive #affiliateAdSlot > div:first-child p { color: var(--muted) !important; }
+#affiliateAdSlot .banner-rotation-toggle { border-radius: 999px; }
+#view-archive #affiliateAdSlot #bannerRotationButton:not([hidden]) {
+  background: var(--surface-2) !important; color: var(--ink) !important; border: 1px solid var(--line) !important;
+}
+#shoesCountBadge {
+  background: var(--surface-2) !important; color: var(--lime) !important;
+  border: 1px solid var(--line) !important; border-radius: 999px !important;
+}
+#archiveFiltersDetails, #archiveFiltersDetails > div {
+  background: var(--surface) !important; border-color: var(--line) !important; border-radius: var(--radius) !important;
+}
+#archiveFiltersDetails :is(summary,label,#archiveResultCount,#activeFiltersBadge) { color: var(--ink) !important; }
+#archiveFiltersDetails button:not(.cat-pill) {
+  background: var(--surface-2) !important; color: var(--ink) !important;
+  border: 1px solid var(--line) !important; border-radius: 999px !important; box-shadow: none !important;
+}
+.cat-pill {
+  background: var(--surface-2) !important; color: var(--muted) !important;
+  border: 1px solid var(--line) !important; border-radius: 999px !important;
+}
+.cat-pill[aria-pressed="true"] {
+  background: rgba(200,243,29,.16) !important; color: var(--lime) !important;
+  border-color: rgba(200,243,29,.6) !important; box-shadow: none !important;
+}
+
+/* Schede "Le mie scarpe": foto protagonista su card scura */
+#shoesGrid > .shoe-card {
+  background: var(--surface) !important; border: 1px solid var(--line) !important;
+  border-radius: 22px !important; box-shadow: 0 12px 30px rgba(0,0,0,.35) !important;
+  overflow: hidden;
+}
+#shoesGrid .shoe-card-photo { background: var(--surface-2) !important; }
+#shoesGrid .shoe-card-info h3 { color: var(--ink) !important; }
+#shoesGrid .shoe-card-info .text-amber-400 { color: var(--lime) !important; }
+#shoesGrid .shoe-card-info .bg-slate-800 {
+  background: var(--surface-3) !important; border-color: var(--line) !important; color: var(--muted) !important;
+}
+#shoesGrid .shoe-card-actions button {
+  background: var(--surface-2) !important; border: 1px solid var(--line) !important;
+  color: var(--ink) !important; border-radius: 12px !important;
+}
+#shoesGrid .shoe-card-actions button[data-delete-shoe] { color: var(--danger) !important; }
+#shoesGrid .shoe-card-actions button i { color: inherit !important; }
+
+/* ---------- Card offerte (home + Promozioni) ---------- */
 #affiliateAdSlot .cisalfa-product-card, #promotionsGrid .cisalfa-product-card {
-  background: var(--paper);
-  border: 2px solid var(--ink);
-  border-radius: 0;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 20px;
   color: var(--ink);
   position: relative;
+  overflow: hidden;
 }
 :is(#affiliateAdSlot,#promotionsGrid) .product-photo-frame {
   width: 100%;
   aspect-ratio: 1;
-  background: var(--paper);
-  border-bottom: 2px solid var(--ink);
+  background: #f4f4f0; /* le foto dei negozi sono pensate su fondo chiaro */
+  border-radius: 14px;
+  overflow: hidden;
 }
 :is(#affiliateAdSlot,#promotionsGrid) .product-photo-frame img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
+  display: block; width: 100%; height: 100%; object-fit: contain;
 }
-:is(#affiliateAdSlot,#promotionsGrid) .cisalfa-product-price { color: var(--ink); font: 700 20px/1.25 "Clash Display", sans-serif; }
+:is(#affiliateAdSlot,#promotionsGrid) .cisalfa-product-price {
+  color: var(--ink); font: 700 20px/1.25 "Clash Display", sans-serif;
+}
 :is(#affiliateAdSlot,#promotionsGrid) .cisalfa-product-name { color: var(--ink); }
-:is(#affiliateAdSlot,#promotionsGrid) .awin-discount-badge { background: #a51c30; color: #fff !important; border-radius: 0; position: absolute; top: 0; left: 0; font-size: 15px; padding: 5px 10px; }
-:is(#affiliateAdSlot,#promotionsGrid) .has-verified-discount .cisalfa-product-price { color: #a51c30; }
+:is(#affiliateAdSlot,#promotionsGrid) .offer-details { color: var(--muted); }
+:is(#affiliateAdSlot,#promotionsGrid) .awin-discount-badge {
+  background: var(--lime); color: var(--lime-ink) !important; border-radius: 999px;
+  position: absolute; top: 8px; left: 8px; z-index: 2; font-size: 14px; font-weight: 900; padding: 4px 10px;
+}
 :is(#affiliateAdSlot,#promotionsGrid) .awin-original-price { color: var(--muted) !important; }
-#affiliateAdSlot .banner-rotation-toggle { border-radius: 0; }
-#view-archive #affiliateAdSlot #bannerRotationButton:not([hidden]) { background: var(--paper) !important; color: var(--ink) !important; border: 1px solid var(--ink) !important; }
-
-#archiveFiltersDetails, #archiveFiltersDetails > div { background: var(--paper) !important; border-color: var(--rule) !important; border-radius: 0 !important; }
-#archiveFiltersDetails :is(summary,label,#archiveResultCount,#activeFiltersBadge) { color: var(--ink) !important; }
-#archiveFiltersDetails button:not(.cat-pill), #shoesCountBadge, #usageGuideButton, #view-promotions button {
-  background: var(--paper) !important;
-  color: var(--ink) !important;
-  border: 1px solid var(--ink) !important;
-  border-radius: 0;
-  box-shadow: none !important;
+:is(#affiliateAdSlot,#promotionsGrid) :is(.cisalfa-product-link,.offer-cta) {
+  background: rgba(200,243,29,.16) !important; color: var(--lime) !important;
+  border-radius: 999px !important; font-weight: 800;
 }
-#shoesGrid > .shoe-card { border: 2px solid var(--ink) !important; border-radius: 0 !important; box-shadow: none !important; }
-#shoesGrid .shoe-card-photo { background: var(--wash) !important; }
-#shoesGrid .shoe-card-actions button:is([data-view-shoe-photos],[data-edit-shoe]) { background: var(--paper) !important; border-color: var(--ink) !important; color: var(--ink) !important; }
 
-main :is(.bg-amber-500,.bg-indigo-600),
-#view-settings #settingsBackupCard button.bg-amber-500,
-#view-promotions :is(button[aria-pressed="true"],#promotionsMore),
-:is(#apiKeyModal,#editShoeModal) :is(.bg-amber-500,.bg-indigo-600) {
-  background: var(--ink) !important;
-  color: var(--paper) !important;
-  border-color: var(--ink) !important;
-  box-shadow: none !important;
+/* ---------- Promozioni ---------- */
+#view-promotions h2 { color: var(--ink) !important; }
+#view-promotions :is(p,#promotionsStatus,#promotionsUpdated) { color: var(--muted) !important; }
+#view-promotions button {
+  background: var(--surface-2) !important; color: var(--ink) !important;
+  border: 1px solid var(--line) !important; border-radius: 999px !important;
 }
-main :is(.bg-amber-500,.bg-indigo-600) :is(.text-white,.text-slate-200,.text-slate-300) { color: var(--paper) !important; }
-#view-add > div:first-child, #view-check > div:first-child { border-color: var(--ink) !important; box-shadow: none; }
-:is(#addDropZone,#checkDropZone) { background: var(--wash) !important; border-color: var(--ink) !important; border-radius: 0; }
-#addShoeForm label { font-weight: 700; }
+#view-promotions .promotion-filters button { background: var(--surface-2) !important; color: var(--ink) !important; }
+#view-promotions .promotion-filters button[aria-pressed="true"] {
+  background: var(--lime) !important; color: var(--lime-ink) !important; border-color: var(--lime) !important;
+}
+.promotion-sort-box, #promotionsFilterDialog {
+  background: var(--surface) !important; color: var(--ink) !important; border-color: var(--line) !important;
+}
+.promotion-sort-box summary, .promotion-sort-controls label { color: var(--ink) !important; }
+.promotion-pages button { background: var(--surface-2) !important; color: var(--ink) !important; border-color: var(--line) !important; }
+.promotion-pages button[aria-current="page"] { background: var(--lime) !important; color: var(--lime-ink) !important; border-color: var(--lime) !important; }
+.promotion-pages .page-summary { color: var(--muted) !important; }
+.promotion-discount input { accent-color: var(--lime); }
+
+/* ---------- Aggiungi / Confronta ---------- */
+#view-add > div:first-child, #view-check > div:first-child {
+  background: var(--surface) !important; border: 1px solid var(--line) !important; border-radius: 24px;
+}
+:is(#addDropZone,#checkDropZone) {
+  background: var(--surface-2) !important; border-color: var(--line) !important; border-radius: 20px;
+}
+#addShoeForm label { font-weight: 700; color: var(--ink) !important; }
 #addShoeForm :is(input,select), #apiKeyInput { min-height: 52px; }
-#view-settings #settingsBackupCard { border-color: var(--rule) !important; }
-#view-settings #settingsBackupCard button.bg-slate-800 { background: var(--wash) !important; color: var(--ink) !important; border-color: var(--ink) !important; }
-:is(#apiKeyModal,#editShoeModal) > div { background: var(--paper); color: var(--ink); border: 2px solid var(--ink); border-radius: 0; }
+#view-add button.bg-slate-800, #view-check button.bg-slate-800, #view-settings button.bg-slate-800 {
+  background: var(--surface-2) !important; color: var(--ink) !important; border: 1px solid var(--line) !important;
+}
+#addDuplicateNotice { background: rgba(200,243,29,.12) !important; border-color: rgba(200,243,29,.5) !important; color: var(--ink) !important; }
+
+/* ---------- Impostazioni, installazione e backup ---------- */
+#view-settings > div, #settingsInstallCard {
+  background: var(--surface) !important; border: 1px solid var(--line) !important; border-radius: 22px;
+}
+#view-settings #settingsBackupCard {
+  background: var(--surface) !important; color: var(--ink) !important; border-color: var(--line) !important;
+}
+#view-settings #settingsBackupCard :is(p,.text-slate-100,.text-slate-400) { color: var(--ink) !important; }
+#view-settings #settingsBackupCard .help-text,
+#view-settings #settingsBackupCard #backupFeedback,
+#view-settings #settingsBackupCard #autoBackupStatus,
+#view-settings #settingsBackupCard #lastBackupStatus { color: var(--muted) !important; }
+#view-settings #settingsBackupCard button.bg-slate-800 {
+  background: var(--surface-2) !important; color: var(--ink) !important; border-color: var(--line) !important;
+}
+#view-settings a { color: var(--lime) !important; }
+#keyStatusBtn { background: var(--surface-2) !important; color: var(--lime) !important; border-color: var(--line) !important; }
+
+/* ---------- Modali e avvisi ---------- */
+:is(#apiKeyModal,#editShoeModal) > div {
+  background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 24px;
+}
 :is(#apiKeyModal,#editShoeModal) :is(h3,.text-slate-100,.text-slate-200,.text-slate-300) { color: var(--ink); }
 :is(#apiKeyModal,#editShoeModal) .text-slate-400 { color: var(--muted); }
-:is(#apiKeyModal,#editShoeModal) .bg-slate-800 { background: var(--wash); color: var(--ink); }
-#apiKeyModal .bg-emerald-950\/30, #aiTestResult, #quickSearchResults { background: var(--wash); }
-#apiKeyModal .text-emerald-300 { color: #146037; }
-#quickSearchResults button:hover { background: #eaeaea; }
-dialog.archivio-camera { background: var(--paper); color: var(--ink); border-color: var(--ink); }
-dialog.archivio-camera button { background: var(--ink); color: var(--paper); }
+:is(#apiKeyModal,#editShoeModal) .bg-slate-800 { background: var(--surface-2); color: var(--ink); }
+#apiKeyModal .bg-emerald-950\/30, #aiTestResult, #quickSearchResults { background: var(--surface-2); }
+#apiKeyModal .text-emerald-300 { color: var(--lime); }
+#quickSearchResults button { color: var(--ink); }
+#quickSearchResults button:hover { background: var(--surface-3); }
+#appToast { background: var(--lime) !important; color: var(--lime-ink) !important; font-weight: 800; border-radius: 999px; }
+#offlineStatus { background: var(--lime) !important; color: var(--lime-ink) !important; border-radius: 999px; }
+dialog.archivio-camera { background: var(--surface); color: var(--ink); border-color: var(--line); }
+dialog.archivio-camera button { background: var(--lime); color: var(--lime-ink); }
 
+/* ---------- Navigazione con "+" centrale ---------- */
 body nav[aria-label="Navigazione principale"] {
-  background: var(--paper) !important;
-  border-top: 2px solid var(--ink) !important;
-  box-shadow: none !important;
-  padding: 0 0 env(safe-area-inset-bottom) !important;
-  gap: 0;
+  background: rgba(20,20,20,.94) !important;
+  backdrop-filter: blur(14px);
+  border-top: 1px solid var(--line) !important;
+  box-shadow: 0 -12px 34px rgba(0,0,0,.45) !important;
+  padding: 6px 4px calc(6px + env(safe-area-inset-bottom)) !important;
+  gap: 2px;
 }
 body nav[aria-label="Navigazione principale"] button[id] {
-  background: var(--paper) !important;
+  background: transparent !important;
   color: var(--muted) !important;
   border: 0;
-  border-top: 3px solid transparent;
-  border-radius: 0;
-  min-height: 62px;
+  border-radius: 16px;
+  min-height: 56px;
+  min-width: 0;
 }
-body nav[aria-label="Navigazione principale"] button[aria-current="page"] { color: var(--ink) !important; border-top-color: var(--ink); }
+body nav[aria-label="Navigazione principale"] button[aria-current="page"] { color: var(--lime) !important; }
 body nav[aria-label="Navigazione principale"] button:focus-visible { outline-offset: -3px; }
 body nav[aria-label="Navigazione principale"] i { color: inherit !important; font-size: 21px; }
-#quickAddButton {
-  background: var(--ink);
-  color: var(--paper);
-  box-shadow: none;
-  width: 58px;
-  height: 58px;
-  bottom: calc(76px + env(safe-area-inset-bottom));
+body nav[aria-label="Navigazione principale"] #tab-add {
+  background: var(--lime) !important; color: var(--lime-ink) !important;
+  width: 60px; height: 60px; min-height: 60px; border-radius: 50%;
+  justify-self: center; align-self: center;
+  margin-top: -26px;
+  box-shadow: 0 12px 30px rgba(200,243,29,.35);
+  font-size: 30px; line-height: 1;
 }
-:is(#headerSettingsButton,#archiveSearchPanel,#quickAddButton,nav[aria-label="Navigazione principale"]) .fa-solid::before { font-family: Feather; }
+body nav[aria-label="Navigazione principale"] #tab-add[aria-current="page"] { color: var(--lime-ink) !important; }
+#quickAddButton { display: none !important; }
+
+/* Icone Feather per navigazione e azioni principali */
+:is(#headerSettingsButton,#archiveSearchPanel,nav[aria-label="Navigazione principale"]) .fa-solid::before { font-family: Feather; }
 #headerSettingsButton .fa-solid::before { content: "\f1d3"; }
 #archiveSearchPanel .fa-solid::before { content: "\f1d0"; }
-#quickAddButton .fa-solid::before, #tab-add .fa-solid::before { content: "\f1c0"; }
 #tab-archive .fa-solid::before { content: "\f17d"; }
 #tab-check .fa-solid::before { content: "\f128"; }
 #tab-promotions .fa-solid::before { content: "\f1ec"; }
+#tab-settings .fa-solid::before { content: "\f1d3"; }
 
 @media (max-width: 420px) {
-  body > header .brand-mark { width: 52px !important; height: 52px !important; }
+  body > header .brand-mark { width: 44px !important; height: 44px !important; }
   #headerSettingsButton { right: 12px; }
   #usageGuideButton { padding-inline: 8px; }
 }
+
+/* Correzioni dopo verifica visiva */
+body nav[aria-label="Navigazione principale"] {
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  align-items: end;
+}
+#view-settings :is(.text-slate-100,.text-slate-200,.text-slate-300),
+#view-add :is(.text-slate-100,.text-slate-200,.text-slate-300),
+#view-check :is(.text-slate-100,.text-slate-200,.text-slate-300),
+#view-settings :is(details,summary), #view-add :is(details,summary), #view-check :is(details,summary) {
+  color: var(--ink) !important;
+}
+#offlineStatus {
+  top: auto !important; right: auto !important;
+  bottom: calc(96px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+  white-space: nowrap; z-index: 45;
+}
+#view-settings #settingsBackupCard p:not(.help-text),
+#view-settings #settingsBackupCard .text-slate-100 { color: var(--ink) !important; }

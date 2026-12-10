@@ -239,7 +239,45 @@
     return /^[a-z0-9][a-z0-9_-]{0,47}$/.test(slug) ? slug : '';
   }
 
-  const api = { loadCurrentAwinCatalog, openAwinCatalog, openIndexedAwinCatalog, nextPromotionPage, promotionProductKeys, promotionRoutes, promotionBandFromHash, instagramCampaign, shuffleProducts };
+  // Normalizza la provenienza dei link social (es. utm_source=tt -> tiktok)
+  // in un'unica forma usata sia dalle statistiche sia dai clickref Awin.
+  function trafficAttribution(search) {
+    const params = search instanceof URLSearchParams ? search : new URLSearchParams(search || '');
+    const aliases = {
+      instagram: 'instagram', ig: 'instagram',
+      facebook: 'facebook', fb: 'facebook', meta: 'facebook',
+      threads: 'threads', thread: 'threads',
+      whatsapp: 'whatsapp', wa: 'whatsapp',
+      tiktok: 'tiktok', tik_tok: 'tiktok', tt: 'tiktok'
+    };
+    const channel = aliases[(params.get('utm_source') || '').trim().toLowerCase()] || '';
+    if (!channel) return { channel: '', campaign: '' };
+    let campaign = instagramCampaign(params.get('utm_campaign'));
+    if (channel === 'tiktok') {
+      const medium = (params.get('utm_medium') || '').trim().toLowerCase();
+      const paid = params.has('ttclid') || params.has('tik_tok_click_id') ||
+        /^(paid[_-]?social|paid|cpc|cpm|ppc)$/.test(medium);
+      const organic = /^(organic[_-]?social|organic)$/.test(medium);
+      if (paid || organic) campaign = (paid ? 'tt-paid-' : 'tt-organic-') + (campaign || 'generale').slice(0, 37);
+    }
+    return { channel, campaign };
+  }
+
+  // Legge l'attribuzione salvata in sessione: nuovo formato JSON
+  // {channel, campaign} oppure vecchio formato con il solo canale.
+  function parseStoredAttribution(value) {
+    const channels = ['instagram', 'facebook', 'tiktok', 'threads', 'whatsapp'];
+    if (!value) return { channel: '', campaign: '' };
+    try {
+      const parsed = JSON.parse(value);
+      if (parsed && channels.includes(parsed.channel)) {
+        return { channel: parsed.channel, campaign: instagramCampaign(parsed.campaign) };
+      }
+    } catch {}
+    return channels.includes(value) ? { channel: value, campaign: '' } : { channel: '', campaign: '' };
+  }
+
+  const api = { loadCurrentAwinCatalog, openAwinCatalog, openIndexedAwinCatalog, nextPromotionPage, promotionProductKeys, promotionRoutes, promotionBandFromHash, instagramCampaign, trafficAttribution, parseStoredAttribution, shuffleProducts };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else window.awinCatalog = api;
 })();
