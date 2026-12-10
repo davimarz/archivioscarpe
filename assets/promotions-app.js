@@ -46,7 +46,7 @@
         if (!Number.isFinite(current) || !Number.isFinite(original) || original <= current) return null;
         const exactPercent = (original - current) / original * 100;
         const percent = Math.round(exactPercent);
-        return exactPercent >= 10 - 1e-9 && exactPercent <= 99 ? { original, current, percent } : null;
+        return exactPercent >= 25 - 1e-9 && exactPercent <= 99 ? { original, current, percent } : null;
       };
       const compareOfferPriority = (a, b) =>
         (discountFor(b)?.percent || 0) - (discountFor(a)?.percent || 0);

@@ -70,7 +70,7 @@ test('navigation has central + and five destinations', () => {
 });
 
 test('cache and asset versions are aligned for the new release', () => {
-  assert.match(sw, /archivio-scarpe-shell-v70/);
+  assert.match(sw, /archivio-scarpe-shell-v71/);
   for (const asset of ['guardaroba.css', 'wardrobe-app.js', 'manifest.webmanifest']) {
     const inPage = new RegExp(asset.replace('.', '\\.') + '\\?v=(\\d+)').exec(html);
     const inShell = new RegExp(asset.replace('.', '\\.') + '\\?v=(\\d+)').exec(sw);

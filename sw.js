@@ -1,7 +1,7 @@
 /* Archivio Scarpe - service worker v4 */
-const CACHE = 'archivio-scarpe-shell-v70';
+const CACHE = 'archivio-scarpe-shell-v71';
 const SHELL = ['./', './index.html', './manifest.webmanifest?v=8', './privacy.html', './cookie.html',
-  './assets/archivio-scarpe-lime.svg', './assets/app.css', './assets/guardaroba.css?v=8', './assets/fonts/ClashDisplay-Bold.ttf', './assets/fonts/Satoshi-Regular.ttf', './assets/fonts/Satoshi-Bold.ttf', './assets/fonts/Feather.ttf', './assets/camera.css', './assets/camera.js?v=2', './assets/master-core.js?v=7', './assets/archive-storage.js?v=1', './assets/wardrobe-app.js?v=2', './assets/gemini-app.js?v=1', './assets/footwear.js?v=2', './assets/promotions-app.js?v=24', './assets/icons.css', './assets/icons.ttf', './assets/catalogo.js?v=10'];
+  './assets/archivio-scarpe-lime.svg', './assets/app.css', './assets/guardaroba.css?v=8', './assets/fonts/ClashDisplay-Bold.ttf', './assets/fonts/Satoshi-Regular.ttf', './assets/fonts/Satoshi-Bold.ttf', './assets/fonts/Feather.ttf', './assets/camera.css', './assets/camera.js?v=2', './assets/master-core.js?v=8', './assets/archive-storage.js?v=1', './assets/wardrobe-app.js?v=2', './assets/gemini-app.js?v=1', './assets/footwear.js?v=2', './assets/promotions-app.js?v=25', './assets/icons.css', './assets/icons.ttf', './assets/catalogo.js?v=10'];
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);

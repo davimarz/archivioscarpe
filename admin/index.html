@@ -739,7 +739,7 @@ function renderQuality(report){
  document.getElementById('qualityPanel').hidden=!entries.length&&!(report.clicks&&report.visitSessions);
 }
 function rejectedText(feed){
- const labels={notFootwear:'non calzature',unavailable:'non disponibili',nonItalian:'non italiani',incomplete:'senza prezzo/immagine/link',belowMinimumDiscount:'sconto sotto il 10%',duplicateOrHigherPrice:'duplicati o prezzo più alto',invalidRecord:'record non validi'};
+ const labels={notFootwear:'non calzature',unavailable:'non disponibili',nonItalian:'non italiani',incomplete:'senza prezzo/immagine/link',belowMinimumDiscount:'sconto sotto il 25%',duplicateOrHigherPrice:'duplicati o prezzo più alto',invalidRecord:'record non validi'};
  const parts=Object.entries(feed.rejected||{}).filter(([,value])=>Number(value)>0)
   .map(([key,value])=>(labels[key]||key)+': '+formatNumber.format(value));
  return parts.join(' · ');
@@ -770,7 +770,7 @@ async function loadCatalogHealth(current){
   const response=await fetch('../catalogo-awin-report.json',{cache:'no-store'});if(!response.ok)throw new Error();const report=await response.json();if(!current())return;
   const dateFormat=new Intl.DateTimeFormat('it-IT',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Rome'});
   const date=dateFormat.format(new Date(report.updatedAt));
-  status.textContent='Ultimo aggiornamento listini: '+date+(report.filteredAt?' · Filtro sconto minimo '+(report.minimumDiscountPercent??10)+'% applicato il '+dateFormat.format(new Date(report.filteredAt)):'')+'. Filtri: solo disponibili, sconto verificato minimo '+(report.minimumDiscountPercent??10)+'%, con immagine, siti italiani in italiano, solo calzature.';
+  status.textContent='Ultimo aggiornamento listini: '+date+(report.filteredAt?' · Filtro sconto minimo '+(report.minimumDiscountPercent??25)+'% applicato il '+dateFormat.format(new Date(report.filteredAt)):'')+'. Filtri: solo disponibili, sconto verificato minimo '+(report.minimumDiscountPercent??25)+'%, con immagine, siti italiani in italiano, solo calzature.';
   metrics.replaceChildren();
   renderFeedList(report.feeds);
   setInsight(metrics,'Prodotti pubblicati',formatNumber.format(report.publishedOffers));
