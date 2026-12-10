@@ -70,7 +70,7 @@ test('navigation has central + and five destinations', () => {
 });
 
 test('cache and asset versions are aligned for the new release', () => {
-  assert.match(sw, /archivio-scarpe-shell-v67/);
+  assert.match(sw, /archivio-scarpe-shell-v68/);
   for (const asset of ['guardaroba.css', 'wardrobe-app.js', 'manifest.webmanifest']) {
     const inPage = new RegExp(asset.replace('.', '\\.') + '\\?v=(\\d+)').exec(html);
     const inShell = new RegExp(asset.replace('.', '\\.') + '\\?v=(\\d+)').exec(sw);
@@ -78,4 +78,13 @@ test('cache and asset versions are aligned for the new release', () => {
     assert.equal(inShell[1], inPage[1], asset);
   }
   assert.match(wardrobe, /sw\.js\?v=29/);
+});
+
+test('lime icon coherent with dark premium theme', () => {
+  const icon = fs.readFileSync('assets/archivio-scarpe-lime.svg', 'utf8');
+  assert.match(icon, /fill="#c8f31d"/);
+  assert.match(icon, /fill="#141414"/);
+  assert.ok(manifest.icons.every(i => i.src.includes('archivio-scarpe-lime.svg')));
+  assert.match(html, /rel="icon" type="image\/svg\+xml" href="\.\/assets\/archivio-scarpe-lime\.svg"/);
+  assert.match(sw, /archivio-scarpe-lime\.svg/);
 });
