@@ -121,8 +121,8 @@ function summarizeFootwearCampaigns(sales, advertisers) {
 
 async function joinedAdvertisers(token) {
   const url = new URL('https://api.awin.com/publishers/3150312/programmes');
-  url.search = new URLSearchParams({ relationship: 'joined', accessToken: token }).toString();
-  const response = await fetch(url, { signal: AbortSignal.timeout(12000), redirect: 'error' });
+  url.search = new URLSearchParams({ relationship: 'joined' }).toString();
+  const response = await fetch(url, { headers: { Authorization: 'Bearer ' + token }, signal: AbortSignal.timeout(12000), redirect: 'error' });
   if (!response.ok) throw new Error('AWIN_PROGRAMMES_UNAVAILABLE');
   const rows = await response.json();
   if (!Array.isArray(rows) || rows.some(row => row?.id == null || typeof row.name !== 'string')) {
@@ -166,10 +166,10 @@ Deno.serve(async req => {
         url.search = new URLSearchParams({
           startDate: new Date(from).toISOString().slice(0, 19),
           endDate: new Date(to).toISOString().slice(0, 19),
-          timezone: 'UTC', dateType: 'transaction', accessToken: token,
+          timezone: 'UTC', dateType: 'transaction',
           ...(input?.includeFootwear === true ? { showBasketProducts: 'true' } : {}),
         }).toString();
-        const response = await fetch(url, { signal: AbortSignal.timeout(12000), redirect: 'error' });
+        const response = await fetch(url, { headers: { Authorization: 'Bearer ' + token }, signal: AbortSignal.timeout(12000), redirect: 'error' });
         if (!response.ok) throw new Error(response.status === 401 || response.status === 403 ? 'AWIN_AUTH' : 'AWIN_UNAVAILABLE');
         const rows = await response.json();
         if (!Array.isArray(rows) || rows.some(row => !row || row.id == null)) throw new Error('AWIN_UNAVAILABLE');

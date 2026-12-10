@@ -339,7 +339,7 @@ function main() {
   const allOffers = [];
   const feedStats = [];
   for (const { name } of feeds) {
-    const merchant = name.replace(sourceExtension, '');
+    const merchant = name.replace(sourceExtension, '').replace(/__feed-[^_]+$/, '');
     let rowCount = 0, offerCount = 0, skipped = 0, missingPrice = 0, unexpectedCurrency = 0;
     const rejected = {};
     const reportInvalid = (record, columns, expected) => {
@@ -365,7 +365,7 @@ function main() {
     } catch (error) {
       throw new Error(name + ': ' + error.message);
     }
-    if (!offerCount) throw new Error(merchant + ': nessuna calzatura in EUR con prezzo, immagine e link affiliato utilizzabile');
+    if (!offerCount) console.warn(merchant + ': nessuna calzatura utilizzabile in questo feed (statistiche registrate, catalogo protetto dai controlli sui negozi pubblicati)');
     console.log(merchant + ' | ' + offerCount + ' offerte utilizzabili su ' + (rowCount + skipped) + ' righe' +
       (skipped ? ' | ' + skipped + ' record CSV saltati' : ''));
     console.log(merchant + ' | prezzi mancanti: ' + missingPrice + ' | valuta inattesa: ' + unexpectedCurrency);
@@ -434,7 +434,13 @@ function main() {
     minimumDiscountPercent: MINIMUM_DISCOUNT_PERCENT,
     discountPricePolicy: 'previous-and-current',
     selectionPolicy: 'lowest-price-by-brand-and-model',
-    feeds: feedStats.map(feed => {
+    feeds: [...feedStats.reduce((byMerchant, feed) => {
+      const entry = byMerchant.get(feed.merchant) ?? { merchant: feed.merchant, rows: 0, usable: 0,
+        skipped: 0, missingPrice: 0, unexpectedCurrency: 0, rejected: {} };
+      for (const key of ['rows', 'usable', 'skipped', 'missingPrice', 'unexpectedCurrency']) entry[key] += feed[key] ?? 0;
+      for (const [reason, count] of Object.entries(feed.rejected || {})) entry.rejected[reason] = (entry.rejected[reason] ?? 0) + count;
+      return byMerchant.set(feed.merchant, entry);
+    }, new Map()).values()].map(feed => {
       const published = publishedByMerchant.get(feed.merchant) ?? 0;
       const discounted = discountedByMerchant.get(feed.merchant) ?? 0;
       return { ...feed, discounted, published,
