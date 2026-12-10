@@ -44,8 +44,9 @@
         const current = numericPrice(product);
         const original = originalPriceOf(product);
         if (!Number.isFinite(current) || !Number.isFinite(original) || original <= current) return null;
-        const percent = Math.round((original - current) / original * 100);
-        return percent >= 1 && percent <= 99 ? { original, current, percent } : null;
+        const exactPercent = (original - current) / original * 100;
+        const percent = Math.round(exactPercent);
+        return exactPercent >= 10 - 1e-9 && exactPercent <= 99 ? { original, current, percent } : null;
       };
       const compareOfferPriority = (a, b) =>
         (discountFor(b)?.percent || 0) - (discountFor(a)?.percent || 0);
@@ -54,8 +55,8 @@
       const disabledMerchants = new Set(['voghion global', 'goicon global']);
       const bands = { low: [], mid: [], high: [] };
       // Caricamento a blocchi tramite indice: la home scarica solo i primi
-      // blocchi per il banner; il catalogo intero si legge solo aprendo
-      // Promozioni (preparePromotions attende la fine della lettura).
+      // blocchi per il banner; aprendo Promozioni le prime offerte compaiono
+      // appena arrivano abbastanza blocchi, il resto continua in sottofondo.
       const catalog = awinCatalog.openIndexedAwinCatalog(
         './catalogo-awin.json', './catalogo-awin-indice.json');
       function cheapestMerchantOffers(products) {
@@ -766,11 +767,13 @@
         status.textContent = 'Caricamento delle promozioni…';
         more.disabled = true;
         try {
-          await readUntil(ended => ended);
+          const loadedCount = () => bands.low.length + bands.mid.length + bands.high.length;
+          await readUntil(ended => ended || loadedCount() >= 72);
           if (current !== promotionLoad) return;
+          const complete = catalog.ended();
           promotionsReady = true;
-          populatePromotionFilters();
-          filterOpen.disabled = false;
+          if (complete) populatePromotionFilters();
+          filterOpen.disabled = !complete;
           const saved = previousPromotionState;
           previousPromotionState = null;
           const restore = saved?.hash === location.hash && Array.isArray(saved.filters);
@@ -787,6 +790,15 @@
           }
           renderPromotions();
           if (restore) requestAnimationFrame(() => window.scrollTo({ top: Number(saved.scroll) || 0, behavior: 'instant' }));
+          if (!complete) {
+            status.textContent += ' · Caricamento delle altre offerte…';
+            await readUntil(ended => ended);
+            if (current !== promotionLoad) return;
+            populatePromotionFilters();
+            filterOpen.disabled = false;
+            grid.replaceChildren();
+            renderPromotions();
+          }
         } catch (error) {
           if (current !== promotionLoad) return;
           status.textContent = error.message.startsWith('Catalogo cambiato') ? error.message : 'Catalogo temporaneamente non disponibile.';

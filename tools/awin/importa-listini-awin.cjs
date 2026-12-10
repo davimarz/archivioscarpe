@@ -13,6 +13,7 @@ const reportFile = 'catalogo-awin-report.json';
 const trackedFiles = [catalogFile, indexFile, reportFile];
 const sourceExtension = /\.(?:csv|tsv|jsonl|ndjson)(?:\.gz)?$|\.gz$/i;
 const isFootwear = require('../../assets/footwear.js');
+const MINIMUM_DISCOUNT_PERCENT = 10;
 
 function* csvRows(text, separator) {
   let row = [];
@@ -196,7 +197,15 @@ function offer(record, merchant) {
   const category = [record.merchant_category, record.merchant_product_category_path, record.category_name, record.product_type, record.google_product_category].map(clean).join(' ');
   if (!isFootwear(name, category) && !isFootwear(name, record.google_product_category)) return null;
   const availability = normalize(pick(record.availability, record.in_stock, record.stock_status));
-  if (/^(?:0|no|false|out[ _-]?of[ _-]?stock|unavailable|esaurito|non disponibile|pre[ _-]?order)$/.test(availability)) return null;
+  if (/^(?:0|no|false|out[ _-]?of[ _-]?stock|sold[ _-]?out|unavailable|esaurito|non disponibile|pre[ _-]?order)$/.test(availability)) return null;
+  // Filtro italiano esplicito quando il feed dichiara lingua/paese: valori
+  // diversi da italiano/IT sono scartati. Se il feed non li dichiara, la
+  // garanzia viene dalla selezione dei soli feed IT nell'automazione Awin.
+  const language = normalize(pick(record.language, record.language_code, record.product_language,
+    record.locale, record.feed_language));
+  if (language && !/^(?:it|ita|italiano|italian|it[-_ ]it)$/.test(language)) return null;
+  const country = normalize(pick(record.country, record.country_code, record.feed_country, record.region));
+  if (country && !/^(?:it|ita|italia|italy)$/.test(country)) return null;
   const currency = pick(record.currency, record.currency_code) ||
     (/^(?:EUR\s*|€\s*)\d|\d\s*(?:EUR|€)$/i.test(clean(record.product_price_old)) ? 'EUR' : '');
   const feedCurrent = [record.sale_price, record.search_price, record.store_price, record.price, record.display_price]
@@ -229,7 +238,7 @@ function offer(record, merchant) {
     const rawPercent = clean(record.savings_percent);
     const percent = /^\d{1,2}(?:[.,]\d{1,2})?\s*%?$/.test(rawPercent)
       ? Number(rawPercent.replace('%', '').replace(',', '.')) : NaN;
-    if (percent >= 1 && percent <= 99) {
+    if (percent >= MINIMUM_DISCOUNT_PERCENT && percent <= 99) {
       if (referencePrice && Math.abs((referencePrice - current) * 100 / referencePrice - percent) < 1) {
         originalPrice = referencePrice;
       } else if (!referenceValues.some(clean)) {
@@ -363,8 +372,8 @@ function main() {
   const discountedOffers = allOffers.filter(item => {
     const original = cents(item.originalPrice, 'EUR');
     if (!(original > item.current)) return false;
-    const discount = Math.round((original - item.current) / original * 100);
-    return discount >= 1 && discount <= 99;
+    const discount = (original - item.current) / original * 100;
+    return discount >= MINIMUM_DISCOUNT_PERCENT - 1e-9 && discount <= 99;
   });
   const cheapest = cheapestOffers(discountedOffers);
   const band = card => {
@@ -411,6 +420,7 @@ function main() {
   const report = JSON.stringify({
     updatedAt: new Date().toISOString(),
     discountedOnly: true,
+    minimumDiscountPercent: MINIMUM_DISCOUNT_PERCENT,
     discountPricePolicy: 'previous-and-current',
     selectionPolicy: 'lowest-price-by-brand-and-model',
     feeds: feedStats.map(feed => ({ ...feed, published: publishedByMerchant.get(feed.merchant) ?? 0 })),

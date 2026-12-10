@@ -70,14 +70,14 @@ test('navigation has central + and five destinations', () => {
 });
 
 test('cache and asset versions are aligned for the new release', () => {
-  assert.match(sw, /archivio-scarpe-shell-v69/);
+  assert.match(sw, /archivio-scarpe-shell-v70/);
   for (const asset of ['guardaroba.css', 'wardrobe-app.js', 'manifest.webmanifest']) {
     const inPage = new RegExp(asset.replace('.', '\\.') + '\\?v=(\\d+)').exec(html);
     const inShell = new RegExp(asset.replace('.', '\\.') + '\\?v=(\\d+)').exec(sw);
     assert.ok(inPage && inShell, asset);
     assert.equal(inShell[1], inPage[1], asset);
   }
-  assert.match(wardrobe, /sw\.js\?v=30/);
+  assert.match(wardrobe, /sw\.js\?v=31/);
 });
 
 test('lime icon coherent with dark premium theme', () => {

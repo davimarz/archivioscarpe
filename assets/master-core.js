@@ -110,8 +110,9 @@ window.archivioMasterCore = (() => {
         const current = readMoney(product.price);
         const original = originalPriceOf(product);
         if (!Number.isFinite(current) || !Number.isFinite(original) || original <= current) return null;
-        const percent = Math.round((original - current) / original * 100);
-        return percent >= 1 && percent <= 99 ? { original, current, percent } : null;
+        const exactPercent = (original - current) / original * 100;
+        const percent = Math.round(exactPercent);
+        return exactPercent >= 10 - 1e-9 && exactPercent <= 99 ? { original, current, percent } : null;
       };
 
     const geminiKeyName = 'gemini_api_key';
