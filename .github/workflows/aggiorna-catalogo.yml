@@ -1,8 +1,8 @@
 name: Aggiorna catalogo Awin
 
-# Ogni mattina ~05:30 Europe/Rome (doppio cron UTC + guardia sull'ora locale)
+# Ogni mattina alle 06:00 Europe/Rome (doppio cron UTC + guardia sull'ora locale)
 # scarica i listini Awin joined/italiani, applica i filtri fissi (disponibili,
-# sconto verificato >= 10%, immagine, calzature, EUR) e pubblica solo se i
+# sconto verificato >= 25%, immagine, calzature, EUR) e pubblica solo se i
 # controlli qualità passano. Lancio manuale: modalità "prova" (default, non
 # pubblica nulla) oppure "pubblica". Sulle pull request gira solo in prova e
 # solo con l'etichetta awin-prova, così il primo giro si può verificare con i
@@ -10,8 +10,8 @@ name: Aggiorna catalogo Awin
 # mai stampate; in caso di errore il sito resta col catalogo precedente.
 on:
   schedule:
-    - cron: '30 3 * * *'
-    - cron: '30 4 * * *'
+    - cron: '0 4 * * *'
+    - cron: '0 5 * * *'
   workflow_dispatch:
     inputs:
       modalita:
@@ -48,8 +48,8 @@ jobs:
           MODALITA_INPUT: ${{ inputs.modalita }}
         run: |
           ORA_ROMA=$(TZ=Europe/Rome date +%H)
-          if [ "$EVENTO" = "schedule" ] && [ "$ORA_ROMA" != "05" ]; then
-            echo "Cron UTC fuori dalla finestra 05:30 Europe/Rome (ora locale $ORA_ROMA): salto."
+          if [ "$EVENTO" = "schedule" ] && [ "$ORA_ROMA" != "06" ]; then
+            echo "Cron UTC fuori dalla finestra 06:00 Europe/Rome (ora locale $ORA_ROMA): salto."
             echo "proceed=false" >> "$GITHUB_OUTPUT"
             echo "modalita=prova" >> "$GITHUB_OUTPUT"
             exit 0
