@@ -35,3 +35,13 @@ test('finestra AI e Impostazioni scorrono, niente testo coperto', () => {
   assert.match(css, /#apiKeyModal>div\{[^}]*overflow-y:auto/);
   assert.match(css, /#view-settings\{[^}]*padding-bottom/);
 });
+
+test('admin sezione 2: pulsanti social e unico blocco compatto', () => {
+  const admin = read('admin/index.html');
+  assert.match(admin, /2 · Traffico per social/);
+  assert.equal([...admin.matchAll(/data-social="/g)].length, 6);
+  assert.match(admin, /class="social-compact"/);
+  assert.match(admin, /social-summary/);
+  for (const label of ['Visite', 'Clic Awin', 'Quota visite', 'Andamento visite']) assert.match(admin, new RegExp(label));
+  assert.doesNotMatch(admin, /id="tiktokPanel"[^>]*class="topic-block"|class="topic-block" id="tiktokPanel"/);
+});
