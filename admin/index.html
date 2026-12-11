@@ -503,7 +503,7 @@
 <section class="panel panel-wide" aria-labelledby="catalogHeading">
 <h2 id="catalogHeading">3 · Situazione catalogo</h2><p id="catalogStatus" class="muted" role="status">Analisi del catalogo…</p><div id="catalogMetrics" class="catalog-grid"></div>
 <h3 id="feedListHeading">Per rivenditore Awin</h3>
-<p class="muted">Articoli presenti nel feed, offerte pubblicate dopo i filtri e totale scartato. Sono inclusi anche i rivenditori con 0 pubblicati.</p>
+<p class="muted">Articoli presenti nel feed, offerte pubblicate dopo i filtri e totale scartato. Sono mostrati solo i rivenditori con almeno 1 articolo pubblicato.</p>
 <div id="feedList" aria-live="polite">Caricamento dei listini…</div>
 
 </section>
@@ -747,12 +747,14 @@ function rejectedText(feed){
 function renderFeedList(feeds){
  const target=document.getElementById('feedList');
  if(!feeds.length){target.textContent='Nessun listino registrato nei metadati del catalogo.';return;}
+ const visibleFeeds=feeds.filter(feed=>Number(feed.published)>0);
+ if(!visibleFeeds.length){target.textContent='Nessun rivenditore con articoli pubblicati dopo i filtri.';return;}
  const table=document.createElement('table');
  table.className='data-table';
  const head=table.createTHead().insertRow();
  for(const label of ['Rivenditore','Articoli nel feed','Pubblicati dopo i filtri','Scartati'])appendText(head,'th',label).scope='col';
  const body=table.createTBody();
- const sorted=[...feeds].sort((a,b)=>(Number(b.published)||0)-(Number(a.published)||0)||a.merchant.localeCompare(b.merchant,'it'));
+ const sorted=[...visibleFeeds].sort((a,b)=>(Number(b.published)||0)-(Number(a.published)||0)||a.merchant.localeCompare(b.merchant,'it'));
  for(const feed of sorted){
   const row=body.insertRow();
   const merchant=appendText(row,'th',feed.merchant);merchant.scope='row';
