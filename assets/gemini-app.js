@@ -106,8 +106,8 @@ Se è visibile solo un'etichetta, privilegia i dati stampati. Se il codice color
       };
       let modelsToTry = [];
       let lastErrorMsg = "";
-      const preferredFastModel = 'gemini-2.5-flash-lite';
-      const cacheKey = 'kicks_gemini_models_v10';
+      const preferredFastModel = 'gemini-3.5-flash-lite'; // i 2.5 danno 404 ai nuovi utenti
+      const cacheKey = 'kicks_gemini_models_v11';
       try {
         const cached = JSON.parse(sessionStorage.getItem(cacheKey) || 'null');
         if (cached && Date.now() - cached.time < 86400000) {
@@ -123,8 +123,8 @@ Se è visibile solo un'etichetta, privilegia i dati stampati. Se il codice color
             !/embedding|tts|audio|image-generation|robotics|live|preview|image|transcribe|computer-use|nano-banana|omni/i.test(model.name || '')
           );
           const preference = name => {
-            if (/gemini-2\.5-flash-lite$/.test(name)) return 0;
-            if (/gemini-2\.5-flash$/.test(name)) return 1;
+            if (/gemini-3\.5-flash-lite$/.test(name)) return 0;
+            if (/gemini-3\.6-flash$/.test(name)) return 1;
             if (/flash/i.test(name)) return 2;
             return 3;
           };
@@ -137,7 +137,7 @@ Se è visibile solo un'etichetta, privilegia i dati stampati. Se il codice color
         const firstModel = recentSuccess && modelsToTry.includes(recentSuccess) ? recentSuccess : preferredFastModel;
         modelsToTry = [...new Set([firstModel, preferredFastModel, ...modelsToTry])].slice(0, 4);
       } catch (listingError) {
-        lastErrorMsg = listingError.message; modelsToTry = [preferredFastModel, 'gemini-2.5-flash'];
+        lastErrorMsg = listingError.message; modelsToTry = [preferredFastModel, 'gemini-3.6-flash'];
       }
 
       analysis: for (let i = 0; i < modelsToTry.length; i++) {
@@ -158,7 +158,7 @@ Se è visibile solo un'etichetta, privilegia i dati stampati. Se il codice color
               method: 'POST',
               headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
               signal: controller.signal,
-              body: JSON.stringify({ ...requestBody, generationConfig: { ...requestBody.generationConfig, ...(/gemini-2\\.5/.test(currentModel) ? { thinkingConfig: { thinkingBudget: 0 } } : {}) } })
+              body: JSON.stringify({ ...requestBody, generationConfig: { ...requestBody.generationConfig, ...(/^gemini-3\./.test(currentModel) ? { thinkingConfig: { thinkingLevel: 'MINIMAL' } } : /gemini-2\.5/.test(currentModel) ? { thinkingConfig: { thinkingBudget: 0 } } : {}) } })
             });
 
             data = await response.json();
