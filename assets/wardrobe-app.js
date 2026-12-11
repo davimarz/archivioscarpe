@@ -673,7 +673,7 @@
             </div>
             <div class="shoe-card-info p-3 flex flex-col min-w-0">
               <div class="min-w-0">
-                <p class="text-[11px] font-bold text-amber-400 uppercase tracking-wider">${escapeHtml(shoe.brand)}</p>
+                <p class="text-[11px] font-bold text-amber-400 uppercase tracking-wider">${escapeHtml(shoe.brand)} ${shoe.demo ? '<span class="demo-badge">DEMO</span>' : ''}</p>
                 <h3 class="text-sm font-semibold text-slate-100 break-words">${escapeHtml(shoe.model)}</h3>
                 <p class="text-xs text-slate-400">${escapeHtml(shoe.category)}</p>
                 <p class="text-xs text-slate-400 break-words">${escapeHtml([shoe.size ? "EU "+shoe.size : "",shoe.price != null ? Number(shoe.price).toLocaleString("it-IT",{style:"currency",currency:"EUR"}) : "",shoe.store || ""].filter(Boolean).join(" · "))}</p>
@@ -985,7 +985,7 @@
         status.textContent = text ? (sku ? 'Testo letto. Controlla il codice suggerito prima di applicarlo.' : 'Testo letto. Nessuno SKU sicuro individuato; verifica il testo manualmente.') : 'Nessun testo riconosciuto: riprova con una foto più nitida.';
         if (automatic && sku) status.textContent = 'OCR: possibile SKU ' + sku + '. Controlla l’etichetta e premi Usa SKU per confermarlo.';
       } catch (error) {
-        status.textContent = 'OCR non disponibile: ' + error.message + '. Gemini continua a funzionare normalmente.';
+        status.textContent = 'OCR non disponibile: ' + error.message + '. Puoi continuare manualmente.';
       } finally { button.disabled = false; }
     }
 
@@ -994,11 +994,11 @@
       if (!sku || !/[A-Z]/.test(sku) || !/\d/.test(sku)) { alert('Verifica il codice articolo prima di utilizzarlo.'); return; }
       if (mode === 'add') {
         const input = document.getElementById('addSku');
-        if (input.value && normalizeSku(input.value) !== sku && !confirm('Sostituire lo SKU già individuato da Gemini?')) return;
+        if (input.value && normalizeSku(input.value) !== sku && !confirm('Sostituire lo SKU già individuato?')) return;
         input.value = sku;
       } else {
-        if (!lastCheckedCandidate) { alert('Completa prima il riconoscimento della scarpa con Gemini, poi applica lo SKU OCR.'); return; }
-        if (lastCheckedCandidate.sku && normalizeSku(lastCheckedCandidate.sku) !== sku && !confirm('Sostituire lo SKU rilevato da Gemini?')) return;
+        if (!lastCheckedCandidate) { alert('Completa prima il riconoscimento della scarpa, poi applica lo SKU OCR.'); return; }
+        if (lastCheckedCandidate.sku && normalizeSku(lastCheckedCandidate.sku) !== sku && !confirm('Sostituire lo SKU rilevato?')) return;
         const candidate = { ...lastCheckedCandidate, sku };
         evaluatePurchase(candidate);
       }
@@ -1175,7 +1175,7 @@
       resizeImage(file, 560, async (base64Url) => {
         selectedImageBase64 = base64Url;
         imagesByMode[mode] = base64Url;
-        if (mode === 'check') { activeVisualRun++; latestVisualMatches = []; lastCheckedCandidate = null; document.getElementById('checkResultContainer').classList.add('hidden'); document.getElementById('visualSearchResults').replaceChildren(); document.getElementById('visualSearchStatus').textContent = ''; document.getElementById('recognitionProgress').textContent = 'Confronto fotografico avviato. Riconoscimento Gemini in corso...'; void findVisuallySimilarShoes(); }
+        if (mode === 'check') { activeVisualRun++; latestVisualMatches = []; lastCheckedCandidate = null; document.getElementById('checkResultContainer').classList.add('hidden'); document.getElementById('visualSearchResults').replaceChildren(); document.getElementById('visualSearchStatus').textContent = ''; document.getElementById('recognitionProgress').textContent = 'Confronto fotografico avviato. Riconoscimento in corso...'; void findVisuallySimilarShoes(); }
         document.getElementById(mode + 'OcrText').value = '';
         document.getElementById(mode + 'OcrText').classList.add('hidden');
         document.getElementById(mode + 'OcrSkuPanel').classList.add('hidden');
@@ -1214,7 +1214,7 @@
       }
       document.getElementById(`${mode}ErrorOverlay`).classList.add('hidden');
       document.getElementById(`${mode}ScanningAnim`).classList.remove('hidden');
-      if (mode === 'check') document.getElementById('recognitionProgress').textContent = 'Nuovo tentativo Gemini in corso...';
+      if (mode === 'check') document.getElementById('recognitionProgress').textContent = 'Nuovo tentativo in corso...';
 
       analyzeShoeWithGemini(imagesByMode[mode], mode).finally(() => {
         document.getElementById(`${mode}ScanningAnim`).classList.add('hidden');
@@ -1583,3 +1583,104 @@
         btn.classList.add('text-amber-400');
       }
     }
+
+    /* Nove migliorie 2026-12-11 */
+    const PERSONAL_SIZE_KEY='archivio-scarpe-taglia-personale';
+    function personalSize(){try{return localStorage.getItem(PERSONAL_SIZE_KEY)||''}catch{return''}}
+    function savePersonalSize(value){
+      const raw=String(value??document.getElementById('personalSize')?.value??'').trim().replace('.',',');
+      if(raw&&!/^\d{2}([,.]5)?$/.test(raw)){showToast('Scrivi una taglia EU, es. 42,5');return''}
+      try{raw?localStorage.setItem(PERSONAL_SIZE_KEY,raw):localStorage.removeItem(PERSONAL_SIZE_KEY)}catch{}
+      for(const id of['personalSize','promotionsPersonalSize']){const el=document.getElementById(id);if(el)el.value=raw}
+      const st=document.getElementById('personalSizeStatus');if(st)st.textContent=raw?'Taglia salvata: EU '+raw:'Taglia rimossa.';
+      document.dispatchEvent(new CustomEvent('personal-size-changed',{detail:{size:raw}}));return raw;
+    }
+    async function addDemoShoes(){
+      await archiveReady;
+      if(shoes.some(s=>s.demo)){switchTab('archive');showToast('Scarpe demo già presenti: puoi eliminarle quando vuoi.');return}
+      const demo=[
+        {id:'demo-1',demo:true,brand:'Nike',model:'Demo Air',category:'Sneakers',colors:'Bianco, Nero',image:createShoeSvgBase64('Nike','Demo Air','#1e293b'),createdAt:new Date().toISOString()},
+        {id:'demo-2',demo:true,brand:'Adidas',model:'Demo Run',category:'Sport / Running',colors:'Blu',image:createShoeSvgBase64('Adidas','Demo Run','#14532d'),createdAt:new Date().toISOString()},
+        {id:'demo-3',demo:true,brand:'New Balance',model:'Demo 9060',category:'Sneakers',colors:'Grigio',image:createShoeSvgBase64('New Balance','Demo 9060','#3f3f46'),createdAt:new Date().toISOString()}];
+      if(await saveToStorage([...demo,...shoes])){switchTab('archive');showToast('3 scarpe demo aggiunte. Eliminale quando vuoi.')}
+    }
+    const onboardingSteps=[
+      ['📷','Fotografa le tue scarpe','Scatta o carica una foto. Puoi anche inserire i dati a mano, senza chiave AI.'],
+      ['👟','Archivia e confronta','Vedi subito se hai già un paio uguale o simile: niente doppioni.'],
+      ['🏷️','Offerte verificate','Solo scarpe disponibili di siti italiani, con foto e sconto verificato di almeno il 25%. App gratuita.']];
+    function initOnboarding(){
+      const box=document.getElementById('onboarding');if(!box)return;
+      try{if(localStorage.getItem('archivio-scarpe-onboarding-v1'))return}catch{return}
+      let step=0;box.hidden=false;
+      const render=()=>{const[icon,title,text]=onboardingSteps[step];
+        document.getElementById('onboardingIcon').textContent=icon;
+        document.getElementById('onboardingTitle').textContent=title;
+        document.getElementById('onboardingText').textContent=text;
+        box.querySelectorAll('.onboarding-dots span').forEach((d,i)=>d.classList.toggle('on',i<=step));
+        document.getElementById('onboardingNext').textContent=step===2?'Prova subito':'Avanti';
+        document.getElementById('onboardingDemo').hidden=step!==2;};
+      const close=()=>{box.hidden=true;try{localStorage.setItem('archivio-scarpe-onboarding-v1','1')}catch{}};
+      document.getElementById('onboardingSkip').onclick=close;
+      document.getElementById('onboardingNext').onclick=()=>{if(step<2){step++;render()}else close()};
+      document.getElementById('onboardingDemo').onclick=async()=>{close();await addDemoShoes()};
+      render();
+    }
+    function aiProvider(){try{return localStorage.getItem('archivio-scarpe-ai-provider')||'gemini'}catch{return'gemini'}}
+    function aiProviderInfo(){return ArchivioMigliorie.aiProviders[aiProvider()]||ArchivioMigliorie.aiProviders.gemini}
+    function readAiKey(){const info=aiProviderInfo();try{return info.keyName?(sessionStorage.getItem(info.keyName)||'').trim():''}catch{return''}}
+    function storeAiKey(value){const info=aiProviderInfo();if(!info.keyName)return;try{value?sessionStorage.setItem(info.keyName,value.trim()):sessionStorage.removeItem(info.keyName)}catch{}}
+    function updatePhotoAiStatus(){
+      const info=aiProviderInfo(),ready=!info.needsKey||Boolean(readAiKey());
+      for(const mode of['add','check']){const el=document.getElementById(mode+'AiStatus');if(!el)continue;el.replaceChildren();
+        el.append(document.createTextNode(ready?'Riconoscimento: '+info.label+'. ':'Riconoscimento: '+info.label+' da configurare. '));
+        const b=document.createElement('button');b.type='button';b.className='underline font-semibold text-amber-300';
+        b.textContent=ready?'Cambia metodo':'Scegli metodo o usa senza chiave';b.onclick=openApiKeyModal;el.appendChild(b);}
+    }
+    function openApiKeyModal(){
+      document.querySelectorAll('input[name="aiProvider"]').forEach(r=>r.checked=r.value===aiProvider());
+      document.getElementById('apiKeyInput').value=readAiKey();
+      document.getElementById('apiKeyInput').type='password';syncAiProviderUi();
+      document.getElementById('apiKeyModal').classList.remove('hidden');
+    }
+    function syncAiProviderUi(){
+      const selected=document.querySelector('input[name="aiProvider"]:checked')?.value||'gemini';
+      const info=ArchivioMigliorie.aiProviders[selected];
+      const links={gemini:'https://aistudio.google.com/app/apikey',openai:'https://platform.openai.com/api-keys',claude:'https://console.anthropic.com/settings/keys'};
+      const link=document.getElementById('aiProviderLink');
+      if(link){link.hidden=!links[selected];if(links[selected])link.href=links[selected]}
+      const input=document.getElementById('apiKeyInput');
+      if(input){input.disabled=!info.needsKey;input.placeholder=info.needsKey?'Incolla la tua chiave '+info.label:'Nessuna chiave necessaria'}
+    }
+    document.addEventListener('change',e=>{if(e.target.name==='aiProvider'){try{localStorage.setItem('archivio-scarpe-ai-provider',e.target.value)}catch{}document.getElementById('apiKeyInput').value=readAiKey();syncAiProviderUi()}});
+    function saveApiKey(){
+      const info=aiProviderInfo(),key=document.getElementById('apiKeyInput').value.trim();
+      if(info.needsKey&&!key){alert('Incolla la chiave personale oppure scegli “Sul telefono” / “Manuale”.');return}
+      if(info.needsKey)storeAiKey(key);updateKeyUI();closeApiKeyModal();showToast('Metodo salvato: '+info.label);
+    }
+    function clearApiKey(){storeAiKey('');document.getElementById('apiKeyInput').value='';updateKeyUI()}
+    async function testAiConnection(){
+      const info=aiProviderInfo(),key=document.getElementById('apiKeyInput').value.trim()||readAiKey(),out=document.getElementById('aiTestResult');
+      out.classList.remove('hidden');
+      if(!info.needsKey){out.textContent=info.label+': pronto, nessuna chiave e nessun costo.';return}
+      if(!key){out.textContent='Incolla prima la chiave personale.';return}
+      out.textContent='Verifica '+info.label+' in corso…';
+      try{
+        const req=info.label==='Gemini'?['https://generativelanguage.googleapis.com/v1beta/models',{'x-goog-api-key':key}]
+          :info.label==='OpenAI'?['https://api.openai.com/v1/models',{Authorization:'Bearer '+key}]
+          :['https://api.anthropic.com/v1/models',{'x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'}];
+        const r=await fetch(req[0],{headers:req[1]});if(!r.ok)throw new Error('HTTP '+r.status);
+        out.textContent=info.label+': chiave accettata. La foto andrà solo a questo fornitore.';
+      }catch(e){out.textContent='Test non riuscito: '+e.message}
+    }
+    function updateKeyUI(){
+      const info=aiProviderInfo(),ready=!info.needsKey||Boolean(readAiKey());
+      const label=document.getElementById('keyLabel'),btn=document.getElementById('keyStatusBtn');
+      if(label)label.textContent=ready?info.label:'Imposta AI';
+      if(btn){btn.classList.toggle('text-emerald-400',ready);btn.classList.toggle('text-amber-400',!ready)}
+      updatePhotoAiStatus();
+    }
+    document.addEventListener('DOMContentLoaded',()=>{
+      const size=personalSize();
+      for(const id of['personalSize','promotionsPersonalSize']){const el=document.getElementById(id);if(el)el.value=size}
+      initOnboarding();
+    },{once:true});

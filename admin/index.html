@@ -3,7 +3,7 @@
 <meta name="robots" content="noindex,nofollow"><title>Amministrazione · Archivio Scarpe</title>
 <meta name="theme-color" content="#141414">
 <link rel="icon" type="image/svg+xml" href="../assets/archivio-scarpe-lime.svg">
-<link rel="stylesheet" href="../assets/guardaroba.css?v=8">
+<link rel="stylesheet" href="../assets/guardaroba.css?v=9">
 <style>
   body {
     margin: 0;
@@ -463,6 +463,8 @@
 <div class="panel-head"><div><h2 id="awinHeading">Ordini e commissioni Awin</h2><p class="muted">Acquisti, valore delle calzature e commissioni attribuiti ad Archivio Scarpe nel periodo selezionato.</p></div></div>
 <p id="awinStatus" role="status">Verifica del collegamento Awin…</p><div id="awinTotals"></div>
 <div class="awin-store-list" id="footwearStores"></div><p class="muted" id="footwearNotes"></p>
+<h3>Ordini per canale e campagna</h3><div class="awin-store-list" id="awinCampaigns"></div>
+<p class="muted" id="awinSetupNote">Dati reali Awin via funzione protetta da login: il token resta solo nei segreti Supabase, mai nel sito pubblico. Se vedi “da collegare”, manca solo il segreto AWIN_API_TOKEN in Supabase Edge Functions.</p>
 </section>
 <section class="panel panel-wide" id="socialOverview" aria-labelledby="socialHeading">
 <h2 id="socialHeading">2 · Traffico per social</h2>
@@ -663,7 +665,14 @@ async function loadAwinStats(range,current){
   ? formatNumber.format(now.site.transactions)+' transazioni attribuite al sito'+(Number.isFinite(orders)?', '+formatNumber.format(orders)+' con calzature verificate.':'. Il dettaglio delle calzature non è disponibile da Awin.')
   : 'Nessuna transazione attribuita ad Archivio Scarpe nel periodo.';
  for(const row of now.site.commissions)appendText(totals,'p',commissionText(row));
+
  renderFootwear(report);
+ const campaignBox=document.getElementById('awinCampaigns');campaignBox.replaceChildren();
+ for(const row of now.footwearCampaigns||[]){const card=document.createElement('article');card.className='awin-store';
+  appendText(card,'h3',row.source+' · '+row.campaign);
+  appendText(card,'p',formatNumber.format(row.orders)+(row.orders===1?' ordine':' ordini'));
+  for(const commission of row.commissions)appendText(card,'p',commissionText(commission));campaignBox.append(card);}
+ if(!(now.footwearCampaigns||[]).length)appendText(campaignBox,'p','Nessun ordine attribuito a un canale nel periodo.');
  const exportButton=document.getElementById('exportAwin');
  exportButton.disabled=!exportData.awin.length;
  exportButton.title=exportData.awin.length?'Scarica il report Awin in formato CSV':'Nessun acquisto di calzature esportabile nel periodo';

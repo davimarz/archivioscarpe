@@ -29,6 +29,10 @@
   <link rel="apple-touch-icon" href="./assets/archivio-scarpe-blu-180.png">
   <meta name="description" content="Archivio Scarpe è un'app gratuita: fotografa e archivia le tue scarpe, confrontale per non comprare doppioni e trova le offerte dei negozi partner.">
   <script>try { localStorage.removeItem('gemini_api_key'); localStorage.removeItem('kicks_gemini_models_v9'); } catch (_) {} </script>
+  <link rel="preconnect" href="https://www.sportlandweb.it">
+  <link rel="preconnect" href="https://www.cisalfasport.it">
+  <link rel="preconnect" href="https://cdn.shopify.com">
+  <link rel="dns-prefetch" href="https://maxi.gumlet.io">
   <link rel="stylesheet" href="./assets/app.css">
   <link rel="stylesheet" href="./assets/icons.css">
   <style>
@@ -301,9 +305,19 @@
     @media(min-width:640px){#promotionsFilterDialog{inset:0;margin:auto;border-radius:16px}}
 </style>
   <link rel="stylesheet" href="./assets/camera.css">
-  <link rel="stylesheet" href="./assets/guardaroba.css?v=8">
+  <link rel="stylesheet" href="./assets/guardaroba.css?v=9">
+  <link rel="stylesheet" href="./assets/migliorie.css?v=1">
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans pb-32">
+  <div id="onboarding" class="onboarding" hidden role="dialog" aria-modal="true" aria-labelledby="onboardingTitle">
+    <div class="onboarding-card"><div class="onboarding-step" id="onboardingIcon" aria-hidden="true">📷</div>
+      <h2 id="onboardingTitle">Fotografa le tue scarpe</h2>
+      <p id="onboardingText">Scatta o carica una foto. Puoi anche inserire i dati a mano, senza chiave AI.</p>
+      <div class="onboarding-dots" aria-hidden="true"><span class="on"></span><span></span><span></span></div>
+      <div class="onboarding-actions"><button type="button" id="onboardingSkip">Salta</button>
+      <button type="button" class="primary" id="onboardingNext">Avanti</button></div>
+      <button type="button" id="onboardingDemo" class="primary" hidden style="width:100%;margin-top:10px">Prova con scarpe demo</button>
+    </div></div>
 
   <!-- Header -->
   <header class="bg-slate-900 border-b border-slate-800 px-4 py-3 flex items-center justify-between sticky top-0 z-40 w-full max-w-5xl mx-auto">
@@ -408,6 +422,7 @@
         <button id="emptyArchiveAction" onclick="switchTab('add')" class="inline-flex items-center gap-2 px-4 py-2 bg-amber-500 text-slate-950 text-xs font-bold rounded-xl mt-2">
           <i class="fa-solid fa-plus"></i> Aggiungi ora
         </button>
+        <button type="button" onclick="addDemoShoes()" class="inline-flex items-center gap-2 px-4 py-2 border border-lime-400 text-lime-300 text-xs font-bold rounded-xl mt-2">Prova con 3 scarpe demo</button>
       </div>
       </div>
     </section>
@@ -418,7 +433,7 @@
       <p class="help-text">Usa una foto per cercare una scarpa uguale o simile nel tuo armadio.</p>
       <div id="checkPhotoPanel" class="mode-panel space-y-3">
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 text-center space-y-4">
-        <p class="text-xs">Se Gemini è configurato, il caricamento o lo scatto della foto avvia l’analisi e invia la foto a Google.</p>
+        <p class="text-xs">Scegli Gemini, OpenAI, Claude, riconoscimento sul telefono senza chiave oppure inserimento manuale. La foto va solo al fornitore scelto.</p>
           <p id="checkAiStatus" class="help-text text-left" role="status">Verifica lo stato del riconoscimento automatico.</p>
         <div class="mb-3"><div class="grid grid-cols-2 gap-2.5">
           <button type="button" onclick="captureMasterPhoto('check')" class="min-h-14 py-2.5 px-3 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-2 active:scale-95 transition shadow-lg shadow-indigo-600/20">
@@ -492,7 +507,7 @@
           <p class="help-text mt-1">Carica una foto per riconoscere la scarpa oppure compila i dati a mano.</p>
         </div>
 
-        <p class="text-xs">Se Gemini è configurato, il caricamento o lo scatto della foto avvia l’analisi e invia la foto a Google.</p>
+        <p class="text-xs">Scegli Gemini, OpenAI, Claude, riconoscimento sul telefono senza chiave oppure inserimento manuale. La foto va solo al fornitore scelto.</p>
           <p id="addAiStatus" class="help-text text-left" role="status">Puoi inserire i dati anche manualmente.</p>
         <div class="mb-3"><div class="grid grid-cols-2 gap-2.5">
           <button type="button" onclick="captureMasterPhoto('add')" class="min-h-14 py-2.5 px-3 bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold rounded-xl flex items-center justify-center gap-2 active:scale-95 transition shadow-lg shadow-amber-500/20">
@@ -516,7 +531,7 @@
           <div id="addScanningAnim" class="hidden absolute inset-0 bg-slate-950/90 backdrop-blur-sm flex flex-col items-center justify-center z-20">
             <div class="absolute w-full h-0.5 bg-amber-500 shadow-[0_0_15px_#f59e0b] scanner-line"></div>
             <i class="fa-solid fa-brain text-amber-400 text-3xl animate-bounce mb-2"></i>
-            <span id="addScanStatus" class="text-xs font-semibold text-amber-300">Analisi con Gemini AI...</span>
+            <span id="addScanStatus" class="text-xs font-semibold text-amber-300">Analisi della foto...</span>
             <span class="text-[10px] text-slate-400 mt-1">Riconoscimento marca, modello e colori</span>
           </div>
 
@@ -606,12 +621,18 @@
         <div id="settingsInstallHelp" class="install-help" hidden></div>
       </div>
       <div class="rounded-2xl bg-slate-900 border border-slate-800 p-3 flex items-center justify-between gap-3">
-        <h3 class="font-semibold text-slate-100 text-sm">Gemini</h3>
+        <h3 class="font-semibold text-slate-100 text-sm">Riconoscimento foto</h3><p class="help-text">Gemini, OpenAI, Claude, sul telefono o manuale.</p>
     <button onclick="openApiKeyModal()" id="keyStatusBtn" type="button" class="shrink-0 min-h-11 px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-semibold text-amber-400 flex items-center gap-1.5 active:scale-95 transition shadow-sm">
       <i class="fa-solid fa-bolt text-xs"></i>
       <span id="keyLabel">Imposta AI</span>
     </button>
       </div>
+      <div class="rounded-2xl bg-slate-900 border border-slate-800 p-3 space-y-2">
+        <h3 class="font-semibold text-slate-100 text-sm">La mia taglia</h3>
+        <p class="help-text">Le offerte la usano di default. Puoi sempre cambiarla nei filtri.</p>
+        <label class="text-xs">Taglia EU <input id="personalSize" inputmode="decimal" placeholder="Es. 42,5" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 mt-1"></label>
+        <button type="button" onclick="savePersonalSize()" class="install-cta">Salva taglia</button>
+        <p id="personalSizeStatus" class="help-text" role="status"></p></div>
       <div id="settingsBackupCard" class="rounded-2xl border border-slate-700/70 bg-slate-900/80 p-3 space-y-2">
         <div class="flex items-center justify-between gap-2">
           <div><p class="text-sm font-bold text-slate-100"><i class="fa-solid fa-shield-halved text-amber-400 mr-2"></i>Backup</p></div>
@@ -689,6 +710,12 @@
           <button type="button" id="promotionsApply" aria-live="polite">Mostra risultati</button>
         </div>
       </dialog>
+      <div class="promotions-tools" aria-label="Strumenti offerte">
+        <button type="button" id="favoritesOnly" aria-pressed="false">♥ Preferiti</button>
+        <label>La mia taglia <input id="promotionsPersonalSize" inputmode="decimal" placeholder="42,5" style="width:86px"></label>
+        <button type="button" id="savePromotionsSize">Usa questa taglia</button>
+        <a href="./offerte/" class="offer-tool" style="flex:none;padding:0 12px;text-decoration:none">Offerte per marca</a></div>
+      <p id="favoritesAlert" class="favorites-alert" hidden role="status"></p>
       <p id="promotionsStatus" class="text-sm text-slate-600" role="status" tabindex="-1">Caricamento del catalogo…</p>
       <button type="button" id="promotionsRelax" hidden></button>
       <div id="promotionsGrid"></div>
@@ -754,18 +781,21 @@
     <div class="bg-slate-900 border border-slate-800 w-full max-w-sm rounded-2xl p-5 space-y-4">
       <div class="flex items-center justify-between">
         <h3 class="font-bold text-sm text-slate-100 flex items-center gap-2">
-          <i class="fa-solid fa-key text-amber-400"></i> Chiave Google AI Studio
+          <i class="fa-solid fa-key text-amber-400"></i> Riconoscimento dalla foto
         </h3>
         <button onclick="closeApiKeyModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
       </div>
-      <div class="rounded-xl border border-emerald-600/40 bg-emerald-950/30 p-3 space-y-2">
-        <p class="text-xs font-bold text-emerald-300">Gemini gratuito con il tuo account</p>
-        <p class="text-xs text-slate-300 leading-relaxed">Puoi usare il riconoscimento AI gratuitamente entro i limiti previsti da Google. Crea una chiave API personale su Google AI Studio e inseriscila qui. Non devi fornire la password Google.</p>
-        <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-emerald-300 underline">Crea la tua chiave Gemini gratuita</a>
-      </div>
-      <label for="apiKeyInput" class="block text-xs font-semibold text-slate-300">Chiave API Gemini</label>
+      <fieldset class="ai-choice"><legend class="text-xs font-bold">Scegli come riconoscere la scarpa</legend>
+        <label><input type="radio" name="aiProvider" value="gemini" checked><span><strong>Gemini</strong><small>Gratuito entro i limiti Google · chiave personale</small></span></label>
+        <label><input type="radio" name="aiProvider" value="openai"><span><strong>OpenAI</strong><small>A consumo sul tuo account · chiave personale</small></span></label>
+        <label><input type="radio" name="aiProvider" value="claude"><span><strong>Claude</strong><small>A consumo sul tuo account Anthropic · chiave personale</small></span></label>
+        <label><input type="radio" name="aiProvider" value="device"><span><strong>Sul telefono, senza chiave</strong><small>Gratuito: OCR etichetta, colori e confronto con il tuo archivio</small></span></label>
+        <label><input type="radio" name="aiProvider" value="manual"><span><strong>Manuale, senza AI</strong><small>Gratuito: compili tu marca e modello</small></span></label>
+      </fieldset>
+      <p class="text-xs text-slate-300">La chiave resta solo in questa sessione del telefono e va solo al fornitore scelto. Mai nel sito pubblico. <a id="aiProviderLink" href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="underline text-emerald-300">Crea chiave</a></p>
+      <label for="apiKeyInput" class="block text-xs font-semibold text-slate-300">Chiave API personale</label>
       <div class="flex items-center gap-2">
-        <input type="password" id="apiKeyInput" autocomplete="off" spellcheck="false" placeholder="AIzaSy..." class="min-w-0 flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-amber-500">
+        <input type="password" id="apiKeyInput" autocomplete="off" spellcheck="false" placeholder="Incolla la tua chiave personale" class="min-w-0 flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-amber-500">
         <button type="button" id="toggleApiKeyBtn" onclick="toggleApiKeyVisibility()" aria-label="Mostra chiave API" aria-pressed="false" class="shrink-0 w-11 h-11 rounded-xl border border-slate-700 bg-slate-800 text-slate-200 flex items-center justify-center"><i id="apiKeyEyeIcon" class="fa-solid fa-eye"></i></button>
       </div>
       <div class="flex gap-2">
@@ -800,14 +830,15 @@
   </nav>
 
 
+  <script src="./assets/migliorie.js?v=1"></script>
   <script src="./assets/catalogo.js?v=10"></script>
   <script src="./assets/master-core.js?v=8"></script>
   <script src="./assets/camera.js?v=2"></script>
   <script src="./assets/archive-storage.js?v=1"></script>
-  <script src="./assets/wardrobe-app.js?v=2"></script>
-  <script src="./assets/gemini-app.js?v=1"></script>
+  <script src="./assets/wardrobe-app.js?v=3"></script>
+  <script src="./assets/gemini-app.js?v=2"></script>
 
   <script src="./assets/footwear.js?v=2"></script>
-  <script src="./assets/promotions-app.js?v=25"></script>
+  <script src="./assets/promotions-app.js?v=26"></script>
 </body>
 </html>
