@@ -42,6 +42,8 @@ test('6 pagine marca e link diretto singola scarpa', () => {
   assert.ok(fs.existsSync(path.join(root, 'offerte/index.html')));
   assert.match(read('sitemap.xml'), /offerte\//);
   assert.match(read('tools/genera-pagine-marche.cjs'), /offerta=/);
+  assert.match(read('tools/genera-pagine-marche.cjs'), /originalPrice.*euro\(p\.originalPrice\)/);
+  assert.match(read('offerte/adidas/index.html'), /<s class="was">[\d.,]+\s*€<\/s>/);
   assert.match(read('.github/workflows/aggiorna-catalogo.yml'), /genera-pagine-marche/);
 });
 test('7 ce l hai gia simile', () => {

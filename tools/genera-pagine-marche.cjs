@@ -29,7 +29,7 @@ const page = (title, description, canonical, body) => `<!doctype html>
 <title>${esc(title)}</title><meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${esc(canonical)}">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}">
-<style>body{margin:0;background:#141414;color:#f5f5f0;font-family:system-ui,sans-serif}main{max-width:900px;margin:auto;padding:24px 16px 48px}a{color:#c8f31d}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px}.card{background:#1e1e1e;border:1px solid #383838;border-radius:16px;padding:12px;color:#f5f5f0;text-decoration:none}.card img{width:100%;height:140px;object-fit:contain;background:#fff;border-radius:10px}.price{font-size:1.15rem;font-weight:800}.badge{background:#c8f31d;color:#141414;border-radius:999px;padding:2px 8px;font-weight:800;font-size:.8rem}small{color:#bdbdb2}</style>
+<style>body{margin:0;background:#141414;color:#f5f5f0;font-family:system-ui,sans-serif}main{max-width:900px;margin:auto;padding:24px 16px 48px}a{color:#c8f31d}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px}.card{background:#1e1e1e;border:1px solid #383838;border-radius:16px;padding:12px;color:#f5f5f0;text-decoration:none}.card img{width:100%;height:140px;object-fit:contain;background:#fff;border-radius:10px}.price{font-size:1.15rem;font-weight:800}.was{color:#bdbdb2;text-decoration:line-through;font-weight:600;margin-right:6px}.badge{background:#c8f31d;color:#141414;border-radius:999px;padding:2px 8px;font-weight:800;font-size:.8rem}small{color:#bdbdb2}</style>
 </head><body><main>${body}
 <p><small>Archivio Scarpe è un'app gratuita. Solo offerte disponibili di siti italiani, con foto e sconto verificato di almeno il 25%. Se acquisti dai link potremmo ricevere una commissione, senza costi aggiuntivi per te.</small></p>
 </main></body></html>
@@ -57,7 +57,7 @@ for (const [key, brand] of brands) {
       const deep = `https://davimarz.github.io/archivioscarpe/?utm_source=google&utm_campaign=marca-${key}&offerta=${encodeURIComponent(offerKey(p))}#promozioni-tutte`;
       return `<a class="card" href="${esc(deep)}"><img src="${esc(p.image)}" alt="" loading="lazy" width="300" height="140">
 <p><span class="badge">−${Math.floor(discount(p))}%</span></p><p>${esc(p.name)}</p>
-<p class="price">${euro(p.price)}</p><small>${esc(p.merchant)}${p.size ? ' · ' + esc(p.size) : ''}</small></a>`;
+<p class="price">${num(p.originalPrice)>num(p.price)?`<s class="was">${euro(p.originalPrice)}</s>`:''}${euro(p.price)}</p><small>${esc(p.merchant)}${p.size ? ' · ' + esc(p.size) : ''}</small></a>`;
     }).join('')}</div>`));
 }
 fs.writeFileSync(path.join(root, 'sitemap.xml'),
