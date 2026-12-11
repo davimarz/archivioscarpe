@@ -731,41 +731,105 @@
         (matches.length ? matches.map(shoe => '<button type="button" data-edit-shoe="' + escapeHtml(shoe.id) + '" class="w-full flex items-center gap-3 rounded-xl border border-slate-700 bg-slate-900 p-2 text-left min-h-14"><img src="' + safeShoeImageUrl(shoe.image || '') + '" alt="" class="w-12 h-12 object-cover rounded-lg"><span class="min-w-0 flex-1"><strong class="block text-sm truncate">' + escapeHtml(shoe.brand) + ' · ' + escapeHtml(shoe.model) + '</strong><span class="text-xs text-slate-400">' + escapeHtml(Array.isArray(shoe.colors) ? shoe.colors.join(', ') : shoe.colors || '') + '</span></span><i class="fa-solid fa-chevron-right text-slate-500"></i></button>').join('') : '<p class="text-xs text-slate-400">Nessuna scarpa trovata.</p>');
     }
 
+    // Semaforo scarpiera (richiesta Davide): VERDE non presente ->
+    // memorizza; ARANCIONE simile (stesso modello, colore diverso o
+    // variante) -> memorizza comunque; ROSSO identica gia presente.
+    // Le scarpe demo dell'onboarding non contano mai.
+    function classifyAgainstArchive(candidate) {
+      const brand = canonicalShoeBrand(candidate.brand);
+      const model = canonicalShoeModel(candidate.model);
+      const sku = normalizeSku(candidate.sku);
+      const colorsOf = value => (Array.isArray(value) ? value : String(value || '').split(','))
+        .flatMap(c => String(c).split(/\s+e\s+|\//)).map(canonicalShoeColor).filter(Boolean).sort();
+      const colors = colorsOf(candidate.colors);
+      const identical = [], similar = [];
+      if (!brand || (!model && !sku)) return { level: 'incomplete', identical, similar };
+      const modelTokens = model.split(' ').filter(Boolean);
+      for (const shoe of shoes) {
+        if (shoe.demo) continue;
+        if (canonicalShoeBrand(shoe.brand) !== brand) continue;
+        const ownedModel = canonicalShoeModel(shoe.model);
+        const ownedSku = normalizeSku(shoe.sku);
+        const ownedColors = colorsOf(shoe.colors);
+        const skuEqual = Boolean(sku && ownedSku && sku === ownedSku);
+        const modelEqual = Boolean(model && ownedModel === model);
+        const colorsEqual = colors.length > 0 && ownedColors.length > 0 &&
+          colors.length === ownedColors.length && colors.every((c, i) => c === ownedColors[i]);
+        const colorsKnownDifferent = colors.length > 0 && ownedColors.length > 0 && !colorsEqual;
+        // Variante: un modello contiene l'altro (Air Force 1 / Air Force 1 Shadow)
+        // oppure condividono quasi tutti i termini significativi.
+        const ownedTokens = ownedModel.split(' ').filter(Boolean);
+        const sharedTokens = modelTokens.filter(t => ownedTokens.includes(t));
+        const variant = Boolean(model && ownedModel && !modelEqual &&
+          (ownedModel.startsWith(model + ' ') || model.startsWith(ownedModel + ' ') ||
+           (sharedTokens.length >= 2 && sharedTokens.length >= Math.min(modelTokens.length, ownedTokens.length) - 0 && Math.abs(modelTokens.length - ownedTokens.length) <= 1)));
+        if (skuEqual && !colorsKnownDifferent) {
+          identical.push({ shoe, reason: 'Stesso codice articolo (SKU)' });
+        } else if (modelEqual && colorsEqual) {
+          identical.push({ shoe, reason: 'Stessa marca, modello e colori' });
+        } else if (modelEqual) {
+          similar.push({ shoe, reason: colorsKnownDifferent ? 'Stesso modello, colore diverso' : 'Stesso modello: verifica il colore' });
+        } else if (variant) {
+          similar.push({ shoe, reason: 'Variante dello stesso modello' });
+        } else if (skuEqual) {
+          similar.push({ shoe, reason: 'Stesso SKU, colorazione diversa' });
+        }
+      }
+      return { level: identical.length ? 'identical' : similar.length ? 'similar' : 'new', identical, similar };
+    }
+
     function getAddDuplicates() {
-      const brand = canonicalShoeBrand(document.getElementById('addBrand').value);
-      const model = canonicalShoeModel(document.getElementById('addModel').value);
-      const sku = normalizeSku(document.getElementById('addSku').value);
-      const colors = document.getElementById('addColors').value.split(',').map(canonicalShoeColor).filter(Boolean).sort().join('|');
-      if (!brand || (!model && !sku)) return [];
-      return shoes.filter(shoe => canonicalShoeBrand(shoe.brand) === brand && (
-        (sku && normalizeSku(shoe.sku) === sku) ||
-        (model && canonicalShoeModel(shoe.model) === model &&
-          colors && (Array.isArray(shoe.colors) ? shoe.colors : String(shoe.colors || '').split(',')).map(canonicalShoeColor).filter(Boolean).sort().join('|') === colors)
-      ));
+      return classifyAgainstArchive({
+        brand: document.getElementById('addBrand').value,
+        model: document.getElementById('addModel').value,
+        sku: document.getElementById('addSku').value,
+        colors: document.getElementById('addColors').value
+      }).identical.map(m => m.shoe);
     }
 
     function updateAddDuplicateNotice() {
       const el = document.getElementById('addDuplicateNotice');
       if (!el) return;
-      const duplicates = getAddDuplicates();
-      el.classList.toggle('hidden', !duplicates.length);
+      const candidate = {
+        brand: document.getElementById('addBrand').value,
+        model: document.getElementById('addModel').value,
+        sku: document.getElementById('addSku').value,
+        colors: document.getElementById('addColors').value
+      };
+      const verdict = classifyAgainstArchive(candidate);
       el.replaceChildren();
-      if (duplicates.length) {
-        const heading = document.createElement('p');
-        heading.className = 'font-bold';
-        heading.textContent = 'Possibile doppione: questa scarpa potrebbe essere già presente.';
-        el.appendChild(heading);
-        for (const shoe of duplicates.slice(0,2)) {
-          const btn = document.createElement('button');
-          btn.type='button';btn.className='flex items-center gap-2 rounded-lg border border-amber-500/40 p-2 w-full text-left';
-          btn.textContent = shoe.brand + ' · ' + shoe.model + ' · ' + (Array.isArray(shoe.colors) ? shoe.colors.join(', ') : shoe.colors || '');
-          btn.dataset.duplicateShoe = String(shoe.id);
-          el.appendChild(btn);
-        }
-        const note = document.createElement('p');
-        note.textContent = 'Tocca la scarpa per visualizzarne le fotografie. Puoi comunque salvarne un altro paio dopo la conferma.';
-        el.appendChild(note);
+      if (verdict.level === 'incomplete') { el.classList.add('hidden'); return; }
+      el.classList.remove('hidden');
+      el.className = 'rounded-xl border p-3 text-sm space-y-2 ' + (
+        verdict.level === 'identical' ? 'border-red-500/60 bg-red-500/10 text-red-100' :
+        verdict.level === 'similar' ? 'border-orange-500/60 bg-orange-500/10 text-orange-100' :
+        'border-emerald-500/60 bg-emerald-500/10 text-emerald-100');
+      const match = (verdict.identical[0] || verdict.similar[0] || {}).shoe;
+      const main = document.createElement('button');
+      main.className = 'w-full min-h-12 rounded-xl font-bold text-sm px-3 py-3 ' + (
+        verdict.level === 'identical' ? 'bg-red-600 hover:bg-red-500 text-white' :
+        verdict.level === 'similar' ? 'bg-orange-500 hover:bg-orange-400 text-slate-950' :
+        'bg-emerald-500 hover:bg-emerald-400 text-slate-950');
+      if (verdict.level === 'identical') {
+        main.type = 'button';
+        main.textContent = '🔴 Scarpa già presente nella tua scarpiera — vedi quella memorizzata';
+        main.dataset.duplicateShoe = String(match.id);
+      } else if (verdict.level === 'similar') {
+        main.type = 'submit';
+        main.textContent = '🟠 Simile a una già presente — Memorizzala comunque';
+      } else {
+        main.type = 'submit';
+        main.textContent = '🟢 La scarpa non è presente — Memorizzala';
       }
+      el.appendChild(main);
+      const note = document.createElement('p');
+      note.className = 'text-xs';
+      note.textContent = verdict.level === 'identical'
+        ? match.brand + ' · ' + match.model + ' è già nella tua scarpiera: toccando il pulsante rosso la vedi. Se vuoi un altro paio identico, usa “Salva nel Guardaroba” qui sotto e conferma.'
+        : verdict.level === 'similar'
+          ? 'Nella scarpiera hai già ' + match.brand + ' · ' + match.model + ' (' + (verdict.similar[0].reason.toLowerCase()) + '): puoi memorizzare anche questa.'
+          : 'Nessuna scarpa identica o simile nella tua scarpiera.';
+      el.appendChild(note);
     }
 
     function openEditShoeModal(id) {
@@ -1251,7 +1315,7 @@
       };
 
       const duplicates = getAddDuplicates();
-      if (duplicates.length && !confirm('Possibile doppione: ' + duplicates.slice(0, 2).map(shoe => shoe.brand + ' ' + shoe.model).join(', ') + '. Vuoi aggiungere comunque un altro paio?')) return;
+      if (duplicates.length && !confirm('🔴 Scarpa già presente nella tua scarpiera: ' + duplicates.slice(0, 2).map(shoe => shoe.brand + ' ' + shoe.model).join(', ') + '. Vuoi aggiungere comunque un altro paio identico?')) return;
       if (!await saveToStorage([newShoe, ...shoes])) return;
 
       document.getElementById('addShoeForm').reset();
@@ -1324,14 +1388,8 @@
         alert('Completa marca, modello e colori prima di salvare.');
         return;
       }
-      const candidateSku = normalizeSku(candidate.sku);
-      const sameColors = (a, b) => a.map(canonicalShoeColor).sort().join('|') === b.map(canonicalShoeColor).sort().join('|');
-      const alreadyOwned = shoes.some(shoe => {
-        if (canonicalShoeBrand(shoe.brand) !== canonicalShoeBrand(brand)) return false;
-        return canonicalShoeModel(shoe.model) === canonicalShoeModel(model) &&
-          sameColors(Array.isArray(shoe.colors) ? shoe.colors : String(shoe.colors || '').split(','), colors);
-      });
-      if (alreadyOwned && !confirm('Questa scarpa è già presente nell’archivio. Vuoi aggiungere comunque un altro paio identico?')) return;
+      const alreadyOwned = classifyAgainstArchive(candidate).identical.length > 0;
+      if (alreadyOwned && !confirm('🔴 Questa scarpa è già presente nella tua scarpiera. Vuoi aggiungere comunque un altro paio identico?')) return;
       const newShoe = {
         id: Date.now().toString(),
         brand, model,
@@ -1364,87 +1422,49 @@
       const candBrand = (candidate.brand || '').toLowerCase().trim();
       const candModel = (candidate.model || '').toLowerCase().trim();
 
-      let exactMatches = [];
-      let highSimilarity = [];
-      let mediumSimilarity = [];
-
-      const normalizeColors = values => (Array.isArray(values) ? values : String(values || '').split(','))
-        .map(canonicalShoeColor).filter(Boolean).sort();
-      const sameColors = (a, b) => a.length > 0 && b.length > 0 &&
-        a.length === b.length && a.every((color, index) => color === b[index]);
-      const candidateColors = normalizeColors(candidate.colors);
+      const candidateColors = (Array.isArray(candidate.colors) ? candidate.colors : String(candidate.colors || '').split(',')).map(canonicalShoeColor).filter(Boolean);
       const candidateBrand = canonicalShoeBrand(candidate.brand);
       const candidateModel = canonicalShoeModel(candidate.model);
       const candidateSku = normalizeSku(candidate.sku);
-      shoes.forEach(myShoe => {
-        const brandEqual = candidateBrand && canonicalShoeBrand(myShoe.brand) === candidateBrand;
-        const ownedSku = normalizeSku(myShoe.sku);
-        const skuEqual = Boolean(candidateSku && ownedSku && candidateSku === ownedSku);
-        const skuDifferent = Boolean(candidateSku && ownedSku && candidateSku !== ownedSku);
-        const modelEqual = candidateModel && canonicalShoeModel(myShoe.model) === candidateModel;
-        const ownedColors = normalizeColors(myShoe.colors);
-        const colorsEqual = sameColors(candidateColors, ownedColors);
-        const shared = candidateColors.filter(color => ownedColors.includes(color));
-        if (brandEqual && modelEqual && colorsEqual) {
-          exactMatches.push({ shoe: myShoe, reason: 'Stessa marca, modello e colori' });
-        } else if (brandEqual && skuEqual) {
-          highSimilarity.push({ shoe: myShoe, reason: 'Stesso SKU: verifica il modello e la colorazione' });
-        } else if (brandEqual && modelEqual) {
-          highSimilarity.push({ shoe: myShoe, reason: skuDifferent ? 'Stesso modello, SKU differente' : 'Stesso modello, colorazione differente' });
-        } else if (brandEqual && shared.length && myShoe.category === candidate.category) {
-          mediumSimilarity.push({ shoe: myShoe, reason: 'Stessa marca e tipologia · colori in comune: ' + shared.join(', ') });
-        }
-      });
-
-      const matchedIds = new Set([...exactMatches, ...highSimilarity, ...mediumSimilarity].map(m => String(m.shoe.id)));
+      const verdict = classifyAgainstArchive(candidate);
+      const exactMatches = verdict.identical;
+      const highSimilarity = verdict.similar;
+      const mediumSimilarity = [];
+      const matchedIds = new Set([...exactMatches, ...highSimilarity].map(m => String(m.shoe.id)));
       latestVisualMatches.forEach(v => {
-        if (!matchedIds.has(String(v.shoe.id))) mediumSimilarity.push({ shoe: v.shoe, reason: 'Foto visivamente simile (non prova di doppione)' });
+        if (!v.shoe.demo && !matchedIds.has(String(v.shoe.id))) mediumSimilarity.push({ shoe: v.shoe, reason: 'Foto visivamente simile (non prova di doppione)' });
       });
       let status = {
-        border: 'border-emerald-500/40',
-        text: 'text-emerald-400',
-        bg: 'bg-emerald-500/20',
-        icon: 'fa-circle-check',
-        badge: 'NESSUNA CORRISPONDENZA RILEVATA',
-        title: 'Nessuna corrispondenza nei dati disponibili',
-        desc: 'Nessuna corrispondenza rilevata nei dati disponibili. Il confronto fotografico può essere ancora in corso e non esclude tutti i doppioni.'
+        border: 'border-emerald-500/40', text: 'text-emerald-400', bg: 'bg-emerald-500/20',
+        icon: 'fa-circle-check', badge: '🟢 NON PRESENTE',
+        title: 'La scarpa non è presente nella tua scarpiera',
+        desc: 'Nessuna scarpa identica o simile tra quelle memorizzate.'
       };
-
       if (!candidateBrand || !candidateModel || candidateColors.length === 0) {
-        status = { border: 'border-amber-500/40', text: 'text-amber-400', bg: 'bg-amber-500/20', icon: 'fa-circle-exclamation', badge: 'VERIFICA NECESSARIA', title: 'Identificazione incompleta', desc: 'Conferma marca, modello e colori prima di decidere.' };
+        status = { border: 'border-orange-500/40', text: 'text-orange-400', bg: 'bg-orange-500/20', icon: 'fa-circle-exclamation', badge: '🟠 VERIFICA NECESSARIA', title: 'Identificazione incompleta', desc: 'Completa marca, modello e colori: poi potrai memorizzarla.' };
       } else if (exactMatches.length > 0) {
-        status = {
-          border: 'border-red-500/40',
-          text: 'text-red-400',
-          bg: 'bg-red-500/20',
-          icon: 'fa-triangle-exclamation',
-          badge: 'SCARPA GIÀ PRESENTE',
-          title: 'Ce l\'hai già nel tuo armadio!',
-          desc: 'Marca, modello e colori coincidono con una scarpa già memorizzata.'
-        };
-      } else if (highSimilarity.length > 0 || mediumSimilarity.length > 0) {
-        status = {
-          border: 'border-amber-500/40',
-          text: 'text-amber-400',
-          bg: 'bg-amber-500/20',
-          icon: 'fa-circle-exclamation',
-          badge: 'POSSIBILI CORRISPONDENZE',
-          title: 'Hai già scarpe simili nell’archivio',
-          desc: 'Sono presenti somiglianze nei dati o nelle fotografie. Controlla le corrispondenze prima di salvare.'
-        };
+        status = { border: 'border-red-500/40', text: 'text-red-400', bg: 'bg-red-500/20', icon: 'fa-triangle-exclamation', badge: '🔴 GIÀ PRESENTE', title: 'Scarpa già presente nella tua scarpiera', desc: 'Marca, modello e colori coincidono con una scarpa già memorizzata.' };
+      } else if (highSimilarity.length > 0) {
+        status = { border: 'border-orange-500/40', text: 'text-orange-400', bg: 'bg-orange-500/20', icon: 'fa-circle-exclamation', badge: '🟠 SIMILE', title: 'Simile a una scarpa già presente', desc: 'Stesso modello con colore diverso o variante: puoi memorizzarla comunque.' };
       }
-
       const allMatches = [...exactMatches, ...highSimilarity, ...mediumSimilarity];
       const sideBySide=allMatches.length?renderSideBySideComparison(candidate,allMatches[0].shoe):'';
       const incomplete = !candidateBrand || !candidateModel || candidateColors.length === 0;
       const canSave = Boolean(imagesByMode.check);
-      const saveLevel = incomplete ? 'similar' : exactMatches.length ? 'identical' : (highSimilarity.length || mediumSimilarity.length ? 'similar' : 'new');
+      const saveLevel = incomplete ? 'similar' : verdict.level;
       const saveButtonClass = saveLevel === 'identical'
         ? 'bg-red-600 hover:bg-red-500 text-white'
         : saveLevel === 'similar'
           ? 'bg-orange-500 hover:bg-orange-400 text-slate-950'
           : 'bg-emerald-500 hover:bg-emerald-400 text-slate-950';
-      const saveButtonText = 'Memorizza';
+      const saveButtonText = saveLevel === 'identical'
+        ? '🔴 Scarpa già presente nella tua scarpiera — vedi quella memorizzata'
+        : saveLevel === 'similar'
+          ? (incomplete ? '🟠 Completa i dati e memorizzala' : '🟠 Simile a una già presente — Memorizzala comunque')
+          : '🟢 La scarpa non è presente — Memorizzala';
+      const saveAction = saveLevel === 'identical'
+        ? 'data-duplicate-shoe="' + escapeHtml(String(exactMatches[0].shoe.id)) + '"'
+        : incomplete ? 'onclick="addComparedShoe()"' : 'onclick="saveCheckedShoe()"';
       if (canSave) lastCheckedCandidate = { ...candidate, image: imagesByMode.check };
       else lastCheckedCandidate = null;
 
@@ -1470,10 +1490,11 @@
           </div>
 
           ${canSave ? `
-            <button type="button" onclick="addComparedShoe()" class="mt-4 w-full min-h-12 rounded-xl ${saveButtonClass} font-bold text-sm flex items-center justify-center gap-2 transition">
-              <i class="fa-solid fa-plus"></i> Aggiungi all’armadio
+            <button type="button" ${saveAction} class="mt-4 w-full min-h-12 rounded-xl ${saveButtonClass} font-bold text-sm flex items-center justify-center gap-2 transition px-3">
+              ${saveButtonText}
             </button>
-            <p class="mt-2 text-[11px] text-slate-400 text-center">${incomplete ? 'Completa i dati nella schermata successiva. La foto sarà già inserita.' : saveLevel === 'identical' ? 'Scarpa già presente: per salvare un altro paio identico verrà richiesta conferma.' : saveLevel === 'similar' ? 'Sono presenti scarpe simili: puoi aggiungere comunque questa colorazione o modello.' : 'La foto verrà trasferita automaticamente al modulo di inserimento.'}</p>
+            <p class="mt-2 text-[11px] text-slate-400 text-center">${incomplete ? 'Completa i dati nella schermata successiva. La foto sarà già inserita.' : saveLevel === 'identical' ? 'Tocca il pulsante rosso per vedere la scarpa già memorizzata ed evitare il doppione.' : saveLevel === 'similar' ? 'Arancione non blocca: toccando memorizzi questa scarpa con foto e dati riconosciuti.' : 'Tocca il pulsante verde per memorizzarla con foto e dati riconosciuti.'}</p>
+            ${saveLevel === 'identical' ? '<button type="button" onclick="saveCheckedShoe()" class="mt-2 w-full text-[11px] text-slate-400 underline">Salva comunque un altro paio identico</button>' : ''}
           ` : ''}
 
           ${sideBySide}
