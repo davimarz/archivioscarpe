@@ -306,7 +306,7 @@
 </style>
   <link rel="stylesheet" href="./assets/camera.css">
   <link rel="stylesheet" href="./assets/guardaroba.css?v=9">
-  <link rel="stylesheet" href="./assets/migliorie.css?v=2">
+  <link rel="stylesheet" href="./assets/migliorie.css?v=3">
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans pb-32">
   <div id="onboarding" class="onboarding" hidden role="dialog" aria-modal="true" aria-labelledby="onboardingTitle">
@@ -375,7 +375,7 @@
       <div id="personalArchiveCard" class="personal-archive-panel space-y-2">
       <div class="flex items-center justify-between gap-2">
         <div><h2 class="text-lg font-bold">Le mie scarpe</h2></div>
-        <a id="usageGuideButton" href="./Guida-Archivio-Scarpe.pdf" target="_blank" rel="noopener" class="ml-auto shrink-0 inline-flex items-center justify-center rounded-xl px-3 py-2 text-xs font-bold whitespace-nowrap focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-400">Guida all'uso</a>
+        <button type="button" id="usageGuideButton" onclick="openSimpleGuide()" aria-haspopup="dialog" class="ml-auto shrink-0 inline-flex items-center justify-center rounded-xl px-3 py-2 text-sm font-bold whitespace-nowrap min-h-11 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-400">📖 Guida semplice</button>
         <span id="shoesCountBadge" class="bg-slate-800 text-amber-400 border border-slate-700 text-xs px-3 py-2 rounded-xl font-semibold whitespace-nowrap">0 paia</span>
       </div>
         <div id="archiveSearchPanel" class="mode-panel space-y-2">
@@ -810,6 +810,25 @@
     </div>
   </div>
 
+
+  <div id="simpleGuide" class="simple-guide" hidden role="dialog" aria-modal="true" aria-labelledby="simpleGuideTitle">
+    <div class="simple-guide-card">
+      <button type="button" class="simple-guide-close" onclick="closeSimpleGuide()" aria-label="Chiudi la guida">✕</button>
+      <h2 id="simpleGuideTitle">📖 Guida semplice</h2>
+      <p class="simple-guide-intro">Archivio Scarpe è <strong>gratis</strong>. Ecco come si usa, in pochi passi.</p>
+      <ol class="simple-guide-steps">
+        <li><strong>📷 Fotografa la scarpa</strong><span>Tocca “Aggiungi scarpa” e fai una foto alla scarpa intera, di lato. L'app scrive da sola marca e modello. Non serve nessuna chiave.</span></li>
+        <li><strong>🚦 Guarda il colore</strong><span>🟢 <b>Verde:</b> non ce l'hai.<br>🟠 <b>Arancione:</b> ne hai una simile.<br>🔴 <b>Rosso:</b> ce l'hai già uguale.</span></li>
+        <li><strong>💾 Memorizza</strong><span>Se il pulsante è verde o arancione, toccalo per salvare la scarpa. Controlla marca, modello e taglia, poi conferma.</span></li>
+        <li><strong>🏷️ Cerca le offerte</strong><span>Apri “Offerte”: trovi solo sconti veri, di almeno il <b>25%</b>. Tocca una scarpa per andare al negozio e comprarla.</span></li>
+        <li><strong>♥ Segna i preferiti</strong><span>Tocca il cuore su un'offerta che ti piace. Se il prezzo scende, l'app te lo segnala quando la riapri.</span></li>
+        <li><strong>📲 Installa l'app gratis</strong><span>Tocca “Installa l'app gratuita” in alto nella home: avrai l'icona sul telefono, come una vera app.</span></li>
+        <li><strong>🛡️ Salva una copia</strong><span>Le tue scarpe sono salvate solo su questo telefono. Ogni tanto vai in “Altro” e salva una copia: così non le perdi se cambi telefono.</span></li>
+      </ol>
+      <button type="button" class="simple-guide-ok" onclick="closeSimpleGuide()">Ho capito, grazie!</button>
+      <a class="simple-guide-pdf" href="./Guida-Archivio-Scarpe.pdf" target="_blank" rel="noopener">Vuoi saperne di più? Apri la guida completa (PDF)</a>
+    </div>
+  </div>
   <div id="offlineStatus" class="hidden fixed top-2 right-2 z-50 rounded-lg bg-amber-500 text-slate-950 px-3 py-1 text-xs font-bold" role="status">Offline · archivio locale disponibile</div>
   <div id="appToast" class="hidden fixed bottom-24 left-1/2 -translate-x-1/2 z-50 max-w-xs w-[90%] rounded-xl bg-emerald-700 text-white px-4 py-3 text-sm text-center shadow-xl" role="status" aria-live="polite"></div>
 
@@ -831,7 +850,7 @@
   </nav>
 
 
-  <script src="./assets/migliorie.js?v=2"></script>
+  <script src="./assets/migliorie.js?v=3"></script>
   <script src="./assets/catalogo.js?v=10"></script>
   <script src="./assets/master-core.js?v=9"></script>
   <script src="./assets/camera.js?v=2"></script>
