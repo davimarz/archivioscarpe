@@ -468,7 +468,6 @@
 </section>
 <section class="panel panel-wide" id="socialOverview" aria-labelledby="socialHeading">
 <h2 id="socialHeading">2 · Traffico per social</h2>
-<p class="muted">Scegli un canale: visite e click verso Awin attribuiti dai link tracciati nel periodo selezionato.</p>
 <div class="social-tabs" role="group" aria-label="Scegli il social">
 <button type="button" data-social="TikTok" aria-pressed="true">TikTok</button>
 <button type="button" data-social="Instagram" aria-pressed="false">Instagram</button>
@@ -505,7 +504,6 @@
 <section class="panel panel-wide" aria-labelledby="catalogHeading">
 <h2 id="catalogHeading">3 · Situazione catalogo</h2><p id="catalogStatus" class="muted" role="status">Analisi del catalogo…</p><div id="catalogMetrics" class="catalog-grid"></div>
 <h3 id="feedListHeading">Per rivenditore Awin</h3>
-<p class="muted">Articoli presenti nel feed, offerte pubblicate dopo i filtri e totale scartato. Sono mostrati solo i rivenditori con almeno 1 articolo pubblicato.</p>
 <div id="feedList" aria-live="polite">Caricamento dei listini…</div>
 
 </section>
@@ -781,7 +779,7 @@ async function loadCatalogHealth(current){
   const response=await fetch('../catalogo-awin-report.json',{cache:'no-store'});if(!response.ok)throw new Error();const report=await response.json();if(!current())return;
   const dateFormat=new Intl.DateTimeFormat('it-IT',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Rome'});
   const date=dateFormat.format(new Date(report.updatedAt));
-  status.textContent='Ultimo aggiornamento listini: '+date+(report.filteredAt?' · Filtro sconto minimo '+(report.minimumDiscountPercent??25)+'% applicato il '+dateFormat.format(new Date(report.filteredAt)):'')+'. Filtri: solo disponibili, sconto verificato minimo '+(report.minimumDiscountPercent??25)+'%, con immagine, siti italiani in italiano, solo calzature.';
+  status.textContent='Ultimo aggiornamento listini: '+date+'.';
   metrics.replaceChildren();
   renderFeedList(report.feeds);
   setInsight(metrics,'Prodotti pubblicati',formatNumber.format(report.publishedOffers));
@@ -834,7 +832,7 @@ function renderSocialComparison(report,previous){
    clic_awin_tracciati:Number.isFinite(Number(sourceClicks))&&sourceClicks!=null?Number(sourceClicks):hasCampaign?campaignClicks:null};
  });
  if(activeSocial==='Threads'&&report.threads==null){
-  status.textContent='Il tracciamento separato di Threads non è ancora attivo.';
+  status.textContent='';
   return;
  }
  const table=document.createElement('table');table.className='data-table';
@@ -875,12 +873,7 @@ function renderSocialComparison(report,previous){
   details.append(labelReportCells(campaignTable));
   target.append(details);
  }
- const selectedRow=socialRows.find(row=>row.canale===activeSocial);
- status.textContent=activeSocial==='Telegram'
-  ? 'Telegram è riconosciuto solo dai link con utm_source=telegram. Il link tracciato Telegram ufficiale è da definire: senza quel link, visite e click Telegram non vengono attribuiti.'
-  : selectedRow?.clic_awin_tracciati==null
-   ? 'Visite reali del canale selezionato. I click Awin per questo canale non sono ancora esposti dal report: non mostro uno zero fuorviante.'
-   : 'Visite e click Awin reali attribuiti al canale selezionato dai link tracciati.';
+ status.textContent='';
 }
 function tiktokBreakdown(report){
  const totals={organico:0,pagamento:0,non_classificato:Number(report.tiktok),
