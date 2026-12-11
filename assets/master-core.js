@@ -117,7 +117,7 @@ window.archivioMasterCore = (() => {
 
     const geminiKeyName = 'gemini_api_key';
     const geminiEndpoint = 'https://generativelanguage.googleapis.com/v1beta/models';
-    const preferredFastModel = 'gemini-2.5-flash-lite';
+    const preferredFastModel = 'gemini-3.5-flash-lite';
 
     function readGeminiKey() {
       return (sessionStorage.getItem(geminiKeyName) || '').trim();
@@ -157,7 +157,7 @@ window.archivioMasterCore = (() => {
       }
       const priority = name => {
         if (name === preferredFastModel) return 0;
-        if (name === 'gemini-2.5-flash') return 1;
+        if (name === 'gemini-3.6-flash') return 1;
         if (/flash/i.test(name)) return 2;
         return 3;
       };
@@ -205,7 +205,7 @@ Se è visibile solo un'etichetta, privilegia i dati stampati. Se il codice color
         }
         modelsToTry = modelsToTry.slice(0, 4);
       } catch (listingError) {
-        lastErrorMsg = listingError.message; modelsToTry = [preferredFastModel, 'gemini-2.5-flash'];
+        lastErrorMsg = listingError.message; modelsToTry = [preferredFastModel, 'gemini-3.6-flash'];
       }
 
       analysis: for (let i = 0; i < modelsToTry.length; i++) {
@@ -225,7 +225,7 @@ Se è visibile solo un'etichetta, privilegia i dati stampati. Se il codice color
               method: 'POST',
               headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
               signal: controller.signal,
-              body: JSON.stringify({ ...requestBody, generationConfig: { ...requestBody.generationConfig, ...(/gemini-2\.5/.test(currentModel) ? { thinkingConfig: { thinkingBudget: 0 } } : {}) } })
+              body: JSON.stringify({ ...requestBody, generationConfig: { ...requestBody.generationConfig, ...(/^gemini-3\./.test(currentModel) ? { thinkingConfig: { thinkingLevel: 'MINIMAL' } } : {}) } })
             });
 
             data = await response.json();

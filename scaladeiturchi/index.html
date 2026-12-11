@@ -1644,7 +1644,7 @@ Se è visibile solo un'etichetta, privilegia i dati stampati. Se il codice color
       };
       let modelsToTry = [];
       let lastErrorMsg = "";
-      const preferredFastModel = 'gemini-2.5-flash-lite';
+      const preferredFastModel = 'gemini-3.5-flash-lite';
       const cacheKey = 'scava_gemini_models_v9';
       try {
         const cached = JSON.parse(localStorage.getItem(cacheKey) || 'null');
@@ -1675,7 +1675,7 @@ Se è visibile solo un'etichetta, privilegia i dati stampati. Se il codice color
         const firstModel = recentSuccess && modelsToTry.includes(recentSuccess) ? recentSuccess : preferredFastModel;
         modelsToTry = [...new Set([firstModel, preferredFastModel, ...modelsToTry])].slice(0, 4);
       } catch (listingError) {
-        lastErrorMsg = listingError.message; modelsToTry = [preferredFastModel, 'gemini-2.5-flash'];
+        lastErrorMsg = listingError.message; modelsToTry = [preferredFastModel, 'gemini-3.6-flash'];
       }
 
       for (let i = 0; i < modelsToTry.length; i++) {
@@ -1692,7 +1692,7 @@ Se è visibile solo un'etichetta, privilegia i dati stampati. Se il codice color
               method: 'POST',
               headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
               signal: controller.signal,
-              body: JSON.stringify({ ...requestBody, generationConfig: { ...requestBody.generationConfig, ...(/gemini-2\\.5/.test(currentModel) ? { thinkingConfig: { thinkingBudget: 0 } } : {}) } })
+              body: JSON.stringify({ ...requestBody, generationConfig: { ...requestBody.generationConfig, ...(/^gemini-3\./.test(currentModel) ? { thinkingConfig: { thinkingLevel: 'MINIMAL' } } : {}) } })
             });
 
             clearTimeout(timeoutId);

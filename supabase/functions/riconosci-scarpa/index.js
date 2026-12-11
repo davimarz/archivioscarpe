@@ -1,6 +1,8 @@
 // Riconoscimento scarpa senza chiave per l'utente, con switch automatico.
-// Catena: 1) Gemini 2.5 Flash gratuito (più capace sulle foto intere) ->
-// 2) Gemini 2.5 Flash-Lite gratuito (quota più ampia) -> 3) GLM-4.6V-Flash
+// Catena: 1) Gemini 3.5 Flash-Lite gratuito (modello suggerito da Google
+// dopo la chiusura dei 2.5 ai nuovi utenti: 404 "no longer available to
+// new users") -> 2) Gemini 3.6 Flash gratuito (più capace, free tier
+// ufficiale) -> 3) GLM-4.6V-Flash
 // gratuito di Z.AI (secret ZAI_API_KEY, solo se configurata) -> 4) il client
 // ripiega sul riconoscimento OCR sul telefono. A ogni 429/errore si passa
 // da soli al successivo. Le chiavi stanno SOLO nei secret
@@ -69,10 +71,14 @@ async function tryGemini(key, mime, data, model) {
     signal: AbortSignal.timeout(12000),
     body: JSON.stringify({
       contents: [{ parts: [{ text: PROMPT }, { inlineData: { mimeType: mime, data } }] }],
-      // thinkingBudget 0: su Gemini 2.5 Flash il thinking dinamico di default
-      // consuma maxOutputTokens e può lasciare il JSON vuoto/troncato
-      // (finishReason MAX_TOKENS) in modo intermittente.
-      generationConfig: { temperature: 0, responseMimeType: 'application/json', maxOutputTokens: 2048, thinkingConfig: { thinkingBudget: 0 } },
+      // Thinking al minimo: sui Gemini 3.x thinkingBudget è deprecato e si
+      // usa thinkingLevel (MINIMAL supportato da 3.5 Flash-Lite e 3.6 Flash;
+      // il thinking non si spegne del tutto sui 3.x). Sui vecchi 2.5 (solo
+      // via env) resta thinkingBudget 0. Senza, il thinking consuma
+      // maxOutputTokens e può lasciare il JSON vuoto/troncato (MAX_TOKENS).
+      generationConfig: { temperature: 0, responseMimeType: 'application/json', maxOutputTokens: 2048,
+        thinkingConfig: /^gemini-3\./.test(model) ? { thinkingLevel: 'MINIMAL' }
+          : /^gemini-2\.5/.test(model) ? { thinkingBudget: 0 } : undefined },
     }),
   });
   if (r.status === 429) return { quota: true, diag: diag('gemini', model, 429, 'quota') };
@@ -85,7 +91,7 @@ async function tryGemini(key, mime, data, model) {
   const reason = cand?.finishReason === 'MAX_TOKENS' ? 'truncated' : text ? 'empty_result' : 'no_text';
   return { unavailable: true, diag: diag('gemini', model, r.status, reason) };
 }
-async function tryGlm(key, mime, data) {
+async function tryGlmOnce(key, mime, data) {
   // GLM-4.6V-Flash: vision gratuita Z.AI (Zhipu), API compatibile OpenAI.
   const base = (Deno.env.get('ZAI_BASE_URL') || 'https://api.z.ai/api/paas/v4').replace(/\/$/, '');
   const model = Deno.env.get('ZAI_MODEL') || 'glm-4.6v-flash';
@@ -110,18 +116,32 @@ async function tryGlm(key, mime, data) {
   const reason = body.choices?.[0]?.finish_reason === 'length' ? 'truncated' : msg.content ? 'empty_result' : 'no_text';
   return { unavailable: true, diag: diag('glm', model, r.status, reason) };
 }
+async function tryGlm(key, mime, data) {
+  // GLM gratuito va spesso in 429 "overloaded" momentaneo: 2 retry pazienti
+  // (1,2s poi 3s) prima di arrendersi; ogni tentativo resta in attempts.
+  const diags = [];
+  for (const wait of [0, 1200, 3000]) {
+    if (wait) await new Promise(r => setTimeout(r, wait));
+    const outcome = await tryGlmOnce(key, mime, data);
+    if (outcome.result) return diags.length ? { ...outcome, diags } : outcome;
+    if (outcome.diag) diags.push(outcome.diag);
+    if (!outcome.quota) return { ...outcome, diags };
+  }
+  return { quota: true, diags };
+}
 Deno.serve(async req => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers });
   if (req.method !== 'POST') return reply(405, { code: 'METHOD_NOT_ALLOWED' });
   const providers = [];
   const geminiKey = Deno.env.get('GEMINI_API_KEY');
   if (geminiKey) {
-    // Flash (più capace, quota gratuita più stretta) poi Flash-Lite
-    // (quota più ampia): switch automatico a ogni 429/errore.
-    const flash = Deno.env.get('GEMINI_MODEL') || 'gemini-2.5-flash';
-    const lite = Deno.env.get('GEMINI_MODEL_LITE') || 'gemini-2.5-flash-lite';
-    providers.push({ name: 'gemini', run: (mime, data) => tryGemini(geminiKey, mime, data, flash) });
-    if (lite !== flash) providers.push({ name: 'gemini-lite', run: (mime, data) => tryGemini(geminiKey, mime, data, lite) });
+    // 3.5 Flash-Lite (suggerito da Google, quota gratuita ampia) poi
+    // 3.6 Flash (più capace, free tier ufficiale): switch a ogni 429/errore.
+    // I 2.5 danno 404 ai nuovi utenti, non usarli come default.
+    const primary = Deno.env.get('GEMINI_MODEL') || 'gemini-3.5-flash-lite';
+    const fallback = Deno.env.get('GEMINI_MODEL_FALLBACK') || Deno.env.get('GEMINI_MODEL_LITE') || 'gemini-3.6-flash';
+    providers.push({ name: 'gemini', run: (mime, data) => tryGemini(geminiKey, mime, data, primary) });
+    if (fallback !== primary) providers.push({ name: 'gemini-flash', run: (mime, data) => tryGemini(geminiKey, mime, data, fallback) });
   }
   const zaiKey = Deno.env.get('ZAI_API_KEY');
   if (zaiKey) providers.push({ name: 'glm', run: (mime, data) => tryGlm(zaiKey, mime, data) });
@@ -142,9 +162,10 @@ Deno.serve(async req => {
   const attempt = async provider => {
     try {
       const outcome = await provider.run('image/' + match[1], match[2]);
+      if (outcome.diags) attempts.push(...outcome.diags);
+      else if (outcome.diag) attempts.push(outcome.diag);
       if (outcome.result) return outcome;
       if (outcome.quota) sawQuota = true;
-      if (outcome.diag) attempts.push(outcome.diag);
     } catch (e) {
       attempts.push(diag(provider.name, '', 0, e?.name === 'TimeoutError' || e?.name === 'AbortError' ? 'timeout' : 'network'));
     }
@@ -158,11 +179,11 @@ Deno.serve(async req => {
     }
     // quota finita o servizio non disponibile: switch automatico al prossimo
   }
-  if (sawQuota) {
-    // Retry breve una sola volta sull'ultimo fornitore: i 429 gratuiti sono
-    // spesso limiti al minuto/concorrenza e si liberano in pochi istanti.
+  const last = providers[providers.length - 1];
+  if (sawQuota && last.name !== 'glm') {
+    // Retry breve una sola volta sull'ultimo fornitore (GLM ha già i suoi
+    // retry pazienti): i 429 gratuiti sono spesso limiti al minuto.
     await new Promise(r => setTimeout(r, 1200));
-    const last = providers[providers.length - 1];
     const outcome = await attempt(last);
     if (outcome) return reply(200, { result: outcome.result, provider: last.name, attempts });
   }

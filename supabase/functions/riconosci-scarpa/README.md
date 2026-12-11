@@ -1,7 +1,7 @@
 # Riconoscimento automatico senza chiave per l'utente
 
 Obiettivo: foto → riconoscimento, zero chiavi per chi usa l'app.
-Switch automatico lato server: **1) Gemini 2.5 Flash gratuito → 2) Gemini 2.5 Flash-Lite gratuito → 3) GLM-4.6V-Flash
+Switch automatico lato server: **1) Gemini 3.5 Flash-Lite gratuito → 2) Gemini 3.6 Flash gratuito → 3) GLM-4.6V-Flash
 gratuito Z.AI (AI cinese) → 4) OCR sul telefono** (ripiego lato client).
 Se i token/quota Gemini finiscono (429) o il servizio non risponde, la
 funzione passa da sola al fornitore successivo, senza che l'utente faccia
