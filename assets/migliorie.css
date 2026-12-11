@@ -16,3 +16,10 @@
 .ai-choice{display:grid;gap:8px}.ai-choice label{display:flex;gap:10px;align-items:flex-start;border:1px solid #444;border-radius:14px;padding:11px;cursor:pointer}.ai-choice small{display:block;color:#bdbdb2;margin-top:2px}
 .demo-badge{display:inline-block;background:#c8f31d;color:#141414;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:900}
 .deep-offer{outline:3px solid #c8f31d;outline-offset:3px}
+
+/* Impostazioni e finestra AI: tutto visibile e scorrevole sul telefono */
+#view-settings{padding-bottom:24px;scroll-margin-top:96px}
+#apiKeyModal{align-items:flex-start!important;overflow-y:auto;overscroll-behavior:contain;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))!important;-webkit-overflow-scrolling:touch}
+#apiKeyModal>div{max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;margin:auto 0}
+#apiKeyModal .ai-choice label{min-height:48px}
+@media(max-height:700px){#apiKeyModal>div{padding:16px}}

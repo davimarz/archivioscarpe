@@ -35,6 +35,7 @@
     });
   }
   const aiProviders = {
+    auto: { label: 'Automatico, senza chiave', keyName: '', cost: 'Gratuito entro i limiti giornalieri: la foto va al servizio Archivio Scarpe, nessuna chiave per te', needsKey: false },
     gemini: { label: 'Gemini', keyName: 'gemini_api_key', cost: 'Gratuito entro i limiti Google AI Studio', needsKey: true },
     openai: { label: 'OpenAI', keyName: 'openai_api_key', cost: 'A consumo sul tuo account OpenAI', needsKey: true },
     claude: { label: 'Claude', keyName: 'claude_api_key', cost: 'A consumo sul tuo account Anthropic', needsKey: true },
