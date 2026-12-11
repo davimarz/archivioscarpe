@@ -48,11 +48,25 @@ test('admin is honest about unconnected Awin, Telegram and missing channel click
   assert.match(migration, /campaign = 'telegram'/);
 });
 
-test('catalog shows every retailer with feed, published and discarded counts', () => {
+test('catalog lists only retailers with published offers, keeping overall totals', () => {
   assert.match(admin, /Articoli nel feed/);
   assert.match(admin, /Pubblicati dopo i filtri/);
   assert.match(admin, /nel feed: non registrato/);
-  assert.doesNotMatch(admin, /publishedFeeds=feeds\.filter/);
+  assert.match(admin, /Sono mostrati solo i rivenditori con almeno 1 articolo pubblicato/);
+  assert.doesNotMatch(admin, /Sono inclusi anche i rivenditori con 0 pubblicati/);
+  assert.match(admin, /const visibleFeeds=feeds\.filter\(feed=>Number\(feed\.published\)>0\)/);
+  assert.match(admin, /const sorted=\[\.\.\.visibleFeeds\]\.sort/);
+  assert.match(admin, /Nessun rivenditore con articoli pubblicati dopo i filtri/);
+  // I totali restano calcolati su tutti i feed, non solo su quelli mostrati.
+  assert.match(admin, /setInsight\(metrics,'Listini\/feed',formatNumber\.format\(report\.feeds\.length\)\)/);
+  assert.match(admin, /report\.feeds\.filter\(feed=>Number\(feed\.published\)>0\)\.length\)\+' su '\+formatNumber\.format\(report\.feeds\.length\)/);
+  const report = JSON.parse(fs.readFileSync('catalogo-awin-report.json', 'utf8'));
+  const visible = report.feeds.filter(feed => Number(feed.published) > 0);
+  const hidden = report.feeds.filter(feed => !(Number(feed.published) > 0));
+  assert.ok(visible.length > 0);
+  assert.equal(visible.length + hidden.length, report.feeds.length);
+  assert.ok(visible.every(feed => feed.published >= 1));
+  assert.equal(visible.reduce((sum, feed) => sum + feed.published, 0), report.publishedOffers);
   const importer = fs.readFileSync('tools/awin/importa-listini-awin.cjs', 'utf8');
   for (const reason of ['notFootwear', 'unavailable', 'nonItalian', 'incomplete', 'belowMinimumDiscount', 'duplicateOrHigherPrice']) {
     assert.match(importer, new RegExp(reason));
