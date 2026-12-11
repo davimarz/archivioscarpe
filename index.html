@@ -570,6 +570,7 @@
         </details>
         <form id="addShoeForm" oninput="updateAddDuplicateNotice()" onsubmit="saveShoe(event)" class="space-y-3 text-left pt-2 border-t border-slate-800">
           <p class="help-text">* Campi obbligatori. La foto è facoltativa: puoi inserire i dati manualmente.</p>
+          <div id="addDuplicateNotice" class="hidden" role="status" aria-live="polite"></div>
           <div>
             <label for="addBrand" class="text-xs font-semibold text-slate-300 block mb-1">Marca <span aria-hidden="true">*</span></label>
             <input type="text" id="addBrand" required placeholder="es. Asics, Nike, New Balance..." class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-amber-500">
@@ -595,7 +596,6 @@
             </div>
           </div>
           <details class="rounded-xl border border-slate-700 p-3"><summary class="text-xs cursor-pointer font-semibold">Dati acquisto (facoltativi)</summary><div class="grid grid-cols-2 gap-2 mt-3"><label class="text-xs">Taglia EU<input id="addShoeSize" type="text" maxlength="20" placeholder="42,5" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2"></label><label class="text-xs">Prezzo €<input id="addShoePrice" type="number" min="0" step="0.01" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2"></label><label class="text-xs">Data acquisto<input id="addPurchaseDate" type="date" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2"></label><label class="text-xs">Negozio<input id="addShoeStore" type="text" maxlength="120" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2"></label></div></details>
-<div id="addDuplicateNotice" class="hidden rounded-xl border border-amber-500/50 bg-amber-500/10 p-3 text-sm text-amber-200 space-y-2" role="status"></div>
 <details class="rounded-xl border border-slate-700 p-3"><summary class="cursor-pointer text-xs font-semibold text-slate-300 py-2">Altri dettagli (facoltativi)</summary><div class="space-y-3 pt-3"><div><label for="addSku" class="block text-xs text-slate-300 mb-1">Codice articolo / SKU (facoltativo)</label><input id="addSku" type="text" maxlength="80" placeholder="Es. U9060GRY" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100"></div>
           <div>
             <label for="addNotes" class="text-xs font-semibold text-slate-300 block mb-1">Note & Dettagli particolari</label>
@@ -836,7 +836,7 @@
   <script src="./assets/master-core.js?v=9"></script>
   <script src="./assets/camera.js?v=2"></script>
   <script src="./assets/archive-storage.js?v=1"></script>
-  <script src="./assets/wardrobe-app.js?v=4"></script>
+  <script src="./assets/wardrobe-app.js?v=5"></script>
   <script src="./assets/gemini-app.js?v=3"></script>
 
   <script src="./assets/footwear.js?v=2"></script>
