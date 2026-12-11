@@ -44,7 +44,7 @@
     async function analyzeAutomatic(base64Data,targetMode){
       const status=document.getElementById(targetMode+'AiStatus');
       if(status)status.textContent='Riconoscimento automatico in corso, nessuna chiave necessaria…';
-      const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),25000);
+      const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),45000);
       let r;try{r=await fetch('https://psjnqiqobidvyljrzjuh.supabase.co/functions/v1/riconosci-scarpa',{method:'POST',signal:controller.signal,
         headers:{'Content-Type':'application/json','apikey':'sb_publishable_GEV4zSghYUbUbpQeEpeySg__rbHWeZ5'},
         body:JSON.stringify({image:base64Data})})}finally{clearTimeout(timer)}

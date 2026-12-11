@@ -45,3 +45,74 @@ test('admin sezione 2: pulsanti social e unico blocco compatto', () => {
   for (const label of ['Visite', 'Clic Awin', 'Quota visite', 'Andamento visite']) assert.match(admin, new RegExp(label));
   assert.doesNotMatch(admin, /id="tiktokPanel"[^>]*class="topic-block"|class="topic-block" id="tiktokPanel"/);
 });
+
+const vm = require('node:vm');
+async function runFunction({ env, fetchImpl }) {
+  let handler;
+  const sandbox = {
+    console, URL, AbortSignal, Response, Request, Headers,
+    Deno: { env: { get: k => env[k] }, serve: fn => { handler = fn; } },
+    fetch: fetchImpl,
+  };
+  vm.createContext(sandbox);
+  vm.runInContext(read('supabase/functions/riconosci-scarpa/index.js'), sandbox);
+  const req = new Request('https://example.test/riconosci-scarpa', {
+    method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': '1.2.3.4' },
+    body: JSON.stringify({ image: 'data:image/jpeg;base64,/9j/abc=' }),
+  });
+  const res = await handler(req);
+  return { status: res.status, body: await res.json() };
+}
+const jsonRes = (status, obj) => new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json' } });
+const shoe = { marca: 'Nike', modello: 'Air', categoria: 'Sneakers', colori: 'bianco', sku: '', note: '', confidence: 'alta', uncertainFields: [] };
+
+test('switch automatico: quota Gemini finita (429) passa a GLM gratuito', async () => {
+  const calls = [];
+  const { status, body } = await runFunction({
+    env: { GEMINI_API_KEY: 'g', ZAI_API_KEY: 'z' },
+    fetchImpl: async url => {
+      calls.push(String(url));
+      if (String(url).includes('generativelanguage')) return jsonRes(429, {});
+      return jsonRes(200, { choices: [{ message: { content: JSON.stringify(shoe) } }] });
+    },
+  });
+  assert.equal(status, 200);
+  assert.equal(body.provider, 'glm');
+  assert.equal(body.result.marca, 'Nike');
+  assert.match(calls[0], /generativelanguage\.googleapis\.com/);
+  assert.match(calls[1], /api\.z\.ai\/api\/paas\/v4\/chat\/completions/);
+});
+test('Gemini ok: GLM non viene chiamato', async () => {
+  let glmCalls = 0;
+  const { status, body } = await runFunction({
+    env: { GEMINI_API_KEY: 'g', ZAI_API_KEY: 'z' },
+    fetchImpl: async url => {
+      if (String(url).includes('api.z.ai')) { glmCalls++; return jsonRes(500, {}); }
+      return jsonRes(200, { candidates: [{ content: { parts: [{ text: JSON.stringify(shoe) }] } }] });
+    },
+  });
+  assert.equal(status, 200); assert.equal(body.provider, 'gemini'); assert.equal(glmCalls, 0);
+});
+test('tutti esauriti: QUOTA, il client ripiega sul telefono', async () => {
+  const { status, body } = await runFunction({
+    env: { GEMINI_API_KEY: 'g', ZAI_API_KEY: 'z' },
+    fetchImpl: async () => jsonRes(429, {}),
+  });
+  assert.equal(status, 429); assert.equal(body.code, 'QUOTA');
+  assert.match(read('assets/gemini-app.js'), /passo al metodo sul telefono/);
+});
+test('senza ZAI_API_KEY la catena resta Gemini poi telefono; nessuna chiave nel sito', async () => {
+  const f = read('supabase/functions/riconosci-scarpa/index.js');
+  assert.match(f, /Deno\.env\.get\('ZAI_API_KEY'\)/);
+  assert.match(f, /glm-4\.6v-flash/);
+  assert.doesNotMatch(read('index.html') + read('assets/gemini-app.js'), /ZAI_API_KEY|GEMINI_API_KEY/);
+  const { status, body } = await runFunction({
+    env: {},
+    fetchImpl: async () => { throw new Error('non deve chiamare'); },
+  });
+  assert.equal(status, 503); assert.equal(body.code, 'NOT_CONFIGURED');
+});
+test('privacy dichiara Google e Z.AI, foto non salvata', () => {
+  const p = read('privacy.html');
+  assert.match(p, /Google Gemini/); assert.match(p, /Z\.AI/); assert.match(p, /non salva la foto/);
+});
