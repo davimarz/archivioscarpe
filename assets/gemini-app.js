@@ -33,24 +33,27 @@
       const parsed=normalizeAiResult(ArchivioMigliorie.parseAiJson(text));
       if(imagesByMode[targetMode]===base64Data)applyAIData(parsed,targetMode);
     }
-    async function analyzeOnDevice(base64Data,targetMode){
+    async function analyzeOnDevice(base64Data,targetMode,reason){
       const status=document.getElementById(targetMode+'AiStatus');
-      if(status)status.textContent='Riconoscimento sul telefono: leggo l’etichetta e confronto il tuo archivio. Controlla e completa i campi.';
+      if(status)status.textContent=(reason?reason+' ':'')+'Ripiego sul telefono: leggo l’etichetta e confronto il tuo archivio. Ho compilato la nota: completa marca e modello, oppure riprova tra un minuto.';
       try{await runShoeOCR(targetMode,true)}catch{}
       const sku=document.getElementById(targetMode+'OcrSku')?.value||'';
-      applyAIData({marca:'',modello:'',categoria:'Casual / Altro',colori:'',note:'Riconoscimento sul telefono senza chiave: completa marca e modello.',sku,confidence:'bassa',uncertainFields:['marca','modello','colori']},targetMode);
+      applyAIData({marca:'',modello:'',categoria:'Casual / Altro',colori:'',note:'Riconoscimento automatico non riuscito'+(reason?' ('+reason+')':'')+': completa marca e modello oppure riprova tra un minuto.',sku,confidence:'bassa',uncertainFields:['marca','modello','colori']},targetMode);
+      if(status)status.textContent=(reason?reason+' ':'')+'Ho compilato la nota: completa marca e modello, oppure riprova tra un minuto.';
       if(targetMode==='check'){const el=document.getElementById('recognitionProgress');if(el)el.textContent='Confronto sul telefono pronto. Completa marca e modello per il verdetto.';document.getElementById('checkResultContainer').classList.remove('hidden')}
     }
     async function analyzeAutomatic(base64Data,targetMode){
       const status=document.getElementById(targetMode+'AiStatus');
       if(status)status.textContent='Riconoscimento automatico in corso, nessuna chiave necessaria…';
-      const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),45000);
+      const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),60000);
       let r;try{r=await fetch('https://psjnqiqobidvyljrzjuh.supabase.co/functions/v1/riconosci-scarpa',{method:'POST',signal:controller.signal,
         headers:{'Content-Type':'application/json','apikey':'sb_publishable_GEV4zSghYUbUbpQeEpeySg__rbHWeZ5'},
         body:JSON.stringify({image:base64Data})})}finally{clearTimeout(timer)}
       const d=await r.json().catch(()=>({}));
-      if(!r.ok)throw new Error(d.code==='QUOTA'?'limite giornaliero gratuito raggiunto':d.code==='NOT_CONFIGURED'?'servizio da attivare':'HTTP '+r.status);
+      const diag=Array.isArray(d.attempts)&&d.attempts.length?' ['+d.attempts.map(a=>a.provider+' '+(a.status||a.reason)).join(', ')+']':'';
+      if(!r.ok)throw new Error((d.code==='QUOTA'?(d.reason==='local_limit'?'troppe prove in un’ora, riprova più tardi':'servizi gratuiti momentaneamente pieni (429)'):d.code==='NOT_CONFIGURED'?'servizio da attivare':'servizio AI non disponibile, HTTP '+r.status)+diag);
       const parsed=normalizeAiResult(d.result||{});
+      if(!parsed.marca&&!parsed.modello)throw new Error('risultato vuoto dai servizi gratuiti'+diag);
       if(imagesByMode[targetMode]===base64Data)applyAIData(parsed,targetMode);
       if(targetMode==='check'){const el=document.getElementById('recognitionProgress');if(el)el.textContent='Riconoscimento completato. Controlla il risultato.';document.getElementById('checkResultContainer').classList.remove('hidden')}
     }
@@ -61,10 +64,11 @@
       const analysisKey = targetMode + ':' + [...new Uint8Array(digest)].map(value => value.toString(16).padStart(2, '0')).join('');
       if (geminiPending.has(analysisKey)) return geminiPending.get(analysisKey);
       if (geminiResultCache.has(analysisKey)) {
-        if (imagesByMode[targetMode] === base64Data) applyAIData(geminiResultCache.get(analysisKey), targetMode);
-        return;
+        const cached=geminiResultCache.get(analysisKey);
+        if(cached&&(cached.marca||cached.modello)){if (imagesByMode[targetMode] === base64Data) applyAIData(cached, targetMode);return;}
+        geminiResultCache.delete(analysisKey); // mai riusare un risultato vuoto
       }
-      if(provider==='auto'){try{return await analyzeAutomatic(base64Data,targetMode)}catch(error){const el=document.getElementById(targetMode+'AiStatus');if(el)el.textContent='Riconoscimento automatico non disponibile ('+error.message+'): passo al metodo sul telefono, senza chiave.';return analyzeOnDevice(base64Data,targetMode)}}
+      if(provider==='auto'){try{return await analyzeAutomatic(base64Data,targetMode)}catch(error){geminiResultCache.delete(analysisKey);return analyzeOnDevice(base64Data,targetMode,'Riconoscimento automatico non riuscito: '+error.message+'.')}}
       if(provider==='manual'){const el=document.getElementById(targetMode+'AiStatus');if(el)el.textContent='Modalità manuale: compila marca e modello, la foto resta sul telefono.';if(targetMode==='add')document.getElementById('addBrand').focus();return}
       if(provider==='device')return analyzeOnDevice(base64Data,targetMode);
       if(provider==='openai'||provider==='claude'){try{return await analyzeWithByokProvider(provider,base64Data,targetMode)}catch(error){const e=document.getElementById(targetMode+'ErrorText');if(e)e.textContent='Errore: '+error.message;document.getElementById(targetMode+'ErrorOverlay').classList.remove('hidden');return}}
