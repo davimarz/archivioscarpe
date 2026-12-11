@@ -421,6 +421,15 @@
   #feedList th small { display: block; margin-top: 3px; color: var(--muted); font-size: .78rem; font-weight: 500; line-height: 1.35; }
   #awinStatus { font-weight: 700; }
 #socialOverview .data-table td{font-size:1.15rem;font-weight:700}
+.social-compact{border:1px solid var(--line,#333);border-radius:16px;padding:12px;margin-top:8px}
+.social-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0}
+.social-summary>div{text-align:center;padding:8px 4px}
+.social-summary dt{font-size:.72rem;opacity:.75}
+.social-summary dd{margin:2px 0 0;font-size:1.35rem;font-weight:800;font-variant-numeric:tabular-nums}
+.social-compact .report-block{margin-top:10px}
+.social-compact h3{font-size:.9rem;margin:0 0 6px}
+#tiktokPanel{border:0;padding:10px 0 0;margin-top:10px}
+@media(max-width:600px){.social-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body><main>
@@ -475,17 +484,15 @@
 <button type="button" data-social="Telegram" aria-pressed="false">Telegram</button>
 <button type="button" data-social="Facebook" aria-pressed="false">Facebook</button>
 </div>
-<div class="topic-block">
-
-<div id="socialTable" class="trend-scroll" tabindex="0" role="region" aria-label="Visite al sito e clic per canale"></div>
+<div class="social-compact">
+<div id="socialTable" tabindex="0" role="region" aria-label="Visite, clic e andamento del canale selezionato"></div>
 <p id="socialStatus" class="muted" role="status"></p>
-</div>
-<section class="topic-block" id="tiktokPanel" aria-labelledby="tiktokHeading">
-<h3 id="tiktokHeading">TikTok · organico e a pagamento</h3>
-
+<section id="tiktokPanel" aria-labelledby="tiktokHeading">
+<h3 id="tiktokHeading">Organico e a pagamento</h3>
 <p id="tiktokStatus" class="muted" role="status"></p>
 <div id="tiktokTable" class="trend-scroll"></div>
 </section>
+</div>
 </section>
 <section class="panel panel-wide" aria-labelledby="trendHeading">
 <div class="panel-head"><div><h2 id="trendHeading">Andamento del traffico</h2></div></div>
@@ -831,16 +838,18 @@ function renderSocialComparison(report,previous){
   status.textContent='';
   return;
  }
- const table=document.createElement('table');table.className='data-table';
- const head=table.createTHead().insertRow();
- for(const label of ['Canale','Visite','Clic Awin'])appendText(head,'th',label).scope='col';
- const body=table.createTBody();
- for(const row of socialRows.filter(row=>row.canale===activeSocial)){
-  const line=body.insertRow();const channel=appendText(line,'th',row.canale);channel.scope='row';
-  appendText(line,'td',formatNumber.format(row.visite));
-  appendText(line,'td',row.clic_awin_tracciati==null?'non raccolto per canale':formatNumber.format(row.clic_awin_tracciati));
+ const row=socialRows.find(row=>row.canale===activeSocial);
+ if(row){
+  const summary=document.createElement('dl');summary.className='social-summary';
+  const delta=row.variazione_visite>0?'+'+formatNumber.format(row.variazione_visite):formatNumber.format(row.variazione_visite);
+  for(const [label,value] of [['Visite',formatNumber.format(row.visite)],
+   ['Clic Awin',row.clic_awin_tracciati==null?'non raccolto per canale':formatNumber.format(row.clic_awin_tracciati)],
+   ['Quota visite',row.quota_percento==null?'—':formatNumber.format(row.quota_percento)+'%'],
+   ['Andamento visite',delta]]){
+   const box=document.createElement('div');appendText(box,'dt',label);appendText(box,'dd',value);summary.append(box);
+  }
+  target.append(summary);
  }
- target.append(labelReportCells(table));
  const source=socialChannels.find(([,name])=>name===activeSocial)?.[0];
  const campaigns=report.campaigns.filter(row=>row.source===source);
  if(campaigns.length){

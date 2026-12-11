@@ -306,7 +306,7 @@
 </style>
   <link rel="stylesheet" href="./assets/camera.css">
   <link rel="stylesheet" href="./assets/guardaroba.css?v=9">
-  <link rel="stylesheet" href="./assets/migliorie.css?v=1">
+  <link rel="stylesheet" href="./assets/migliorie.css?v=2">
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans pb-32">
   <div id="onboarding" class="onboarding" hidden role="dialog" aria-modal="true" aria-labelledby="onboardingTitle">
@@ -621,10 +621,10 @@
         <div id="settingsInstallHelp" class="install-help" hidden></div>
       </div>
       <div class="rounded-2xl bg-slate-900 border border-slate-800 p-3 flex items-center justify-between gap-3">
-        <h3 class="font-semibold text-slate-100 text-sm">Riconoscimento foto</h3><p class="help-text">Gemini, OpenAI, Claude, sul telefono o manuale.</p>
+        <h3 class="font-semibold text-slate-100 text-sm">Riconoscimento foto</h3><p class="help-text">Automatico senza chiave, oppure Gemini, OpenAI, Claude, sul telefono o manuale.</p>
     <button onclick="openApiKeyModal()" id="keyStatusBtn" type="button" class="shrink-0 min-h-11 px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-semibold text-amber-400 flex items-center gap-1.5 active:scale-95 transition shadow-sm">
       <i class="fa-solid fa-bolt text-xs"></i>
-      <span id="keyLabel">Imposta AI</span>
+      <span id="keyLabel">Automatico, senza chiave</span>
     </button>
       </div>
       <div class="rounded-2xl bg-slate-900 border border-slate-800 p-3 space-y-2">
@@ -786,13 +786,14 @@
         <button onclick="closeApiKeyModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <fieldset class="ai-choice"><legend class="text-xs font-bold">Scegli come riconoscere la scarpa</legend>
-        <label><input type="radio" name="aiProvider" value="gemini" checked><span><strong>Gemini</strong><small>Gratuito entro i limiti Google · chiave personale</small></span></label>
+        <label><input type="radio" name="aiProvider" value="auto" checked><span><strong>Automatico, senza chiave (consigliato)</strong><small>Foto → riconoscimento. Gratuito entro i limiti giornalieri, nessuna chiave da inserire</small></span></label>
+        <label><input type="radio" name="aiProvider" value="gemini"><span><strong>Gemini con la tua chiave</strong><small>Gratuito entro i limiti Google · chiave personale</small></span></label>
         <label><input type="radio" name="aiProvider" value="openai"><span><strong>OpenAI</strong><small>A consumo sul tuo account · chiave personale</small></span></label>
         <label><input type="radio" name="aiProvider" value="claude"><span><strong>Claude</strong><small>A consumo sul tuo account Anthropic · chiave personale</small></span></label>
         <label><input type="radio" name="aiProvider" value="device"><span><strong>Sul telefono, senza chiave</strong><small>Gratuito: OCR etichetta, colori e confronto con il tuo archivio</small></span></label>
         <label><input type="radio" name="aiProvider" value="manual"><span><strong>Manuale, senza AI</strong><small>Gratuito: compili tu marca e modello</small></span></label>
       </fieldset>
-      <p class="text-xs text-slate-300">La chiave resta solo in questa sessione del telefono e va solo al fornitore scelto. Mai nel sito pubblico. <a id="aiProviderLink" href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="underline text-emerald-300">Crea chiave</a></p>
+      <p class="text-xs text-slate-300">Con “Automatico” la foto viene inviata al servizio di Archivio Scarpe solo per il riconoscimento e non viene salvata: prima Gemini gratuito, se la quota finisce passa in automatico a un’AI gratuita alternativa, poi al telefono. Se usi una chiave personale, resta solo in questa sessione del telefono e va solo al fornitore scelto. Mai chiavi nel sito pubblico. <a id="aiProviderLink" href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="underline text-emerald-300">Crea chiave</a></p>
       <label for="apiKeyInput" class="block text-xs font-semibold text-slate-300">Chiave API personale</label>
       <div class="flex items-center gap-2">
         <input type="password" id="apiKeyInput" autocomplete="off" spellcheck="false" placeholder="Incolla la tua chiave personale" class="min-w-0 flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-amber-500">
@@ -830,13 +831,13 @@
   </nav>
 
 
-  <script src="./assets/migliorie.js?v=1"></script>
+  <script src="./assets/migliorie.js?v=2"></script>
   <script src="./assets/catalogo.js?v=10"></script>
   <script src="./assets/master-core.js?v=8"></script>
   <script src="./assets/camera.js?v=2"></script>
   <script src="./assets/archive-storage.js?v=1"></script>
-  <script src="./assets/wardrobe-app.js?v=3"></script>
-  <script src="./assets/gemini-app.js?v=2"></script>
+  <script src="./assets/wardrobe-app.js?v=4"></script>
+  <script src="./assets/gemini-app.js?v=3"></script>
 
   <script src="./assets/footwear.js?v=2"></script>
   <script src="./assets/promotions-app.js?v=26"></script>

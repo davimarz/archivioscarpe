@@ -25,7 +25,7 @@ test('3 onboarding 3 schermate e demo', () => {
   assert.match(read('index.html'), /Prova con scarpe demo/);
 });
 test('4 AI: Gemini/OpenAI/Claude/senza chiave, nessuna chiave nel codice', () => {
-  assert.deepEqual(Object.keys(m.aiProviders), ['gemini', 'openai', 'claude', 'device', 'manual']);
+  assert.deepEqual(Object.keys(m.aiProviders), ['auto', 'gemini', 'openai', 'claude', 'device', 'manual']);
   assert.equal(m.aiProviders.device.needsKey, false);
   const gemini = read('assets/gemini-app.js');
   assert.match(gemini, /api\.openai\.com/); assert.match(gemini, /api\.anthropic\.com/);

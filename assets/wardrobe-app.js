@@ -1625,8 +1625,8 @@
       document.getElementById('onboardingDemo').onclick=async()=>{close();await addDemoShoes()};
       render();
     }
-    function aiProvider(){try{return localStorage.getItem('archivio-scarpe-ai-provider')||'gemini'}catch{return'gemini'}}
-    function aiProviderInfo(){return ArchivioMigliorie.aiProviders[aiProvider()]||ArchivioMigliorie.aiProviders.gemini}
+    function aiProvider(){try{const p=localStorage.getItem('archivio-scarpe-ai-provider');return ArchivioMigliorie.aiProviders[p]?p:'auto'}catch{return'auto'}}
+    function aiProviderInfo(){return ArchivioMigliorie.aiProviders[aiProvider()]||ArchivioMigliorie.aiProviders.auto}
     function readAiKey(){const info=aiProviderInfo();try{return info.keyName?(sessionStorage.getItem(info.keyName)||'').trim():''}catch{return''}}
     function storeAiKey(value){const info=aiProviderInfo();if(!info.keyName)return;try{value?sessionStorage.setItem(info.keyName,value.trim()):sessionStorage.removeItem(info.keyName)}catch{}}
     function updatePhotoAiStatus(){
@@ -1643,7 +1643,7 @@
       document.getElementById('apiKeyModal').classList.remove('hidden');
     }
     function syncAiProviderUi(){
-      const selected=document.querySelector('input[name="aiProvider"]:checked')?.value||'gemini';
+      const selected=document.querySelector('input[name="aiProvider"]:checked')?.value||'auto';
       const info=ArchivioMigliorie.aiProviders[selected];
       const links={gemini:'https://aistudio.google.com/app/apikey',openai:'https://platform.openai.com/api-keys',claude:'https://console.anthropic.com/settings/keys'};
       const link=document.getElementById('aiProviderLink');
@@ -1654,7 +1654,7 @@
     document.addEventListener('change',e=>{if(e.target.name==='aiProvider'){try{localStorage.setItem('archivio-scarpe-ai-provider',e.target.value)}catch{}document.getElementById('apiKeyInput').value=readAiKey();syncAiProviderUi()}});
     function saveApiKey(){
       const info=aiProviderInfo(),key=document.getElementById('apiKeyInput').value.trim();
-      if(info.needsKey&&!key){alert('Incolla la chiave personale oppure scegli “Sul telefono” / “Manuale”.');return}
+      if(info.needsKey&&!key){alert('Incolla la chiave personale oppure scegli “Automatico”, “Sul telefono” / “Manuale”.');return}
       if(info.needsKey)storeAiKey(key);updateKeyUI();closeApiKeyModal();showToast('Metodo salvato: '+info.label);
     }
     function clearApiKey(){storeAiKey('');document.getElementById('apiKeyInput').value='';updateKeyUI()}
