@@ -1,8 +1,9 @@
 // Riconoscimento scarpa senza chiave per l'utente, con switch automatico.
-// Catena: 1) Gemini gratuito (secret GEMINI_API_KEY) -> se quota/token
-// finiscono (429) o il servizio non risponde, 2) GLM-4.6V-Flash gratuito
-// di Z.AI (secret ZAI_API_KEY, solo se configurata) -> 3) il client ripiega
-// sul riconoscimento OCR sul telefono. Le chiavi stanno SOLO nei secret
+// Catena: 1) Gemini 2.5 Flash gratuito (più capace sulle foto intere) ->
+// 2) Gemini 2.5 Flash-Lite gratuito (quota più ampia) -> 3) GLM-4.6V-Flash
+// gratuito di Z.AI (secret ZAI_API_KEY, solo se configurata) -> 4) il client
+// ripiega sul riconoscimento OCR sul telefono. A ogni 429/errore si passa
+// da soli al successivo. Le chiavi stanno SOLO nei secret
 // Supabase Edge Functions: mai nel sito pubblico, mai nel repo.
 // Limiti anti-abuso invariati: prompt fisso lato server (non è un'AI
 // generica), immagine max ~1,2 MB, max 8 foto/ora per IP, tetto giornaliero
@@ -17,7 +18,19 @@ const headers = {
   'Content-Type': 'application/json',
 };
 const reply = (status, body) => new Response(JSON.stringify(body), { status, headers });
-const PROMPT = `Sei un esperto di scarpe e di etichette di scatole. Leggi le scritte visibili e considera l'aspetto della scarpa. Non inventare. Rispondi SOLO JSON con chiavi marca, modello, categoria (Sport / Running|Sneakers|Eleganti|Stivali|Casual / Altro), colori, sku, note, confidence (alta|media|bassa), uncertainFields (array).`;
+const PROMPT = `Sei il miglior esperto mondiale di riconoscimento scarpe da fotografia. La foto può mostrare una scarpa intera indossata o appoggiata, una coppia, un'etichetta o una scatola: identificala in ogni caso.
+
+Osserva con attenzione, in quest'ordine:
+1) SILHOUETTE e forma: profilo, altezza della tomaia (bassa/mid/alta), punta, tallone, spessore e forma della suola/intersuola, cuciture e pannelli.
+2) LOGHI e dettagli firma: swoosh Nike, tre strisce Adidas, N New Balance, stella Converse, banda Vans, formstrip Puma, logo Asics, eccetera; posizione, colore e forma del logo.
+3) MATERIALI e colori: pelle, mesh, scamosciato; colori di tomaia, logo, lacci e suola.
+4) SCRITTE visibili su scarpa, linguetta, etichetta o scatola (marca, modello, codice SKU/stile).
+
+Confronta con i modelli iconici più comuni e riconosciuti a vista, per esempio: Nike Air Force 1 (sneaker bassa bianca, swoosh laterale, suola spessa cucita con scritta AIR, punta perforata), Nike Air Max, Dunk, Jordan 1, Adidas Samba/Gazelle/Campus/Stan Smith/Ultraboost, New Balance 530/574/9060, Converse Chuck Taylor, Vans Old Skool/Knu Skool, Puma Suede/RS-X, Asics Gel-Kayano/NYC, Salomon XT-6, Hoka Clifton/Bondi, On Cloud, Skechers, Dr. Martens, Timberland. Se silhouette, logo e suola corrispondono a un modello iconico, dillo con confidence alta anche senza scritte leggibili: non limitarti a descrivere genericamente "sneaker bianca".
+
+Regole: non inventare codici SKU o varianti non visibili; se il modello esatto è incerto, indica il modello più probabile, confidence media o bassa e metti i campi incerti in uncertainFields. Marca e modello vanno sempre compilati con la migliore ipotesi motivata dagli indizi visivi, mai lasciati vuoti se la scarpa è visibile.
+
+Rispondi SOLO con JSON valido, senza testo fuori dal JSON, con chiavi: marca, modello, categoria (Sport / Running|Sneakers|Eleganti|Stivali|Casual / Altro), colori, sku, note (indizi visivi usati, in italiano, breve), confidence (alta|media|bassa), uncertainFields (array).`;
 const perIp = new Map();
 let day = '', dayCount = 0;
 function limited(ip) {
@@ -39,15 +52,14 @@ function parseResult(text) {
 }
 // Ogni fornitore restituisce {result} oppure {quota:true} / {unavailable:true}:
 // la catena passa al successivo in entrambi i casi di errore.
-async function tryGemini(key, mime, data) {
-  const model = Deno.env.get('GEMINI_MODEL') || 'gemini-2.5-flash-lite';
+async function tryGemini(key, mime, data, model) {
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-    signal: AbortSignal.timeout(20000),
+    signal: AbortSignal.timeout(25000),
     body: JSON.stringify({
       contents: [{ parts: [{ text: PROMPT }, { inlineData: { mimeType: mime, data } }] }],
-      generationConfig: { temperature: 0, responseMimeType: 'application/json', maxOutputTokens: 800 },
+      generationConfig: { temperature: 0, responseMimeType: 'application/json', maxOutputTokens: 1200 },
     }),
   });
   if (r.status === 429) return { quota: true };
@@ -84,7 +96,14 @@ Deno.serve(async req => {
   if (req.method !== 'POST') return reply(405, { code: 'METHOD_NOT_ALLOWED' });
   const providers = [];
   const geminiKey = Deno.env.get('GEMINI_API_KEY');
-  if (geminiKey) providers.push({ name: 'gemini', run: (mime, data) => tryGemini(geminiKey, mime, data) });
+  if (geminiKey) {
+    // Flash (più capace, quota gratuita più stretta) poi Flash-Lite
+    // (quota più ampia): switch automatico a ogni 429/errore.
+    const flash = Deno.env.get('GEMINI_MODEL') || 'gemini-2.5-flash';
+    const lite = Deno.env.get('GEMINI_MODEL_LITE') || 'gemini-2.5-flash-lite';
+    providers.push({ name: 'gemini', run: (mime, data) => tryGemini(geminiKey, mime, data, flash) });
+    if (lite !== flash) providers.push({ name: 'gemini-lite', run: (mime, data) => tryGemini(geminiKey, mime, data, lite) });
+  }
   const zaiKey = Deno.env.get('ZAI_API_KEY');
   if (zaiKey) providers.push({ name: 'glm', run: (mime, data) => tryGlm(zaiKey, mime, data) });
   if (!providers.length) return reply(503, { code: 'NOT_CONFIGURED' });
