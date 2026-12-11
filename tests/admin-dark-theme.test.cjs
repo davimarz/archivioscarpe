@@ -40,7 +40,7 @@ test('admin priorities are ordered visits, social traffic, catalog', () => {
 test('admin is honest about unconnected Awin, Telegram and missing channel clicks', () => {
   assert.match(admin, /Ordini e commissioni: da collegare ad Awin/);
   assert.match(admin, /AWIN_NOT_CONFIGURED/);
-  assert.match(admin, /link tracciato Telegram ufficiale è da definire/);
+  assert.doesNotMatch(admin, /link tracciato Telegram ufficiale è da definire/);
   assert.match(admin, /non raccolto per canale/);
   assert.match(admin, /clicksBySource/);
   const migration = fs.readFileSync('supabase/migrations/20261210160000_admin_clicks_by_social.sql', 'utf8');
@@ -52,7 +52,7 @@ test('catalog lists only retailers with published offers, keeping overall totals
   assert.match(admin, /Articoli nel feed/);
   assert.match(admin, /Pubblicati dopo i filtri/);
   assert.match(admin, /nel feed: non registrato/);
-  assert.match(admin, /Sono mostrati solo i rivenditori con almeno 1 articolo pubblicato/);
+  assert.doesNotMatch(admin, /Sono mostrati solo i rivenditori con almeno 1 articolo pubblicato/);
   assert.doesNotMatch(admin, /Sono inclusi anche i rivenditori con 0 pubblicati/);
   assert.match(admin, /const visibleFeeds=feeds\.filter\(feed=>Number\(feed\.published\)>0\)/);
   assert.match(admin, /const sorted=\[\.\.\.visibleFeeds\]\.sort/);
@@ -72,4 +72,14 @@ test('catalog lists only retailers with published offers, keeping overall totals
     assert.match(importer, new RegExp(reason));
   }
   assert.match(importer, /discountedByMerchant/);
+});
+
+test('social and catalog sections have no explanatory notes, data unchanged', () => {
+  for (const note of [/zero fuorviante/, /Telegram è riconosciuto solo/, /tracciamento separato di Threads/, /Scegli un canale:/, /Articoli presenti nel feed, offerte pubblicate/, /Filtri: solo disponibili/, /Visite e click Awin reali attribuiti/, /Periodo selezionato sopra/, /segreto AWIN_API_TOKEN/, /'Scartati'/, /Quota sul sito/]) {
+    assert.doesNotMatch(admin, note);
+  }
+  assert.match(admin, /Ultimo aggiornamento listini: '/);
+  assert.match(admin, /Sconto minimo '/);
+  assert.match(admin, /data-social="TikTok"/);
+  assert.match(admin, /data-social="Facebook"/);
 });
