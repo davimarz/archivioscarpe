@@ -1,0 +1,18 @@
+.onboarding{position:fixed;inset:0;z-index:90;background:rgba(10,10,10,.96);display:flex;align-items:center;justify-content:center;padding:18px}
+.onboarding[hidden]{display:none}.onboarding-card{max-width:430px;width:100%;background:#1e1e1e;border:1px solid #383838;border-radius:24px;padding:24px;color:#f5f5f0}
+.onboarding-card h2{font-size:1.6rem;line-height:1.15;margin:.4rem 0}.onboarding-card p{color:#d8d8ce;line-height:1.5}
+.onboarding-step{font-size:2.4rem}.onboarding-dots{display:flex;gap:6px;margin:16px 0}.onboarding-dots span{height:6px;flex:1;border-radius:99px;background:#383838}.onboarding-dots span.on{background:#c8f31d}
+.onboarding-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}.onboarding button{min-height:48px;border-radius:14px;font-weight:800;border:1px solid #444;background:#262626;color:#fff}.onboarding .primary{background:#c8f31d;color:#141414;border-color:#c8f31d}
+.offer-tools{display:flex;gap:8px;margin-top:10px}.offer-tool{flex:1;min-height:44px;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:12px;border:1px solid #454545;background:#242424;color:#f5f5f0;font-weight:800;font-size:.82rem;cursor:pointer}
+.offer-tool[aria-pressed="true"]{background:#c8f31d;color:#141414;border-color:#c8f31d}
+.similar-badge,.price-drop-badge{display:block;margin-top:8px;padding:8px 10px;border-radius:12px;font-size:.8rem;font-weight:800;line-height:1.35}
+.similar-badge{background:rgba(255,183,77,.16);color:#ffd28a;border:1px solid rgba(255,183,77,.55)}
+.price-drop-badge{background:rgba(200,243,29,.15);color:#dffb7a;border:1px solid rgba(200,243,29,.55)}
+.promotions-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.promotions-tools button,.promotions-tools select{min-height:44px;border-radius:12px;border:1px solid #444;background:#222;color:#fff;padding:0 12px;font-weight:700}
+.promotions-tools button[aria-pressed="true"]{background:#c8f31d;color:#141414}
+.favorites-alert{border:1px solid rgba(200,243,29,.6);background:rgba(200,243,29,.12);color:#eaff9a;border-radius:16px;padding:12px;font-weight:700}
+.offer-skeleton{min-height:280px;border-radius:18px;background:linear-gradient(100deg,#202020 40%,#2c2c2c 50%,#202020 60%);background-size:200% 100%;animation:offerPulse 1.2s infinite}
+@keyframes offerPulse{to{background-position:-200% 0}}
+.ai-choice{display:grid;gap:8px}.ai-choice label{display:flex;gap:10px;align-items:flex-start;border:1px solid #444;border-radius:14px;padding:11px;cursor:pointer}.ai-choice small{display:block;color:#bdbdb2;margin-top:2px}
+.demo-badge{display:inline-block;background:#c8f31d;color:#141414;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:900}
+.deep-offer{outline:3px solid #c8f31d;outline-offset:3px}

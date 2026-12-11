@@ -1,5 +1,48 @@
+
+    const AI_PROMPT=`Sei un esperto di scarpe e di etichette di scatole. Leggi le scritte visibili e considera l'aspetto della scarpa. Non inventare. Rispondi SOLO JSON con chiavi marca, modello, categoria (Sport / Running|Sneakers|Eleganti|Stivali|Casual / Altro), colori, sku, note, confidence (alta|media|bassa), uncertainFields (array).`;
+    function normalizeAiResult(result){
+      const str=v=>typeof v==='string'?v.trim():Array.isArray(v)?v.join(', '):'';
+      const allowed=["Sport / Running","Sneakers","Eleganti","Stivali","Casual / Altro"];
+      return{marca:str(result.marca||result.brand),modello:str(result.modello||result.model),
+        categoria:allowed.find(c=>c.toLowerCase()===str(result.categoria).toLowerCase())||'Casual / Altro',
+        colori:str(result.colori||result.colore||result.colors),note:str(result.note),
+        sku:str(result.sku||result.codice_articolo||result.style_code),
+        confidence:['alta','media','bassa'].includes(str(result.confidence).toLowerCase())?str(result.confidence).toLowerCase():'bassa',
+        uncertainFields:Array.isArray(result.uncertainFields)?result.uncertainFields.filter(x=>typeof x==='string').slice(0,5):[]};
+    }
+    async function analyzeWithByokProvider(provider,base64Data,targetMode){
+      const key=readAiKey();
+      if(!key){openApiKeyModal();throw new Error('Chiave personale mancante: configurala o scegli il metodo senza chiave.')}
+      let text='';
+      if(provider==='openai'){
+        const r=await fetch('https://api.openai.com/v1/chat/completions',{method:'POST',
+          headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},
+          body:JSON.stringify({model:'gpt-4o-mini',temperature:0,response_format:{type:'json_object'},
+            messages:[{role:'user',content:[{type:'text',text:AI_PROMPT},{type:'image_url',image_url:{url:base64Data}}]}]})});
+        const d=await r.json();if(!r.ok)throw new Error(d.error?.message||'OpenAI HTTP '+r.status);
+        text=d.choices?.[0]?.message?.content||'';
+      }else{
+        const clean=base64Data.split(',')[1];
+        const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',
+          headers:{'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+          body:JSON.stringify({model:'claude-3-5-haiku-latest',max_tokens:1200,temperature:0,
+            messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:clean}},{type:'text',text:AI_PROMPT}]}]})});
+        const d=await r.json();if(!r.ok)throw new Error(d.error?.message||'Claude HTTP '+r.status);
+        text=(d.content||[]).map(x=>x.text||'').join('');
+      }
+      const parsed=normalizeAiResult(ArchivioMigliorie.parseAiJson(text));
+      if(imagesByMode[targetMode]===base64Data)applyAIData(parsed,targetMode);
+    }
+    async function analyzeOnDevice(base64Data,targetMode){
+      const status=document.getElementById(targetMode+'AiStatus');
+      if(status)status.textContent='Riconoscimento sul telefono: leggo l’etichetta e confronto il tuo archivio. Controlla e completa i campi.';
+      try{await runShoeOCR(targetMode,true)}catch{}
+      const sku=document.getElementById(targetMode+'OcrSku')?.value||'';
+      applyAIData({marca:'',modello:'',categoria:'Casual / Altro',colori:'',note:'Riconoscimento sul telefono senza chiave: completa marca e modello.',sku,confidence:'bassa',uncertainFields:['marca','modello','colori']},targetMode);
+      if(targetMode==='check'){const el=document.getElementById('recognitionProgress');if(el)el.textContent='Confronto sul telefono pronto. Completa marca e modello per il verdetto.';document.getElementById('checkResultContainer').classList.remove('hidden')}
+    }
     async function analyzeShoeWithGemini(base64Data, targetMode) {
-      const apiKey = archivioMasterCore.readGeminiKey();
+      const provider = aiProvider(); const apiKey = provider==='gemini' ? readAiKey() : '';
       const cleanBase64 = base64Data.split(',')[1];
       const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(base64Data));
       const analysisKey = targetMode + ':' + [...new Uint8Array(digest)].map(value => value.toString(16).padStart(2, '0')).join('');
@@ -8,6 +51,9 @@
         if (imagesByMode[targetMode] === base64Data) applyAIData(geminiResultCache.get(analysisKey), targetMode);
         return;
       }
+      if(provider==='manual'){const el=document.getElementById(targetMode+'AiStatus');if(el)el.textContent='Modalità manuale: compila marca e modello, la foto resta sul telefono.';if(targetMode==='add')document.getElementById('addBrand').focus();return}
+      if(provider==='device')return analyzeOnDevice(base64Data,targetMode);
+      if(provider==='openai'||provider==='claude'){try{return await analyzeWithByokProvider(provider,base64Data,targetMode)}catch(error){const e=document.getElementById(targetMode+'ErrorText');if(e)e.textContent='Errore: '+error.message;document.getElementById(targetMode+'ErrorOverlay').classList.remove('hidden');return}}
       const pending = performGeminiAnalysis(base64Data, targetMode, apiKey, cleanBase64, analysisKey);
       geminiPending.set(analysisKey, pending);
       try { return await pending; } finally { geminiPending.delete(analysisKey); }
@@ -21,7 +67,7 @@
 
       if (!apiKey) {
         const errorEl = document.getElementById(targetMode + 'ErrorText');
-        if (errorEl) errorEl.textContent = 'Chiave Gemini mancante. Apri Sistema → Imposta AI per configurarla.';
+        if (errorEl) errorEl.textContent = 'Chiave Gemini mancante. Configurala oppure scegli OpenAI, Claude, sul telefono o manuale.';
         openApiKeyModal();
         return;
       }
@@ -78,7 +124,7 @@ Se è visibile solo un'etichetta, privilegia i dati stampati. Se il codice color
 
       analysis: for (let i = 0; i < modelsToTry.length; i++) {
         const currentModel = modelsToTry[i];
-        if (statusEl) statusEl.textContent = i === 0 ? "Analisi con Gemini AI..." : `Tentativo con modello alternativo (${i + 1}/${modelsToTry.length})...`;
+        if (statusEl) statusEl.textContent = i === 0 ? "Analisi con Gemini..." : `Tentativo con modello alternativo (${i + 1}/${modelsToTry.length})...`;
 
         // Max 2 tentativi per singolo modello in caso di sovraccarico temporaneo (503/429)
         for (let attempt = 0; attempt < 2; attempt++) {
@@ -150,7 +196,7 @@ Se è visibile solo un'etichetta, privilegia i dati stampati. Se il codice color
                 uncertainFields: Array.isArray(result.uncertainFields)?result.uncertainFields.filter(x=>typeof x==='string').slice(0,5):[]
               };
             } catch (parseError) {
-              lastErrorMsg = 'Risposta Gemini incompleta o non valida. Provo un altro modello.';
+              lastErrorMsg = 'Risposta AI incompleta o non valida. Provo un altro modello.';
               continue;
             }
             if (!parsed.marca && !parsed.modello && !parsed.colori) {

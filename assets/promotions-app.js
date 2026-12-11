@@ -277,6 +277,7 @@
         img.alt = '';
         img.loading = 'lazy';
         img.decoding = 'async';
+        img.width = 600; img.height = 600; img.fetchPriority = 'low';
         img.addEventListener('load', () => { void trimOfferPhoto(img, photoFrame); }, { once: true });
         img.addEventListener('error', () => {
           const placeholder = document.createElement('div');
@@ -336,6 +337,34 @@
           card.append(note);
         }
         if (showAction) {
+          const key = ArchivioMigliorie.offerKey(product);
+          if (deepOfferKey && key === deepOfferKey) card.classList.add('deep-offer');
+          const similar = ArchivioMigliorie.similarShoe(product, typeof shoes !== 'undefined' ? shoes : []);
+          if (similar) { const b=document.createElement('span'); b.className='similar-badge';
+            b.textContent='⚠️ Ce l’hai già simile: '+[similar.shoe.brand,similar.shoe.model].filter(Boolean).join(' ')+'. Valuta un’alternativa diversa.'; card.append(b); }
+          const drop = ArchivioMigliorie.priceDrops(readFavorites(), [product])[0];
+          if (drop) { const b=document.createElement('span'); b.className='price-drop-badge';
+            b.textContent='♥ Prezzo sceso: '+formatEuro(drop.previousPrice)+' → '+formatEuro(drop.currentPrice); card.append(b); }
+          const tools=document.createElement('span'); tools.className='offer-tools';
+          const fav=document.createElement('span'); fav.className='offer-tool'; fav.setAttribute('role','button'); fav.tabIndex=0;
+          const paintFav=()=>{const on=Boolean(readFavorites()[key]);fav.textContent=on?'♥ Preferita':'♡ Preferiti';fav.setAttribute('aria-pressed',String(on))};
+          paintFav();
+          const toggleFav=e=>{e.preventDefault();e.stopPropagation();const all=readFavorites();
+            if(all[key])delete all[key];else all[key]={key,name:product.name||'',brand:product.brand||'',merchant:product.merchant||'',price:numericPrice(product),savedAt:new Date().toISOString()};
+            writeFavorites(all);paintFav();showToast(all[key]?'Aggiunta ai preferiti: avviso se scende al rinnovo delle 06:00.':'Rimossa dai preferiti.');};
+          fav.addEventListener('click',toggleFav);
+          fav.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleFav(e)}});
+          const share=document.createElement('span'); share.className='offer-tool'; share.setAttribute('role','button'); share.tabIndex=0;
+          share.textContent='↗ Condividi offerta';
+          const doShare=async e=>{e.preventDefault();e.stopPropagation();
+            const url=ArchivioMigliorie.shareUrl(product,location.href);
+            const text='Guarda questa offerta: '+[product.brand,product.name].filter(Boolean).join(' ')+' a '+formatEuro(numericPrice(product))+' da '+product.merchant+'. App gratuita Archivio Scarpe: '+url;
+            try{if(navigator.share)await navigator.share({title:'Offerta Archivio Scarpe',text,url});
+              else window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank','noopener,noreferrer');}
+            catch(err){if(err?.name!=='AbortError'){await navigator.clipboard?.writeText(text);showToast('Link offerta copiato.')}}};
+          share.addEventListener('click',doShare);
+          share.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')doShare(e)});
+          tools.append(fav,share); card.append(tools);
           const action = document.createElement('span');
           action.className = 'offer-cta';
           action.textContent = 'Vedi l’offerta';
@@ -530,6 +559,19 @@
       let visiblePromotions = 6;
       let currentPromotionPage = 1;
       let promotionsReady = false;
+      const FILTERS_KEY='archivio-scarpe-filtri-offerte-v1', FAVORITES_KEY='archivio-scarpe-preferiti-v1';
+      let favoritesOnly=false;
+      let deepOfferKey='';
+      try{deepOfferKey=new URLSearchParams(location.search).get('offerta')||''}catch{}
+      function readFavorites(){try{return JSON.parse(localStorage.getItem(FAVORITES_KEY)||'{}')}catch{return{}}}
+      function writeFavorites(v){try{localStorage.setItem(FAVORITES_KEY,JSON.stringify(v))}catch{}}
+      function announcePriceDrops(){
+        const all=[...bands.low,...bands.mid,...bands.high];
+        const drops=ArchivioMigliorie.priceDrops(readFavorites(),all);
+        const box=document.getElementById('favoritesAlert');if(!box)return;
+        box.hidden=!drops.length;
+        if(drops.length)box.textContent='♥ Calo prezzo dopo il rinnovo delle 06:00: '+drops.map(d=>(d.brand+' '+d.name).trim()+' '+formatEuro(d.previousPrice)+' → '+formatEuro(d.currentPrice)).join(' · ');
+      }
       function promotionSizes(value) {
         if (sizeCache.has(value)) return sizeCache.get(value);
         const raw = String(value ?? '').toUpperCase().trim()
@@ -644,6 +686,7 @@
             (!type || promotionType(product) === type) &&
             (!audience || promotionAudience(product) === audience) &&
             (!discounted || discountedOffers.has(product)) &&
+            (!favoritesOnly || readFavorites()[ArchivioMigliorie.offerKey(product)]) &&
             query.every(word => searchable.includes(word));
         });
         const representatives = new Map();
@@ -727,6 +770,7 @@
       let previousPromotionState;
       try { previousPromotionState = JSON.parse(sessionStorage.getItem('promotion-state-v2')); } catch {}
       function rememberPromotions() {
+        try{localStorage.setItem(FILTERS_KEY,JSON.stringify({filters:[searchInput,brandSelect,sizeSelect,typeSelect,audienceSelect,sortSelect].map(i=>i.value),discounted:discountInput.checked,foreignSizes:foreignSizes.checked,favoritesOnly}))}catch{}
         if (!promotionsReady || document.getElementById('view-promotions').classList.contains('hidden')) return;
         try {
           sessionStorage.setItem('promotion-state-v2', JSON.stringify({
@@ -740,6 +784,10 @@
       grid.addEventListener('auxclick', rememberPromotions);
       function renderPromotions(append = false) {
         const products = promotionPool();
+        if (deepOfferKey) {
+          const exact=[...bands.low,...bands.mid,...bands.high].find(p=>ArchivioMigliorie.offerKey(p)===deepOfferKey);
+          if (exact && !products.some(p=>ArchivioMigliorie.offerKey(p)===deepOfferKey)) products.unshift(exact);
+        }
         currentPromotionPage = Math.max(1, Math.min(currentPromotionPage, Math.ceil(Math.min(visiblePromotions, products.length) / 6)));
         const shown = products.slice(0, visiblePromotions);
         if (!append || grid.children.length > shown.length) grid.replaceChildren();
@@ -760,11 +808,13 @@
         renderPageNavigation(products.length);
         more.classList.toggle('hidden', shown.length >= products.length);
         more.textContent = 'Mostra altri prodotti';
+        if (deepOfferKey) { const t=grid.querySelector('.deep-offer'); if(t){t.scrollIntoView({behavior:'smooth',block:'center'});deepOfferKey='';} }
         more.disabled = false;
       }
       async function preparePromotions() {
         const current = ++promotionLoad;
         status.textContent = 'Caricamento delle promozioni…';
+        if(!grid.children.length)grid.replaceChildren(...Array.from({length:4},()=>{const d=document.createElement('div');d.className='offer-skeleton';return d}));
         more.disabled = true;
         try {
           const loadedCount = () => bands.low.length + bands.mid.length + bands.high.length;
@@ -788,6 +838,21 @@
             visiblePromotions = Math.max(6, Math.min(300, Number(saved.visible) || 6));
             currentPromotionPage = Math.min(Math.ceil(visiblePromotions / 6), Math.max(1, Number(saved.page) || 1));
           }
+          if (!restore) {
+            try{const savedFilters=JSON.parse(localStorage.getItem(FILTERS_KEY)||'null');
+              if(savedFilters){foreignSizes.checked=savedFilters.foreignSizes===true;renderSizeOptions();
+                [searchInput,brandSelect,sizeSelect,typeSelect,audienceSelect,sortSelect].forEach((input,i)=>{const v=savedFilters.filters?.[i];
+                  if(typeof v==='string'&&(!input.options||[...input.options].some(o=>o.value===v)))input.value=v;});
+                discountInput.checked=savedFilters.discounted===true;favoritesOnly=savedFilters.favoritesOnly===true;}
+            }catch{}
+            const mine=typeof personalSize==='function'?personalSize():'';
+            if(mine){const wanted='EU '+mine.replace(',','.');
+              if([...sizeSelect.options].some(o=>o.value===wanted))sizeSelect.value=wanted;}
+            const fb=document.getElementById('favoritesOnly');if(fb)fb.setAttribute('aria-pressed',String(favoritesOnly));
+          }
+          if (deepOfferKey && ![...bands.low,...bands.mid,...bands.high].some(p=>ArchivioMigliorie.offerKey(p)===deepOfferKey) && complete)
+            status.textContent='Questa offerta non è più nel catalogo di oggi.';
+          announcePriceDrops();
           renderPromotions();
           if (restore) requestAnimationFrame(() => window.scrollTo({ top: Number(saved.scroll) || 0, behavior: 'instant' }));
           if (!complete) {
@@ -796,6 +861,7 @@
             if (current !== promotionLoad) return;
             populatePromotionFilters();
             filterOpen.disabled = false;
+            announcePriceDrops();
             grid.replaceChildren();
             renderPromotions();
           }
@@ -899,6 +965,18 @@
           switchTab('archive', false);
         }
       }
+      const favoritesButton=document.getElementById('favoritesOnly');
+      if(favoritesButton)favoritesButton.addEventListener('click',()=>{
+        favoritesOnly=!favoritesOnly;favoritesButton.setAttribute('aria-pressed',String(favoritesOnly));
+        visiblePromotions=6;currentPromotionPage=1;rememberPromotions();renderPromotions();});
+      document.getElementById('savePromotionsSize')?.addEventListener('click',()=>{
+        const v=savePersonalSize(document.getElementById('promotionsPersonalSize')?.value||'');
+        const wanted=v?'EU '+v.replace(',','.'):'';
+        if([...sizeSelect.options].some(o=>o.value===wanted))sizeSelect.value=wanted;
+        visiblePromotions=6;rememberPromotions();renderPromotions();});
+      document.addEventListener('personal-size-changed',e=>{
+        const wanted=e.detail.size?'EU '+e.detail.size.replace(',','.'):'';
+        if([...sizeSelect.options].some(o=>o.value===wanted))sizeSelect.value=wanted;});
       window.addEventListener('popstate', openAddress);
       window.addEventListener('hashchange', openAddress);
       openAddress();

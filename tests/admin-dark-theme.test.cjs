@@ -9,7 +9,7 @@ const css = fs.readFileSync('assets/guardaroba.css', 'utf8');
 
 test('admin uses the shared dark premium palette and current stylesheet', () => {
   assert.match(admin, /<meta name="theme-color" content="#141414">/);
-  assert.match(admin, /guardaroba\.css\?v=8/);
+  assert.match(admin, /guardaroba\.css\?v=9/);
   assert.match(css, /--bg:\s*#141414/);
   assert.match(css, /--lime:\s*#c8f31d/);
   assert.match(admin, /--paper:\s*var\(--surface\)/);
