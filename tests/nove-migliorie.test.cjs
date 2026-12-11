@@ -42,6 +42,9 @@ test('6 pagine marca e link diretto singola scarpa', () => {
   assert.ok(fs.existsSync(path.join(root, 'offerte/index.html')));
   assert.match(read('sitemap.xml'), /offerte\//);
   assert.match(read('tools/genera-pagine-marche.cjs'), /offerta=/);
+  assert.match(read('tools/genera-pagine-marche.cjs'), /originalPrice.*euro\(p\.originalPrice\)/);
+  assert.match(read('offerte/adidas/index.html'), /<s class="was">[\d.,]+\s*€<\/s>/);
+  assert.match(read('offerte/adidas/index.html'), /class="back" href="\.\.\/"/);
   assert.match(read('.github/workflows/aggiorna-catalogo.yml'), /genera-pagine-marche/);
 });
 test('7 ce l hai gia simile', () => {
@@ -61,6 +64,6 @@ test('8 preferiti e calo prezzo', () => {
 test('9 ordini commissioni Awin reali in admin, token fuori dal sito', () => {
   const admin = read('admin/index.html');
   assert.match(admin, /Ordini per canale e campagna/);
-  assert.match(admin, /segreti Supabase/);
+  assert.doesNotMatch(admin, /segreti Supabase/);
   assert.doesNotMatch(admin, /AWIN_API_TOKEN\s*[:=]\s*['"][^'"]+['"]/);
 });
