@@ -17,14 +17,14 @@ test('client chiama la funzione server e ripiega sul telefono', () => {
   const g = read('assets/gemini-app.js');
   assert.match(g, /functions\/v1\/riconosci-scarpa/);
   assert.match(g, /provider==='auto'/);
-  assert.match(g, /passo al metodo sul telefono/);
+  assert.match(g, /Ripiego sul telefono/);
   assert.doesNotMatch(g + read('index.html'), /AIza[A-Za-z0-9_-]{20,}|sk-[A-Za-z0-9]{20,}/);
 });
 test('funzione server: chiave solo da secret, limiti anti-abuso, foto non salvata', () => {
   const f = read('supabase/functions/riconosci-scarpa/index.js');
   assert.match(f, /Deno\.env\.get\('GEMINI_API_KEY'\)/);
   assert.match(f, /NOT_CONFIGURED/);
-  assert.match(f, /hits\.length >= 8/);
+  assert.match(f, /hits\.length >= 20/);
   assert.match(f, /RICONOSCIMENTO_MAX_GIORNO/);
   assert.doesNotMatch(f, /AIza[A-Za-z0-9_-]{20,}/);
 });
@@ -50,7 +50,7 @@ const vm = require('node:vm');
 async function runFunction({ env, fetchImpl }) {
   let handler;
   const sandbox = {
-    console, URL, AbortSignal, Response, Request, Headers,
+    console, URL, AbortSignal, Response, Request, Headers, setTimeout,
     Deno: { env: { get: k => env[k] }, serve: fn => { handler = fn; } },
     fetch: fetchImpl,
   };
@@ -106,7 +106,7 @@ test('tutti esauriti: QUOTA, il client ripiega sul telefono', async () => {
     fetchImpl: async () => jsonRes(429, {}),
   });
   assert.equal(status, 429); assert.equal(body.code, 'QUOTA');
-  assert.match(read('assets/gemini-app.js'), /passo al metodo sul telefono/);
+  assert.match(read('assets/gemini-app.js'), /Ripiego sul telefono/);
 });
 test('senza ZAI_API_KEY la catena resta Gemini poi telefono; nessuna chiave nel sito', async () => {
   const f = read('supabase/functions/riconosci-scarpa/index.js');
@@ -122,4 +122,35 @@ test('senza ZAI_API_KEY la catena resta Gemini poi telefono; nessuna chiave nel 
 test('privacy dichiara Google e Z.AI, foto non salvata', () => {
   const p = read('privacy.html');
   assert.match(p, /Google Gemini/); assert.match(p, /Z\.AI/); assert.match(p, /non salva la foto/);
+});
+
+test('diagnostica sicura e risultato vuoto non è successo: passa al fornitore dopo', async () => {
+  const { status, body } = await runFunction({
+    env: { GEMINI_API_KEY: 'g', ZAI_API_KEY: 'z' },
+    fetchImpl: async url => String(url).includes('generativelanguage')
+      ? jsonRes(200, { candidates: [{ finishReason: 'MAX_TOKENS', content: { parts: [] } }] })
+      : jsonRes(200, { choices: [{ message: { content: JSON.stringify(shoe) } }] }),
+  });
+  assert.equal(status, 200); assert.equal(body.provider, 'glm');
+  assert.deepEqual(body.attempts.map(a => a.reason), ['truncated', 'truncated']);
+  assert.ok(!JSON.stringify(body).includes('"g"'));
+});
+test('tutti in quota: 429 con attempts provider+status, thinking disattivato', async () => {
+  const bodies = [];
+  const { status, body } = await runFunction({
+    env: { GEMINI_API_KEY: 'g', ZAI_API_KEY: 'z' },
+    fetchImpl: async (url, opts) => { bodies.push(JSON.parse(opts.body)); return jsonRes(429, {}); },
+  });
+  assert.equal(status, 429); assert.equal(body.reason, 'provider_quota');
+  assert.ok(body.attempts.length >= 3);
+  assert.ok(body.attempts.every(a => a.status === 429 && a.provider && a.model));
+  assert.equal(bodies[0].generationConfig.thinkingConfig.thinkingBudget, 0);
+  assert.ok(bodies[0].generationConfig.maxOutputTokens >= 2048);
+});
+test('client: mai campi vuoti silenziosi, cache svuotata dopo errore', () => {
+  const g = read('assets/gemini-app.js');
+  assert.match(g, /risultato vuoto dai servizi gratuiti/);
+  assert.match(g, /geminiResultCache\.delete\(analysisKey\)/);
+  assert.match(g, /Ho compilato la nota/);
+  assert.match(g, /servizi gratuiti momentaneamente pieni \(429\)/);
 });

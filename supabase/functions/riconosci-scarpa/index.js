@@ -6,7 +6,7 @@
 // da soli al successivo. Le chiavi stanno SOLO nei secret
 // Supabase Edge Functions: mai nel sito pubblico, mai nel repo.
 // Limiti anti-abuso invariati: prompt fisso lato server (non è un'AI
-// generica), immagine max ~1,2 MB, max 8 foto/ora per IP, tetto giornaliero
+// generica), immagine max ~1,2 MB, max 20 foto/ora per IP, tetto giornaliero
 // globale (env RICONOSCIMENTO_MAX_GIORNO, default 200). I contatori sono in
 // memoria: si azzerano al riavvio della funzione, i tetti veri restano le
 // quote gratuite dei fornitori. La foto non viene salvata né loggata.
@@ -40,34 +40,50 @@ function limited(ip) {
   const maxDay = Number(Deno.env.get('RICONOSCIMENTO_MAX_GIORNO') || 200);
   if (dayCount >= maxDay) return true;
   const hits = (perIp.get(ip) || []).filter(t => now - t < 3600000);
-  if (hits.length >= 8) { perIp.set(ip, hits); return true; }
+  if (hits.length >= 20) { perIp.set(ip, hits); return true; }
   hits.push(now); perIp.set(ip, hits); dayCount++;
   return false;
 }
 function parseResult(text) {
-  try {
-    const result = JSON.parse(String(text || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, ''));
-    return result && typeof result === 'object' && !Array.isArray(result) ? result : null;
-  } catch { return null; }
+  const raw = String(text || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+  for (const candidate of [raw, raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1)]) {
+    try {
+      const result = JSON.parse(candidate);
+      if (result && typeof result === 'object' && !Array.isArray(result)) return result;
+    } catch { /* prova il prossimo candidato */ }
+  }
+  return null;
 }
+// Un JSON senza marca né modello NON è un successo: è un risultato vuoto
+// (es. output troncato) e la catena deve passare al fornitore successivo,
+// altrimenti il client compila campi vuoti senza dire nulla.
+const hasIdentity = r => !!(r && (String(r.marca || r.brand || '').trim() || String(r.modello || r.model || '').trim()));
+// Diagnostica sicura: solo fornitore/modello/status/motivo, mai chiavi o foto.
+const diag = (provider, model, status, reason) => ({ provider, model, status, reason });
 // Ogni fornitore restituisce {result} oppure {quota:true} / {unavailable:true}:
 // la catena passa al successivo in entrambi i casi di errore.
 async function tryGemini(key, mime, data, model) {
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-    signal: AbortSignal.timeout(25000),
+    signal: AbortSignal.timeout(12000),
     body: JSON.stringify({
       contents: [{ parts: [{ text: PROMPT }, { inlineData: { mimeType: mime, data } }] }],
-      generationConfig: { temperature: 0, responseMimeType: 'application/json', maxOutputTokens: 1200 },
+      // thinkingBudget 0: su Gemini 2.5 Flash il thinking dinamico di default
+      // consuma maxOutputTokens e può lasciare il JSON vuoto/troncato
+      // (finishReason MAX_TOKENS) in modo intermittente.
+      generationConfig: { temperature: 0, responseMimeType: 'application/json', maxOutputTokens: 2048, thinkingConfig: { thinkingBudget: 0 } },
     }),
   });
-  if (r.status === 429) return { quota: true };
-  if (!r.ok) return { unavailable: true };
+  if (r.status === 429) return { quota: true, diag: diag('gemini', model, 429, 'quota') };
+  if (!r.ok) return { unavailable: true, diag: diag('gemini', model, r.status, 'http_error') };
   const body = await r.json().catch(() => ({}));
-  const text = (body.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
+  const cand = body.candidates?.[0];
+  const text = (cand?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
   const result = parseResult(text);
-  return result ? { result } : { unavailable: true };
+  if (hasIdentity(result)) return { result };
+  const reason = cand?.finishReason === 'MAX_TOKENS' ? 'truncated' : text ? 'empty_result' : 'no_text';
+  return { unavailable: true, diag: diag('gemini', model, r.status, reason) };
 }
 async function tryGlm(key, mime, data) {
   // GLM-4.6V-Flash: vision gratuita Z.AI (Zhipu), API compatibile OpenAI.
@@ -76,20 +92,23 @@ async function tryGlm(key, mime, data) {
   const r = await fetch(`${base}/chat/completions`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
-    signal: AbortSignal.timeout(25000),
+    signal: AbortSignal.timeout(12000),
     body: JSON.stringify({
-      model, temperature: 0, max_tokens: 800,
+      model, temperature: 0, max_tokens: 1600, thinking: { type: 'disabled' },
       messages: [{ role: 'user', content: [
         { type: 'text', text: PROMPT },
         { type: 'image_url', image_url: { url: `data:${mime};base64,${data}` } },
       ] }],
     }),
   });
-  if (r.status === 429) return { quota: true };
-  if (!r.ok) return { unavailable: true };
+  if (r.status === 429) return { quota: true, diag: diag('glm', model, 429, 'quota') };
+  if (!r.ok) return { unavailable: true, diag: diag('glm', model, r.status, 'http_error') };
   const body = await r.json().catch(() => ({}));
-  const result = parseResult(body.choices?.[0]?.message?.content);
-  return result ? { result } : { unavailable: true };
+  const msg = body.choices?.[0]?.message || {};
+  const result = parseResult(msg.content) || parseResult(msg.reasoning_content);
+  if (hasIdentity(result)) return { result };
+  const reason = body.choices?.[0]?.finish_reason === 'length' ? 'truncated' : msg.content ? 'empty_result' : 'no_text';
+  return { unavailable: true, diag: diag('glm', model, r.status, reason) };
 }
 Deno.serve(async req => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers });
@@ -112,16 +131,44 @@ Deno.serve(async req => {
   const match = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(input?.image || ''));
   if (!match || match[2].length > 1600000) return reply(400, { code: 'INVALID_IMAGE' });
   const ip = (req.headers.get('x-forwarded-for') || 'unknown').split(',')[0].trim();
-  if (limited(ip)) return reply(429, { code: 'QUOTA' });
+  if (limited(ip)) {
+    // Limite NOSTRO anti-abuso, non quota dei fornitori: va distinto nei
+    // log/risposta, altrimenti sembra un 429 Gemini/GLM.
+    console.warn(JSON.stringify({ event: 'riconosci-scarpa', outcome: 'local_limit' }));
+    return reply(429, { code: 'QUOTA', reason: 'local_limit', attempts: [] });
+  }
+  const attempts = [];
   let sawQuota = false;
-  for (const provider of providers) {
+  const attempt = async provider => {
     try {
       const outcome = await provider.run('image/' + match[1], match[2]);
-      if (outcome.result) return reply(200, { result: outcome.result, provider: provider.name });
+      if (outcome.result) return outcome;
       if (outcome.quota) sawQuota = true;
-      // quota finita o servizio non disponibile: switch automatico al prossimo
-    } catch { /* timeout/rete: switch automatico al prossimo */ }
+      if (outcome.diag) attempts.push(outcome.diag);
+    } catch (e) {
+      attempts.push(diag(provider.name, '', 0, e?.name === 'TimeoutError' || e?.name === 'AbortError' ? 'timeout' : 'network'));
+    }
+    return null;
+  };
+  for (const provider of providers) {
+    const outcome = await attempt(provider);
+    if (outcome) {
+      if (attempts.length) console.warn(JSON.stringify({ event: 'riconosci-scarpa', outcome: 'ok_after_fallback', provider: provider.name, attempts }));
+      return reply(200, { result: outcome.result, provider: provider.name, attempts });
+    }
+    // quota finita o servizio non disponibile: switch automatico al prossimo
+  }
+  if (sawQuota) {
+    // Retry breve una sola volta sull'ultimo fornitore: i 429 gratuiti sono
+    // spesso limiti al minuto/concorrenza e si liberano in pochi istanti.
+    await new Promise(r => setTimeout(r, 1200));
+    const last = providers[providers.length - 1];
+    const outcome = await attempt(last);
+    if (outcome) return reply(200, { result: outcome.result, provider: last.name, attempts });
   }
   // Tutti i fornitori server esauriti: il client ripiega sull'OCR sul telefono.
-  return sawQuota ? reply(429, { code: 'QUOTA' }) : reply(502, { code: 'AI_UNAVAILABLE' });
+  console.warn(JSON.stringify({ event: 'riconosci-scarpa', outcome: sawQuota ? 'provider_quota' : 'ai_unavailable', attempts }));
+  return sawQuota
+    ? reply(429, { code: 'QUOTA', reason: 'provider_quota', attempts })
+    : reply(502, { code: 'AI_UNAVAILABLE', attempts });
 });
