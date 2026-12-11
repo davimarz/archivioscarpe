@@ -1,0 +1,5 @@
+const test=require('node:test');const assert=require('node:assert');const fs=require('fs');
+const html=fs.readFileSync('index.html','utf8'),css=fs.readFileSync('assets/migliorie.css','utf8'),js=fs.readFileSync('assets/migliorie.js','utf8');
+test('pulsante guida semplice ben visibile in home',()=>{assert.match(html,/id="usageGuideButton"[^>]*>📖 Guida semplice</);assert.match(html,/onclick="openSimpleGuide\(\)"/)});
+test('guida: passi semplici semaforo offerte preferiti installa backup',()=>{for(const t of ['Fotografa la scarpa','Verde:','Arancione:','Rosso:','Memorizza','almeno il <b>25%</b>','preferiti','prezzo scende','Installa l\'app gratis','Salva una copia','gratis'])assert.ok(html.includes(t),t)});
+test('finestra scorrevole caratteri grandi dark lime',()=>{assert.match(css,/\.simple-guide\{[^}]*overflow-y:auto/);assert.match(css,/\.simple-guide-steps span\{[^}]*font-size:1\.05rem/);assert.match(css,/#c8f31d/);assert.match(js,/function openSimpleGuide/);assert.match(js,/function closeSimpleGuide/)});

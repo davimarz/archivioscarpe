@@ -54,3 +54,9 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.ArchivioMigliorie = api;
 })(typeof window !== 'undefined' ? window : globalThis);
+
+// Guida semplice in home
+function openSimpleGuide(){var g=document.getElementById('simpleGuide');if(!g)return;g.hidden=false;var c=g.querySelector('.simple-guide-close');if(c)c.focus();}
+function closeSimpleGuide(){var g=document.getElementById('simpleGuide');if(!g)return;g.hidden=true;var b=document.getElementById('usageGuideButton');if(b)b.focus();}
+if(typeof document!=='undefined')document.addEventListener('keydown',function(e){if(e.key==='Escape')closeSimpleGuide();});
+if(typeof document!=='undefined')document.addEventListener('click',function(e){if(e.target&&e.target.id==='simpleGuide')closeSimpleGuide();});
