@@ -66,7 +66,7 @@ async function runFunction({ env, fetchImpl }) {
 const jsonRes = (status, obj) => new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json' } });
 const shoe = { marca: 'Nike', modello: 'Air', categoria: 'Sneakers', colori: 'bianco', sku: '', note: '', confidence: 'alta', uncertainFields: [] };
 
-test('switch automatico: quota Gemini finita (429) passa a GLM gratuito', async () => {
+test('switch automatico: Gemini Flash e Flash-Lite esauriti (429) passa a GLM gratuito', async () => {
   const calls = [];
   const { status, body } = await runFunction({
     env: { GEMINI_API_KEY: 'g', ZAI_API_KEY: 'z' },
@@ -79,8 +79,15 @@ test('switch automatico: quota Gemini finita (429) passa a GLM gratuito', async 
   assert.equal(status, 200);
   assert.equal(body.provider, 'glm');
   assert.equal(body.result.marca, 'Nike');
-  assert.match(calls[0], /generativelanguage\.googleapis\.com/);
-  assert.match(calls[1], /api\.z\.ai\/api\/paas\/v4\/chat\/completions/);
+  assert.match(calls[0], /models\/gemini-2\.5-flash:generateContent/);
+  assert.match(calls[1], /models\/gemini-2\.5-flash-lite:generateContent/);
+  assert.match(calls[2], /api\.z\.ai\/api\/paas\/v4\/chat\/completions/);
+});
+test('prompt foto intera: silhouette, logo, suola, modelli iconici', () => {
+  const f = read('supabase/functions/riconosci-scarpa/index.js');
+  for (const s of ['SILHOUETTE', 'swoosh', 'suola', 'Air Force 1', 'modelli iconici']) assert.match(f, new RegExp(s));
+  assert.match(f, /gemini-2\.5-flash'/);
+  assert.match(f, /gemini-lite/);
 });
 test('Gemini ok: GLM non viene chiamato', async () => {
   let glmCalls = 0;
