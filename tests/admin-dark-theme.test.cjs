@@ -75,10 +75,11 @@ test('catalog lists only retailers with published offers, keeping overall totals
 });
 
 test('social and catalog sections have no explanatory notes, data unchanged', () => {
-  for (const note of [/zero fuorviante/, /Telegram è riconosciuto solo/, /tracciamento separato di Threads/, /Scegli un canale:/, /Articoli presenti nel feed, offerte pubblicate/, /Filtri: solo disponibili/, /Visite e click Awin reali attribuiti/]) {
+  for (const note of [/zero fuorviante/, /Telegram è riconosciuto solo/, /tracciamento separato di Threads/, /Scegli un canale:/, /Articoli presenti nel feed, offerte pubblicate/, /Filtri: solo disponibili/, /Visite e click Awin reali attribuiti/, /Periodo selezionato sopra/, /segreto AWIN_API_TOKEN/, /'Scartati'/, /Quota sul sito/]) {
     assert.doesNotMatch(admin, note);
   }
   assert.match(admin, /Ultimo aggiornamento listini: '/);
+  assert.match(admin, /Sconto minimo '/);
   assert.match(admin, /data-social="TikTok"/);
   assert.match(admin, /data-social="Facebook"/);
 });

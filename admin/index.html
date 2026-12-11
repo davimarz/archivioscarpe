@@ -420,6 +420,7 @@
   #dashboard .social-tabs button { min-height: 44px; padding-inline: 14px; }
   #feedList th small { display: block; margin-top: 3px; color: var(--muted); font-size: .78rem; font-weight: 500; line-height: 1.35; }
   #awinStatus { font-weight: 700; }
+#socialOverview .data-table td{font-size:1.15rem;font-weight:700}
 </style>
 </head>
 <body><main>
@@ -451,7 +452,6 @@
 <button type="submit">Applica date</button>
 </form>
 <p id="statsStatus" role="status"></p>
-<p class="muted">Periodo selezionato sopra. Visite e click Awin sono eventi reali raccolti dall’app; ordini e commissioni arrivano da Awin solo se il collegamento lato server è attivo.</p>
 <dl id="dashboardMetrics">
 <div><dt>Visite</dt><dd id="statVisits">—</dd><small class="delta" id="deltaVisits"></small></div>
 <div><dt>Clic Awin</dt><dd id="statClicks">—</dd><small class="delta" id="deltaClicks"></small></div>
@@ -460,11 +460,10 @@
 </dl>
 <div class="dashboard-grid">
 <section class="panel panel-wide" aria-labelledby="awinHeading">
-<div class="panel-head"><div><h2 id="awinHeading">Ordini e commissioni Awin</h2><p class="muted">Acquisti, valore delle calzature e commissioni attribuiti ad Archivio Scarpe nel periodo selezionato.</p></div></div>
+<div class="panel-head"><div><h2 id="awinHeading">Ordini e commissioni Awin</h2></div></div>
 <p id="awinStatus" role="status">Verifica del collegamento Awin…</p><div id="awinTotals"></div>
 <div class="awin-store-list" id="footwearStores"></div><p class="muted" id="footwearNotes"></p>
 <h3>Ordini per canale e campagna</h3><div class="awin-store-list" id="awinCampaigns"></div>
-<p class="muted" id="awinSetupNote">Dati reali Awin via funzione protetta da login: il token resta solo nei segreti Supabase, mai nel sito pubblico. Se vedi “da collegare”, manca solo il segreto AWIN_API_TOKEN in Supabase Edge Functions.</p>
 </section>
 <section class="panel panel-wide" id="socialOverview" aria-labelledby="socialHeading">
 <h2 id="socialHeading">2 · Traffico per social</h2>
@@ -759,17 +758,14 @@ function renderFeedList(feeds){
  const table=document.createElement('table');
  table.className='data-table';
  const head=table.createTHead().insertRow();
- for(const label of ['Rivenditore','Articoli nel feed','Pubblicati dopo i filtri','Scartati'])appendText(head,'th',label).scope='col';
+ for(const label of ['Rivenditore','Articoli nel feed','Pubblicati dopo i filtri'])appendText(head,'th',label).scope='col';
  const body=table.createTBody();
  const sorted=[...visibleFeeds].sort((a,b)=>(Number(b.published)||0)-(Number(a.published)||0)||a.merchant.localeCompare(b.merchant,'it'));
  for(const feed of sorted){
   const row=body.insertRow();
   const merchant=appendText(row,'th',feed.merchant);merchant.scope='row';
-  const detail=rejectedText(feed);
-  if(detail)appendText(merchant,'small','Scarti per filtro — '+detail);
   appendText(row,'td',Number.isFinite(Number(feed.rows))&&feed.rows!=null?formatNumber.format(feed.rows):'nel feed: non registrato');
   appendText(row,'td',Number.isInteger(feed.published)?formatNumber.format(feed.published):'—');
-  appendText(row,'td',Number.isFinite(Number(feed.rows))&&Number.isInteger(feed.published)?formatNumber.format(Math.max(0,feed.rows-feed.published)):'non registrato');
  }
  target.replaceChildren(labelReportCells(table));
 }
@@ -779,7 +775,7 @@ async function loadCatalogHealth(current){
   const response=await fetch('../catalogo-awin-report.json',{cache:'no-store'});if(!response.ok)throw new Error();const report=await response.json();if(!current())return;
   const dateFormat=new Intl.DateTimeFormat('it-IT',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Rome'});
   const date=dateFormat.format(new Date(report.updatedAt));
-  status.textContent='Ultimo aggiornamento listini: '+date+'.';
+  status.textContent='Ultimo aggiornamento listini: '+date+' · Sconto minimo '+(report.minimumDiscountPercent??25)+'%.';
   metrics.replaceChildren();
   renderFeedList(report.feeds);
   setInsight(metrics,'Prodotti pubblicati',formatNumber.format(report.publishedOffers));
@@ -837,19 +833,11 @@ function renderSocialComparison(report,previous){
  }
  const table=document.createElement('table');table.className='data-table';
  const head=table.createTHead().insertRow();
- for(const label of ['Canale','Visite','Quota sul sito','Δ visite','Clic Awin tracciati'])appendText(head,'th',label).scope='col';
+ for(const label of ['Canale','Visite','Clic Awin'])appendText(head,'th',label).scope='col';
  const body=table.createTBody();
  for(const row of socialRows.filter(row=>row.canale===activeSocial)){
   const line=body.insertRow();const channel=appendText(line,'th',row.canale);channel.scope='row';
   appendText(line,'td',formatNumber.format(row.visite));
-  const share=line.insertCell();
-  if(row.quota_percento===null)share.textContent='—';
-  else{
-   const wrap=document.createElement('span');wrap.className='social-share';
-   const bar=document.createElement('meter');bar.min=0;bar.max=100;bar.value=row.quota_percento;bar.setAttribute('aria-hidden','true');
-   wrap.append(bar);appendText(wrap,'span',ratioFormat.format(row.quota_percento)+'%');share.append(wrap);
-  }
-  appendText(line,'td',(row.variazione_visite>0?'+':'')+formatNumber.format(row.variazione_visite));
   appendText(line,'td',row.clic_awin_tracciati==null?'non raccolto per canale':formatNumber.format(row.clic_awin_tracciati));
  }
  target.append(labelReportCells(table));
