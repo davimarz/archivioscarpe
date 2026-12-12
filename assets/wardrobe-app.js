@@ -1628,7 +1628,7 @@
     const onboardingSteps=[
       ['📷','Fotografa le tue scarpe','Scatta o carica una foto. Puoi anche inserire i dati a mano, senza chiave AI.'],
       ['👟','Archivia e confronta','Vedi subito se hai già un paio uguale o simile: niente doppioni.'],
-      ['🏷️','Offerte verificate','Solo scarpe disponibili di siti italiani, con foto e sconto verificato di almeno il 25%. App gratuita.']];
+      ['🏷️','Offerte verificate','Solo scarpe disponibili di siti italiani, con foto e sconto verificato di almeno il 40%. App gratuita.']];
     function initOnboarding(){
       const box=document.getElementById('onboarding');if(!box)return;
       try{if(localStorage.getItem('archivio-scarpe-onboarding-v1'))return}catch{return}
