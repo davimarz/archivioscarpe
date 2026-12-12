@@ -10,8 +10,8 @@ name: Aggiorna catalogo Awin
 # mai stampate; in caso di errore il sito resta col catalogo precedente.
 on:
   schedule:
-    - cron: '0 4 * * *'
-    - cron: '0 5 * * *'
+    - cron: '7 4 * * *'
+    - cron: '7 5 * * *'
   workflow_dispatch:
     inputs:
       modalita:
@@ -48,8 +48,8 @@ jobs:
           MODALITA_INPUT: ${{ inputs.modalita }}
         run: |
           ORA_ROMA=$(TZ=Europe/Rome date +%H)
-          if [ "$EVENTO" = "schedule" ] && [ "$ORA_ROMA" != "06" ]; then
-            echo "Cron UTC fuori dalla finestra 06:00 Europe/Rome (ora locale $ORA_ROMA): salto."
+          if [ "$EVENTO" = "schedule" ] && [ "$ORA_ROMA" != "06" ] && [ "$ORA_ROMA" != "07" ]; then
+            echo "Cron UTC fuori dalla finestra 06:00-07:59 Europe/Rome (ora locale $ORA_ROMA): salto."
             echo "proceed=false" >> "$GITHUB_OUTPUT"
             echo "modalita=prova" >> "$GITHUB_OUTPUT"
             exit 0
