@@ -16,11 +16,11 @@ Le chiavi non vanno mai in chat, nel codice o nei log.
   ufficiale; solo feed di advertiser joined, in italiano e regione italiana.
   I feed Enhanced (ID `F...`) si scaricano dalla stessa lista in CSV gzip.
 - **Filtri fissi (importatore esistente):** solo calzature disponibili, sconto
-  verificato esatto minimo 25%, immagine https obbligatoria, siti
+  verificato esatto minimo 40%, immagine https obbligatoria, siti
   italiani/in italiano, EUR, deduplica al prezzo totale più basso. Niente
   catalogo generale.
 - **Controlli prima di pubblicare:** catalogo non vuoto, nessun prodotto
-  senza immagine o sotto il 25%, calo oltre il 30% a soglia invariata o negozio pubblicato
+  senza immagine o sotto il 40%, calo oltre il 30% a soglia invariata o negozio pubblicato
   sparito = stop. Retry moderato su 429/5xx. Se un feed selezionato fallisce,
   non si pubblica nulla e il sito resta col catalogo precedente; l'errore è
   nel log del workflow (chiave rifiutata = errore `AWIN_AUTH`, distinto dagli

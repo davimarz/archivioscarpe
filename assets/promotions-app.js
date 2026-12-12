@@ -46,7 +46,7 @@
         if (!Number.isFinite(current) || !Number.isFinite(original) || original <= current) return null;
         const exactPercent = (original - current) / original * 100;
         const percent = Math.round(exactPercent);
-        return exactPercent >= 25 - 1e-9 && exactPercent <= 99 ? { original, current, percent } : null;
+        return exactPercent >= 40 - 1e-9 && exactPercent <= 99 ? { original, current, percent } : null;
       };
       const compareOfferPriority = (a, b) =>
         (discountFor(b)?.percent || 0) - (discountFor(a)?.percent || 0);
@@ -157,7 +157,7 @@
         for (let y = 0; y < height; y++) {
           for (let x = 0; x < width; x++) {
             const i = (y * width + x) * 4;
-            if (pixels[i + 3] < 16 || Math.min(pixels[i], pixels[i + 1], pixels[i + 2]) >= 253) continue;
+            if (pixels[i + 3] < 16 || Math.min(pixels[i], pixels[i + 1], pixels[i + 2]) >= 403) continue;
             left = Math.min(left, x);
             right = Math.max(right, x);
             top = Math.min(top, y);

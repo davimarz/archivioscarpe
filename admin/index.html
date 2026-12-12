@@ -752,7 +752,7 @@ function renderQuality(report){
  document.getElementById('qualityPanel').hidden=!entries.length&&!(report.clicks&&report.visitSessions);
 }
 function rejectedText(feed){
- const labels={notFootwear:'non calzature',unavailable:'non disponibili',nonItalian:'non italiani',incomplete:'senza prezzo/immagine/link',belowMinimumDiscount:'sconto sotto il 25%',duplicateOrHigherPrice:'duplicati o prezzo più alto',invalidRecord:'record non validi'};
+ const labels={notFootwear:'non calzature',unavailable:'non disponibili',nonItalian:'non italiani',incomplete:'senza prezzo/immagine/link',belowMinimumDiscount:'sconto sotto il 40%',duplicateOrHigherPrice:'duplicati o prezzo più alto',invalidRecord:'record non validi'};
  const parts=Object.entries(feed.rejected||{}).filter(([,value])=>Number(value)>0)
   .map(([key,value])=>(labels[key]||key)+': '+formatNumber.format(value));
  return parts.join(' · ');
@@ -782,7 +782,7 @@ async function loadCatalogHealth(current){
   const response=await fetch('../catalogo-awin-report.json',{cache:'no-store'});if(!response.ok)throw new Error();const report=await response.json();if(!current())return;
   const dateFormat=new Intl.DateTimeFormat('it-IT',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Rome'});
   const date=dateFormat.format(new Date(report.updatedAt));
-  status.textContent='Ultimo aggiornamento listini: '+date+' · Sconto minimo '+(report.minimumDiscountPercent??25)+'%.';
+  status.textContent='Ultimo aggiornamento listini: '+date+' · Sconto minimo '+(report.minimumDiscountPercent??40)+'%.';
   metrics.replaceChildren();
   renderFeedList(report.feeds);
   setInsight(metrics,'Prodotti pubblicati',formatNumber.format(report.publishedOffers));
