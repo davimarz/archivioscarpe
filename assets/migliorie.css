@@ -3,7 +3,7 @@
 .onboarding-card h2{font-size:1.6rem;line-height:1.15;margin:.4rem 0}.onboarding-card p{color:#d8d8ce;line-height:1.5}
 .onboarding-step{font-size:2.4rem}.onboarding-dots{display:flex;gap:6px;margin:16px 0}.onboarding-dots span{height:6px;flex:1;border-radius:99px;background:#383838}.onboarding-dots span.on{background:#c8f31d}
 .onboarding-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}.onboarding button{min-height:48px;border-radius:14px;font-weight:800;border:1px solid #444;background:#262626;color:#fff}.onboarding .primary{background:#c8f31d;color:#141414;border-color:#c8f31d}
-.offer-tools{display:flex;gap:8px;margin-top:10px}.offer-tool{flex:1;min-height:44px;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:12px;border:1px solid #454545;background:#242424;color:#f5f5f0;font-weight:800;font-size:.82rem;cursor:pointer}
+.offer-tools{display:flex;gap:8px;margin-top:10px}.offer-tool{flex:1;min-height:48px;display:flex;align-items:center;justify-content:center;border-radius:12px;border:1px solid #454545;background:#242424;color:#f5f5f0;font-weight:800;font-size:1.6rem;line-height:1;cursor:pointer}
 .offer-tool[aria-pressed="true"]{background:#c8f31d;color:#141414;border-color:#c8f31d}
 .similar-badge,.price-drop-badge{display:block;margin-top:8px;padding:8px 10px;border-radius:12px;font-size:.8rem;font-weight:800;line-height:1.35}
 .similar-badge{background:rgba(255,183,77,.16);color:#ffd28a;border:1px solid rgba(255,183,77,.55)}

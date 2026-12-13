@@ -347,7 +347,7 @@
             b.textContent='♥ Prezzo sceso: '+formatEuro(drop.previousPrice)+' → '+formatEuro(drop.currentPrice); card.append(b); }
           const tools=document.createElement('span'); tools.className='offer-tools';
           const fav=document.createElement('span'); fav.className='offer-tool'; fav.setAttribute('role','button'); fav.tabIndex=0;
-          const paintFav=()=>{const on=Boolean(readFavorites()[key]);fav.textContent=on?'♥ Preferita':'♡ Preferiti';fav.setAttribute('aria-pressed',String(on))};
+          const paintFav=()=>{const on=Boolean(readFavorites()[key]);fav.textContent=on?'♥':'♡';fav.setAttribute('aria-pressed',String(on));fav.setAttribute('aria-label',on?'Togli dai preferiti':'Aggiungi ai preferiti')};
           paintFav();
           const toggleFav=e=>{e.preventDefault();e.stopPropagation();const all=readFavorites();
             if(all[key])delete all[key];else all[key]={key,name:product.name||'',brand:product.brand||'',merchant:product.merchant||'',price:numericPrice(product),savedAt:new Date().toISOString()};
@@ -355,7 +355,7 @@
           fav.addEventListener('click',toggleFav);
           fav.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleFav(e)}});
           const share=document.createElement('span'); share.className='offer-tool'; share.setAttribute('role','button'); share.tabIndex=0;
-          share.textContent='↗ Condividi offerta';
+          share.textContent='↗'; share.setAttribute('aria-label','Condividi offerta');
           const doShare=async e=>{e.preventDefault();e.stopPropagation();
             const url=ArchivioMigliorie.shareUrl(product,location.href);
             const text='Guarda questa offerta: '+[product.brand,product.name].filter(Boolean).join(' ')+' a '+formatEuro(numericPrice(product))+' da '+product.merchant+'. App gratuita Archivio Scarpe: '+url;
@@ -365,11 +365,7 @@
           share.addEventListener('click',doShare);
           share.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')doShare(e)});
           tools.append(fav,share); card.append(tools);
-          const action = document.createElement('span');
-          action.className = 'offer-cta';
-          action.textContent = 'Vedi l’offerta';
-          card.append(action);
-          card.setAttribute('aria-label', product.name + ' · ' + formatEuro(numericPrice(product)) + ' · Vedi l’offerta da ' + product.merchant);
+          card.setAttribute('aria-label', product.name + ' · ' + formatEuro(numericPrice(product)) + ' · ' + product.merchant);
         }
         return card;
       };
