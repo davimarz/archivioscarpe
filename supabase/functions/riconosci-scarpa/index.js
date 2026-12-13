@@ -110,8 +110,11 @@ async function tryGemini(key, mime, data, model, prompt = PROMPT) {
 }
 async function tryGlmOnce(key, mime, data, prompt = PROMPT) {
   // GLM-4.6V-Flash: vision gratuita Z.AI (Zhipu), API compatibile OpenAI.
-  const base = (Deno.env.get('ZAI_BASE_URL') || 'https://api.z.ai/api/paas/v4').replace(/\/$/, '');
-  const model = Deno.env.get('ZAI_MODEL') || 'glm-4.6v-flash';
+  // Endpoint e modello GLM fissi gratuiti: un vecchio secret
+  // ZAI_MODEL/ZAI_BASE_URL con modello a pagamento darebbe
+  // "Insufficient balance" e romperebbe il ripiego gratuito.
+  const base = 'https://api.z.ai/api/paas/v4';
+  const model = 'glm-4.6v-flash';
   const r = await fetch(`${base}/chat/completions`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
@@ -155,8 +158,13 @@ Deno.serve(async req => {
     // 3.5 Flash-Lite (suggerito da Google, quota gratuita ampia) poi
     // 3.6 Flash (più capace, free tier ufficiale): switch a ogni 429/errore.
     // I 2.5 danno 404 ai nuovi utenti, non usarli come default.
-    const primary = Deno.env.get('GEMINI_MODEL') || 'gemini-3.5-flash-lite';
-    const fallback = Deno.env.get('GEMINI_MODEL_FALLBACK') || Deno.env.get('GEMINI_MODEL_LITE') || 'gemini-3.6-flash';
+    // Modelli fissi: NON leggere GEMINI_MODEL/GEMINI_MODEL_FALLBACK/
+    // GEMINI_MODEL_LITE dai secret. Un vecchio valore residuo
+    // (gemini-1.5-flash, ritirato) scavalcava i default corretti e
+    // il 2026-12-13 ha dato 502 "models/gemini-1.5-flash is not found
+    // for API version v1beta" nonostante il codice fosse già giusto.
+    const primary = 'gemini-3.5-flash-lite';
+    const fallback = 'gemini-3.6-flash';
     providers.push({ name: 'gemini', run: (mime, data, prompt) => tryGemini(geminiKey, mime, data, primary, prompt) });
     if (fallback !== primary) providers.push({ name: 'gemini-flash', run: (mime, data, prompt) => tryGemini(geminiKey, mime, data, fallback, prompt) });
   }
