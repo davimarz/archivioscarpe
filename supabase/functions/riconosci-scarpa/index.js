@@ -33,6 +33,23 @@ Confronta con i modelli iconici più comuni e riconosciuti a vista, per esempio:
 Regole: non inventare codici SKU o varianti non visibili; se il modello esatto è incerto, indica il modello più probabile, confidence media o bassa e metti i campi incerti in uncertainFields. Marca e modello vanno sempre compilati con la migliore ipotesi motivata dagli indizi visivi, mai lasciati vuoti se la scarpa è visibile.
 
 Rispondi SOLO con JSON valido, senza testo fuori dal JSON, con chiavi: marca, modello, categoria (Sport / Running|Sneakers|Eleganti|Stivali|Casual / Altro), colori, sku, note (indizi visivi usati, in italiano, breve), confidence (alta|media|bassa), uncertainFields (array).`;
+// Modalità etichetta (input.modalita === 'etichetta'): etichetta interna
+// della scarpa oppure etichetta esterna della scatola. Solo dati stampati
+// e leggibili, mai inventati; campi illeggibili vuoti + uncertainFields.
+const PROMPT_ETICHETTA = `La foto mostra un'etichetta: quella interna di una scarpa oppure quella esterna della sua scatola. Leggi SOLO ciò che è stampato e realmente leggibile, senza inventare nulla e senza indovinare dalla forma.
+
+Estrai:
+- marca: la marca stampata sull'etichetta;
+- modello: nome commerciale del modello, se stampato;
+- tagliaEu: taglia europea (es. "42,5"); se ci sono più taglie (US/UK/EU/CM) prendi quella indicata come EU o EUR;
+- sku: codice articolo/style code del produttore (es. CW2288-111, U9060GRY), NON EAN, UPC o codice a barre numerico;
+- colori: colorway stampata, tradotta in italiano se possibile;
+- categoria: una tra Sport / Running, Sneakers, Eleganti, Stivali, Casual / Altro (deducila solo se il modello è noto, altrimenti "Casual / Altro");
+- note: altri dati stampati utili, in italiano, breve.
+
+Se un campo non è leggibile, lascialo vuoto e metti il suo nome in uncertainFields. Se l'etichetta non è leggibile affatto, lascia tutti i campi vuoti e confidence "bassa".
+
+Rispondi SOLO con JSON valido, senza testo fuori dal JSON, con chiavi: marca, modello, tagliaEu, sku, colori, categoria, note, confidence (alta|media|bassa), uncertainFields (array).`;
 const perIp = new Map();
 let day = '', dayCount = 0;
 function limited(ip) {
@@ -59,18 +76,18 @@ function parseResult(text) {
 // Un JSON senza marca né modello NON è un successo: è un risultato vuoto
 // (es. output troncato) e la catena deve passare al fornitore successivo,
 // altrimenti il client compila campi vuoti senza dire nulla.
-const hasIdentity = r => !!(r && (String(r.marca || r.brand || '').trim() || String(r.modello || r.model || '').trim()));
+const hasIdentity = r => !!(r && (String(r.marca || r.brand || '').trim() || String(r.modello || r.model || '').trim() || String(r.sku || '').trim() || String(r.tagliaEu || '').trim()));
 // Diagnostica sicura: solo fornitore/modello/status/motivo, mai chiavi o foto.
 const diag = (provider, model, status, reason) => ({ provider, model, status, reason });
 // Ogni fornitore restituisce {result} oppure {quota:true} / {unavailable:true}:
 // la catena passa al successivo in entrambi i casi di errore.
-async function tryGemini(key, mime, data, model) {
+async function tryGemini(key, mime, data, model, prompt = PROMPT) {
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
     signal: AbortSignal.timeout(12000),
     body: JSON.stringify({
-      contents: [{ parts: [{ text: PROMPT }, { inlineData: { mimeType: mime, data } }] }],
+      contents: [{ parts: [{ text: prompt }, { inlineData: { mimeType: mime, data } }] }],
       // Thinking al minimo: sui Gemini 3.x thinkingBudget è deprecato e si
       // usa thinkingLevel (MINIMAL supportato da 3.5 Flash-Lite e 3.6 Flash;
       // il thinking non si spegne del tutto sui 3.x). Sui vecchi 2.5 (solo
@@ -91,7 +108,7 @@ async function tryGemini(key, mime, data, model) {
   const reason = cand?.finishReason === 'MAX_TOKENS' ? 'truncated' : text ? 'empty_result' : 'no_text';
   return { unavailable: true, diag: diag('gemini', model, r.status, reason) };
 }
-async function tryGlmOnce(key, mime, data) {
+async function tryGlmOnce(key, mime, data, prompt = PROMPT) {
   // GLM-4.6V-Flash: vision gratuita Z.AI (Zhipu), API compatibile OpenAI.
   const base = (Deno.env.get('ZAI_BASE_URL') || 'https://api.z.ai/api/paas/v4').replace(/\/$/, '');
   const model = Deno.env.get('ZAI_MODEL') || 'glm-4.6v-flash';
@@ -102,7 +119,7 @@ async function tryGlmOnce(key, mime, data) {
     body: JSON.stringify({
       model, temperature: 0, max_tokens: 1600, thinking: { type: 'disabled' },
       messages: [{ role: 'user', content: [
-        { type: 'text', text: PROMPT },
+        { type: 'text', text: prompt },
         { type: 'image_url', image_url: { url: `data:${mime};base64,${data}` } },
       ] }],
     }),
@@ -116,13 +133,13 @@ async function tryGlmOnce(key, mime, data) {
   const reason = body.choices?.[0]?.finish_reason === 'length' ? 'truncated' : msg.content ? 'empty_result' : 'no_text';
   return { unavailable: true, diag: diag('glm', model, r.status, reason) };
 }
-async function tryGlm(key, mime, data) {
+async function tryGlm(key, mime, data, prompt = PROMPT) {
   // GLM gratuito va spesso in 429 "overloaded" momentaneo: 2 retry pazienti
   // (1,2s poi 3s) prima di arrendersi; ogni tentativo resta in attempts.
   const diags = [];
   for (const wait of [0, 1200, 3000]) {
     if (wait) await new Promise(r => setTimeout(r, wait));
-    const outcome = await tryGlmOnce(key, mime, data);
+    const outcome = await tryGlmOnce(key, mime, data, prompt);
     if (outcome.result) return diags.length ? { ...outcome, diags } : outcome;
     if (outcome.diag) diags.push(outcome.diag);
     if (!outcome.quota) return { ...outcome, diags };
@@ -140,14 +157,15 @@ Deno.serve(async req => {
     // I 2.5 danno 404 ai nuovi utenti, non usarli come default.
     const primary = Deno.env.get('GEMINI_MODEL') || 'gemini-3.5-flash-lite';
     const fallback = Deno.env.get('GEMINI_MODEL_FALLBACK') || Deno.env.get('GEMINI_MODEL_LITE') || 'gemini-3.6-flash';
-    providers.push({ name: 'gemini', run: (mime, data) => tryGemini(geminiKey, mime, data, primary) });
-    if (fallback !== primary) providers.push({ name: 'gemini-flash', run: (mime, data) => tryGemini(geminiKey, mime, data, fallback) });
+    providers.push({ name: 'gemini', run: (mime, data, prompt) => tryGemini(geminiKey, mime, data, primary, prompt) });
+    if (fallback !== primary) providers.push({ name: 'gemini-flash', run: (mime, data, prompt) => tryGemini(geminiKey, mime, data, fallback, prompt) });
   }
   const zaiKey = Deno.env.get('ZAI_API_KEY');
-  if (zaiKey) providers.push({ name: 'glm', run: (mime, data) => tryGlm(zaiKey, mime, data) });
+  if (zaiKey) providers.push({ name: 'glm', run: (mime, data, prompt) => tryGlm(zaiKey, mime, data, prompt) });
   if (!providers.length) return reply(503, { code: 'NOT_CONFIGURED' });
   let input;
   try { input = await req.json(); } catch { return reply(400, { code: 'INVALID_IMAGE' }); }
+  const prompt = input?.modalita === 'etichetta' ? PROMPT_ETICHETTA : PROMPT;
   const match = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(input?.image || ''));
   if (!match || match[2].length > 1600000) return reply(400, { code: 'INVALID_IMAGE' });
   const ip = (req.headers.get('x-forwarded-for') || 'unknown').split(',')[0].trim();
@@ -161,7 +179,7 @@ Deno.serve(async req => {
   let sawQuota = false;
   const attempt = async provider => {
     try {
-      const outcome = await provider.run('image/' + match[1], match[2]);
+      const outcome = await provider.run('image/' + match[1], match[2], prompt);
       if (outcome.diags) attempts.push(...outcome.diags);
       else if (outcome.diag) attempts.push(outcome.diag);
       if (outcome.result) return outcome;

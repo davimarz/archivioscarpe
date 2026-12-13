@@ -435,6 +435,11 @@
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 text-center space-y-4">
         <p class="text-xs">Scegli Gemini, OpenAI, Claude, riconoscimento sul telefono senza chiave oppure inserimento manuale. La foto va solo al fornitore scelto.</p>
           <p id="checkAiStatus" class="help-text text-left" role="status">Verifica lo stato del riconoscimento automatico.</p>
+        <div class="grid grid-cols-2 gap-2.5" role="group" aria-label="Cosa fotografi">
+          <button type="button" id="checkKindScarpa" aria-pressed="true" onclick="setPhotoKind('check','scarpa')" class="min-h-12 py-2.5 px-3 rounded-xl border-2 border-lime-400 bg-slate-800 text-lime-300 text-xs font-bold flex items-center justify-center gap-2 active:scale-95 transition"><i class="fa-solid fa-shoe-prints"></i> Fotografa la scarpa</button>
+          <button type="button" id="checkKindEtichetta" aria-pressed="false" onclick="setPhotoKind('check','etichetta')" class="min-h-12 py-2.5 px-3 rounded-xl border-2 border-slate-700 bg-slate-900 text-slate-300 text-xs font-bold flex items-center justify-center gap-2 active:scale-95 transition"><i class="fa-solid fa-tag"></i> Fotografa l'etichetta</button>
+        </div>
+        <p id="checkKindHint" class="help-text text-left">Foto della scarpa intera, di lato: riconosco marca e modello.</p>
         <div class="mb-3"><div class="grid grid-cols-2 gap-2.5">
           <button type="button" onclick="captureMasterPhoto('check')" class="min-h-14 py-2.5 px-3 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-2 active:scale-95 transition shadow-lg shadow-indigo-600/20">
             <i class="fa-solid fa-camera"></i> Scatta Foto
@@ -509,6 +514,11 @@
 
         <p class="text-xs">Scegli Gemini, OpenAI, Claude, riconoscimento sul telefono senza chiave oppure inserimento manuale. La foto va solo al fornitore scelto.</p>
           <p id="addAiStatus" class="help-text text-left" role="status">Puoi inserire i dati anche manualmente.</p>
+        <div class="grid grid-cols-2 gap-2.5" role="group" aria-label="Cosa fotografi">
+          <button type="button" id="addKindScarpa" aria-pressed="true" onclick="setPhotoKind('add','scarpa')" class="min-h-12 py-2.5 px-3 rounded-xl border-2 border-lime-400 bg-slate-800 text-lime-300 text-xs font-bold flex items-center justify-center gap-2 active:scale-95 transition"><i class="fa-solid fa-shoe-prints"></i> Fotografa la scarpa</button>
+          <button type="button" id="addKindEtichetta" aria-pressed="false" onclick="setPhotoKind('add','etichetta')" class="min-h-12 py-2.5 px-3 rounded-xl border-2 border-slate-700 bg-slate-900 text-slate-300 text-xs font-bold flex items-center justify-center gap-2 active:scale-95 transition"><i class="fa-solid fa-tag"></i> Fotografa l'etichetta</button>
+        </div>
+        <p id="addKindHint" class="help-text text-left">Foto della scarpa intera, di lato: riconosco marca e modello.</p>
         <div class="mb-3"><div class="grid grid-cols-2 gap-2.5">
           <button type="button" onclick="captureMasterPhoto('add')" class="min-h-14 py-2.5 px-3 bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold rounded-xl flex items-center justify-center gap-2 active:scale-95 transition shadow-lg shadow-amber-500/20">
             <i class="fa-solid fa-camera text-sm"></i> Scatta Foto
@@ -517,6 +527,13 @@
             <i class="fa-solid fa-images text-sm text-indigo-400"></i> Dalla Galleria
           </button>
         </div></div>
+        <div id="addLabelNext" class="hidden rounded-xl border border-lime-400/60 bg-slate-950 p-3 space-y-2 text-left">
+          <p class="text-xs font-bold text-lime-300">Etichetta letta. Ora fotografa la scarpa per l'immagine d'archivio (consigliato, facoltativo).</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="captureShoeAfterLabel()" class="min-h-11 py-2 px-3 bg-lime-400 text-slate-950 text-xs font-bold rounded-xl flex items-center justify-center gap-2 active:scale-95 transition"><i class="fa-solid fa-camera"></i> Foto della scarpa</button>
+            <button type="button" onclick="document.getElementById('addLabelNext').classList.add('hidden')" class="min-h-11 py-2 px-3 border border-slate-600 text-slate-200 text-xs font-bold rounded-xl active:scale-95 transition">Salta</button>
+          </div>
+        </div>
         <button type="button" id="addManually" class="w-full rounded-xl border border-slate-600 px-3 py-2 text-sm font-semibold" onclick="document.getElementById('addBrand').focus()">Inserisci i dati a mano</button>
 
         <div id="addDropZone" class="relative w-full h-52 sm:h-64 bg-slate-950 border-2 border-dashed border-slate-700 rounded-2xl flex flex-col items-center justify-center overflow-hidden">
@@ -855,8 +872,8 @@
   <script src="./assets/master-core.js?v=9"></script>
   <script src="./assets/camera.js?v=2"></script>
   <script src="./assets/archive-storage.js?v=1"></script>
-  <script src="./assets/wardrobe-app.js?v=5"></script>
-  <script src="./assets/gemini-app.js?v=3"></script>
+  <script src="./assets/wardrobe-app.js?v=6"></script>
+  <script src="./assets/gemini-app.js?v=4"></script>
 
   <script src="./assets/footwear.js?v=2"></script>
   <script src="./assets/promotions-app.js?v=26"></script>

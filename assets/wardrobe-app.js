@@ -31,6 +31,28 @@
     let addExtraImages = [];
     let editingImages = [];
     const imagesByMode = { add: null, check: null };
+    // Cosa si fotografa: 'scarpa' (intera) o 'etichetta' (interna o della scatola).
+    const photoKindByMode = { add: 'scarpa', check: 'scarpa' };
+    let pendingShoePhotoAfterLabel = false;
+    function setPhotoKind(mode, kind) {
+      photoKindByMode[mode] = kind === 'etichetta' ? 'etichetta' : 'scarpa';
+      for (const k of ['scarpa', 'etichetta']) {
+        const btn = document.getElementById(mode + 'Kind' + (k === 'scarpa' ? 'Scarpa' : 'Etichetta'));
+        if (!btn) continue;
+        const active = photoKindByMode[mode] === k;
+        btn.setAttribute('aria-pressed', String(active));
+        btn.className = 'min-h-12 py-2.5 px-3 rounded-xl border-2 text-xs font-bold flex items-center justify-center gap-2 active:scale-95 transition ' + (active ? 'border-lime-400 bg-slate-800 text-lime-300' : 'border-slate-700 bg-slate-900 text-slate-300');
+      }
+      const hint = document.getElementById(mode + 'KindHint');
+      if (hint) hint.textContent = photoKindByMode[mode] === 'etichetta'
+        ? "Fotografa l'etichetta interna o quella della scatola, da vicino e con buona luce: leggo marca, modello, taglia EU e codice articolo."
+        : 'Foto della scarpa intera, di lato: riconosco marca e modello.';
+    }
+    function captureShoeAfterLabel() {
+      pendingShoePhotoAfterLabel = true;
+      document.getElementById('addLabelNext').classList.add('hidden');
+      captureMasterPhoto('add');
+    }
     let currentCategory = 'all';
 
     let archiveState;
@@ -1017,6 +1039,11 @@
       return '';
     }
 
+    function suggestEuSizeFromOcr(text) {
+      const m = String(text || '').match(/(?:EUR|EU)\s*[:]?\s*(\d{2}(?:[.,]5)?)/i);
+      return m ? m[1].replace('.', ',') : '';
+    }
+
     async function runShoeOCR(mode, automatic = false) {
       const src = imagesByMode[mode];
       const status = document.getElementById(mode + 'OcrStatus');
@@ -1042,6 +1069,9 @@
         output.value = text;
         output.classList.remove('hidden');
         const sku = suggestSkuFromOcr(text);
+        const euSize = suggestEuSizeFromOcr(text);
+        if (euSize && mode === 'add' && !document.getElementById('addShoeSize').value) document.getElementById('addShoeSize').value = euSize;
+        if (euSize && mode === 'check' && lastCheckedCandidate && !lastCheckedCandidate.size) evaluatePurchase({ ...lastCheckedCandidate, size: euSize });
         if (sku) {
           document.getElementById(mode + 'OcrSku').value = sku;
           skuPanel.classList.remove('hidden');
@@ -1236,7 +1266,23 @@
     }
 
     function processSelectedPhoto(file, mode) {
-      resizeImage(file, 560, async (base64Url) => {
+      // L'etichetta ha testo piccolo: foto più grande per leggerla bene.
+      resizeImage(file, photoKindByMode[mode] === 'etichetta' ? 1024 : 560, async (base64Url) => {
+        if (mode === 'add' && pendingShoePhotoAfterLabel) {
+          // Foto della scarpa dopo l'etichetta: diventa l'immagine
+          // d'archivio, l'etichetta resta tra le foto aggiuntive.
+          pendingShoePhotoAfterLabel = false;
+          if (imagesByMode.add) addExtraImages = [imagesByMode.add, ...addExtraImages].slice(0, 4);
+          imagesByMode.add = base64Url;
+          selectedImageBase64 = base64Url;
+          document.getElementById('addPreviewImg').src = base64Url;
+          document.getElementById('addPreviewImg').classList.remove('hidden');
+          document.getElementById('addPlaceholder').classList.add('hidden');
+          renderPhotoThumbnails('add');
+          updateAddDuplicateNotice();
+          document.getElementById('addAiStatus').textContent = 'Foto della scarpa aggiunta. Controlla i dati e salva.';
+          return;
+        }
         selectedImageBase64 = base64Url;
         imagesByMode[mode] = base64Url;
         if (mode === 'check') { activeVisualRun++; latestVisualMatches = []; lastCheckedCandidate = null; document.getElementById('checkResultContainer').classList.add('hidden'); document.getElementById('visualSearchResults').replaceChildren(); document.getElementById('visualSearchStatus').textContent = ''; document.getElementById('recognitionProgress').textContent = 'Confronto fotografico avviato. Riconoscimento in corso...'; void findVisuallySimilarShoes(); }
@@ -1252,7 +1298,7 @@
           document.getElementById('addPlaceholder').classList.add('hidden');
           document.getElementById('addScanningAnim').classList.remove('hidden');
           try {
-            await analyzeShoeWithGemini(base64Url, 'add');
+            await analyzeShoeWithGemini(base64Url, 'add', photoKindByMode.add);
           } finally {
             document.getElementById('addScanningAnim').classList.add('hidden');
           }
@@ -1263,7 +1309,7 @@
           document.getElementById('checkScanningAnim').classList.remove('hidden');
           // Keep the local photographic report visible.
           try {
-            await analyzeShoeWithGemini(base64Url, 'check');
+            await analyzeShoeWithGemini(base64Url, 'check', photoKindByMode.check);
           } finally {
             document.getElementById('checkScanningAnim').classList.add('hidden');
           }
@@ -1280,7 +1326,7 @@
       document.getElementById(`${mode}ScanningAnim`).classList.remove('hidden');
       if (mode === 'check') document.getElementById('recognitionProgress').textContent = 'Nuovo tentativo in corso...';
 
-      analyzeShoeWithGemini(imagesByMode[mode], mode).finally(() => {
+      analyzeShoeWithGemini(imagesByMode[mode], mode, photoKindByMode[mode]).finally(() => {
         document.getElementById(`${mode}ScanningAnim`).classList.add('hidden');
       });
     }
@@ -1349,6 +1395,7 @@
       document.getElementById('addModel').value = candidate.model || '';
       document.getElementById('addColors').value = Array.isArray(candidate.colors) ? candidate.colors.join(', ') : (candidate.colors || '');
       document.getElementById('addSku').value = candidate.sku || '';
+      if (candidate.size) document.getElementById('addShoeSize').value = candidate.size;
       document.getElementById('addNotes').value = candidate.notes || '';
       const category = document.getElementById('addCategory');
       if (candidate.category && [...category.options].some(option => option.value === candidate.category)) category.value = candidate.category;
