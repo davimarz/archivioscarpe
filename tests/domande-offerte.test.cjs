@@ -6,7 +6,7 @@ const root = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const js = fs.readFileSync(path.join(root, 'assets/promotions-app.js'), 'utf8');
 const promotions = html.slice(html.indexOf('id="view-promotions"'), html.indexOf('</main>'));
-const questions = promotions.slice(promotions.indexOf('class="promotion-questions"'), promotions.indexOf('id="promotionsFilterDialog"'));
+const questions = promotions.slice(promotions.indexOf('class="promotion-questions"'), promotions.indexOf('id="promotionsQuestionDialog"'));
 
 test('Domande iniziali in ordine: misura, sesso, tipologia, marca, sconto', () => {
   const order = ['Che misura cerchi?', 'Per chi sono?', 'Che tipo di scarpa?', 'Quale marca?', 'Quanto sconto vuoi?']
@@ -51,11 +51,17 @@ test('Domande compatte: solo pulsante, scelta a destra, nessuna numerazione', ()
     assert.ok(button.indexOf(question) < button.indexOf('id="' + value + '"'), target + ': scelta a destra');
   }
   assert.match(js, /select\.value && option \? option\.textContent : ''/);
-  assert.match(js, /return 'Unisex'/);
-  assert.match(js, /\['Uomo', 'Donna', 'Bambini', 'Unisex'\]/);
+  assert.doesNotMatch(js, /Unisex/);
+  assert.match(js, /\['Uomo', 'Donna', 'Bambini'\]/);
 });
 
 test('Niente flag 40%: il catalogo è già minimo 40%, restano 50/60/Oltre e 50 prodotti per pagina', () => {
   assert.doesNotMatch(questions, /promotionsDiscount40|> 40%</);
   assert.match(js, /const PROMOTIONS_PAGE_SIZE = 50;/);
+});
+
+test('Cerca offerte resta, pulsante Filtri tolto, sconto di base minimo 40%', () => {
+  assert.match(promotions, /id="promotionsSearch"[^>]*placeholder="Cerca offerte…"/);
+  assert.doesNotMatch(promotions, /id="promotionsFilterOpen"|>Filtri<\/button>/);
+  assert.match(questions, /Quanto sconto vuoi\?[\s\S]*di base già minimo 40%/);
 });

@@ -626,3 +626,4 @@ body > header .brand-mark{width:56px !important;height:56px !important}
 .promotion-question-empty{width:100%;margin:6px 0;color:#5b6f64}
 .promotion-questions .promotion-discount{display:flex;align-items:center;gap:4px;min-height:40px;font-size:12px}.promotion-questions .promotion-discount input{width:16px;height:16px;margin:0}
 .promotion-questions .promotion-discount-bands{align-items:center;gap:4px 5px}.promotion-discount-question{font-size:14px;font-weight:600;color:#284b3c;margin-right:2px}
+.promotion-discount-note{width:100%;font-size:12px;color:#5b6f64}
