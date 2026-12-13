@@ -238,7 +238,7 @@
           return url.protocol === 'https:' && !url.username && !url.password ? url.href : '';
         } catch { return ''; }
       };
-      const createCard = (product, showAction = false, availability) => {
+      const createCard = (product, showAction = false, availability, priorityIndex = Infinity) => {
         const card = document.createElement('a');
         card.href = safeOfferUrl(product.url) || '#';
         if (card.href !== '#') {
@@ -275,9 +275,9 @@
         img.src = safeOfferUrl(product.image);
         img.referrerPolicy = 'no-referrer';
         img.alt = '';
-        img.loading = 'lazy'; if (!showAction) img.loading = 'eager';
+        img.loading = (!showAction || priorityIndex < 4) ? 'eager' : 'lazy';
         img.decoding = 'async';
-        img.width = 600; img.height = 600; img.fetchPriority = 'low'; if (!showAction) img.fetchPriority = 'high';
+        img.width = 600; img.height = 600; img.fetchPriority = (!showAction || priorityIndex < 4) ? 'high' : 'low';
         img.addEventListener('load', () => { void trimOfferPhoto(img, photoFrame); }, { once: true });
         img.addEventListener('error', () => {
           const placeholder = document.createElement('div');
@@ -538,7 +538,8 @@
         setDiscountBands(values[6]);
       }
       let promotionLoad = 0;
-      let visiblePromotions = 6;
+      const PROMOTIONS_PAGE_SIZE = 50;
+      let visiblePromotions = PROMOTIONS_PAGE_SIZE;
       let currentPromotionPage = 1;
       let promotionsReady = false;
       const FILTERS_KEY='archivio-scarpe-filtri-offerte-v1', FAVORITES_KEY='archivio-scarpe-preferiti-v1';
@@ -713,8 +714,8 @@
         updateSelect(audienceSelect, 'promotionsAudienceLabel', values(promotionAudience), 'Tutti');
       }
       function renderPageNavigation(total) {
-        const loadedPages = Math.ceil(Math.min(visiblePromotions, total) / 6);
-        const totalPages = Math.ceil(total / 6);
+        const loadedPages = Math.ceil(Math.min(visiblePromotions, total) / PROMOTIONS_PAGE_SIZE);
+        const totalPages = Math.ceil(total / PROMOTIONS_PAGE_SIZE);
         for (const nav of pageNavs) {
           nav.hidden = loadedPages < 2;
           nav.replaceChildren();
@@ -770,14 +771,16 @@
           const exact=[...bands.low,...bands.mid,...bands.high].find(p=>ArchivioMigliorie.offerKey(p)===deepOfferKey);
           if (exact && !products.some(p=>ArchivioMigliorie.offerKey(p)===deepOfferKey)) products.unshift(exact);
         }
-        currentPromotionPage = Math.max(1, Math.min(currentPromotionPage, Math.ceil(Math.min(visiblePromotions, products.length) / 6)));
+        currentPromotionPage = Math.max(1, Math.min(currentPromotionPage, Math.ceil(Math.min(visiblePromotions, products.length) / PROMOTIONS_PAGE_SIZE)));
         const shown = products.slice(0, visiblePromotions);
         if (!append || grid.children.length > shown.length) grid.replaceChildren();
+        const fragment = document.createDocumentFragment();
         for (let index = grid.children.length; index < shown.length; index++) {
-          const card = createCard(shown[index], true, promotionAvailability.get(promotionModelKey(shown[index])));
-          if (index % 6 === 0) card.dataset.pageStart = String(Math.floor(index / 6) + 1);
-          grid.append(card);
+          const card = createCard(shown[index], true, promotionAvailability.get(promotionModelKey(shown[index])), index);
+          if (index % PROMOTIONS_PAGE_SIZE === 0) card.dataset.pageStart = String(Math.floor(index / PROMOTIONS_PAGE_SIZE) + 1);
+          fragment.append(card);
         }
+        grid.append(fragment);
         const [size, brand, price, type, audience, , discountBands] = draftSnapshot || readFilters();
         const count = [size, brand, price !== 'all', type, audience, discountBands?.length].filter(Boolean).length;
         filterOpen.textContent = count ? 'Filtri · ' + count : 'Filtri';
@@ -817,8 +820,8 @@
               if (typeof value === 'string' && (!input.options || [...input.options].some(option => option.value === value))) input.value = value;
             });
             if (Array.isArray(saved.discountBands)) setDiscountBands(saved.discountBands);
-            visiblePromotions = Math.max(6, Math.min(300, Number(saved.visible) || 6));
-            currentPromotionPage = Math.min(Math.ceil(visiblePromotions / 6), Math.max(1, Number(saved.page) || 1));
+            visiblePromotions = Math.max(PROMOTIONS_PAGE_SIZE, Math.min(300, Number(saved.visible) || PROMOTIONS_PAGE_SIZE));
+            currentPromotionPage = Math.min(Math.ceil(visiblePromotions / PROMOTIONS_PAGE_SIZE), Math.max(1, Number(saved.page) || 1));
           }
           if (!restore) {
             try{const savedFilters=JSON.parse(localStorage.getItem(FILTERS_KEY)||'null');
@@ -856,7 +859,7 @@
         }
       }
       function selectPromotionBand() {
-        visiblePromotions = 6;
+        visiblePromotions = PROMOTIONS_PAGE_SIZE;
         currentPromotionPage = 1;
         if (promotionsReady) renderPromotions();
         else void preparePromotions();
@@ -925,8 +928,8 @@
       });
       more.addEventListener('click', () => {
         if (!promotionsReady) { void preparePromotions(); return; }
-        visiblePromotions += 6;
-        currentPromotionPage = Math.ceil(Math.min(visiblePromotions, promotionPool().length) / 6);
+        visiblePromotions += PROMOTIONS_PAGE_SIZE;
+        currentPromotionPage = Math.ceil(Math.min(visiblePromotions, promotionPool().length) / PROMOTIONS_PAGE_SIZE);
         renderPromotions(true);
         rememberPromotions();
       });
@@ -951,7 +954,7 @@
       const favoritesButton=document.getElementById('favoritesOnly');
       if(favoritesButton)favoritesButton.addEventListener('click',()=>{
         favoritesOnly=!favoritesOnly;favoritesButton.setAttribute('aria-pressed',String(favoritesOnly));
-        visiblePromotions=6;currentPromotionPage=1;rememberPromotions();renderPromotions();});
+        visiblePromotions=PROMOTIONS_PAGE_SIZE;currentPromotionPage=1;rememberPromotions();renderPromotions();});
       document.addEventListener('personal-size-changed',e=>{
         const wanted=e.detail.size?'EU '+e.detail.size.replace(',','.'):'';
         if([...sizeSelect.options].some(o=>o.value===wanted))sizeSelect.value=wanted;});
