@@ -35,3 +35,22 @@ test('Taglia, per chi, tipologia e marca aprono un popup di selezione facoltativ
   assert.match(js, /questionDialog\.showModal\(\)/);
   assert.match(js, /activeQuestionSelect\.dispatchEvent\(new Event\('change'/);
 });
+
+test('Domande compatte: solo pulsante, scelta a destra, nessuna numerazione', () => {
+  assert.doesNotMatch(questions, />\s*[1-5]\.\s/);
+  assert.doesNotMatch(questions, /Trova la tua offerta/);
+  for (const [target, question, value] of [
+    ['promotionsSize', 'Che misura cerchi?', 'promotionsSizeValue'],
+    ['promotionsAudience', 'Per chi sono?', 'promotionsAudienceValue'],
+    ['promotionsType', 'Che tipo di scarpa?', 'promotionsTypeValue'],
+    ['promotionsBrand', 'Quale marca?', 'promotionsBrandValue']
+  ]) {
+    const button = questions.match(new RegExp('<button[^>]*data-question-target="' + target + '"[\\s\\S]*?</button>'))?.[0] || '';
+    assert.match(button, new RegExp('class="promotion-question-text">' + question.replace('?', '\\?')));
+    assert.match(button, new RegExp('id="' + value + '" class="promotion-question-value"></span>'));
+    assert.ok(button.indexOf(question) < button.indexOf('id="' + value + '"'), target + ': scelta a destra');
+  }
+  assert.match(js, /select\.value && option \? option\.textContent : ''/);
+  assert.match(js, /return 'Unisex'/);
+  assert.match(js, /\['Uomo', 'Donna', 'Bambini', 'Unisex'\]/);
+});

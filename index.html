@@ -305,7 +305,7 @@
     @media(min-width:640px){#promotionsFilterDialog{inset:0;margin:auto;border-radius:16px}}
 </style>
   <link rel="stylesheet" href="./assets/camera.css">
-  <link rel="stylesheet" href="./assets/guardaroba.css?v=17">
+  <link rel="stylesheet" href="./assets/guardaroba.css?v=18">
   <link rel="stylesheet" href="./assets/migliorie.css?v=6">
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans pb-32">
@@ -657,42 +657,41 @@
         <button type="button" id="promotionsFilterOpen" aria-haspopup="dialog" disabled>Filtri</button>
       </div>
       <div class="promotion-questions" aria-label="Domande iniziali per trovare la tua offerta">
-        <p class="promotion-questions-title">Trova la tua offerta</p>
         <div class="promotion-question" id="promotionsSizeLabel" hidden>
-          <span id="promotionsSizeQuestion">1. Che misura cerchi?</span>
           <button type="button" class="promotion-question-button" data-question-target="promotionsSize" aria-haspopup="dialog" aria-controls="promotionsQuestionDialog" aria-labelledby="promotionsSizeQuestion promotionsSizeValue">
-            <span id="promotionsSizeValue" class="promotion-question-value">Tutte le taglie</span><span aria-hidden="true">▾</span>
+            <span id="promotionsSizeQuestion" class="promotion-question-text">Che misura cerchi?</span>
+            <span id="promotionsSizeValue" class="promotion-question-value"></span><span aria-hidden="true">▾</span>
           </button>
           <select id="promotionsSize" hidden aria-hidden="true" tabindex="-1"><option value="">Tutte le taglie</option></select>
         </div>
         <div class="promotion-question" id="promotionsAudienceLabel" hidden>
-          <span id="promotionsAudienceQuestion">2. Per chi sono?</span>
           <button type="button" class="promotion-question-button" data-question-target="promotionsAudience" aria-haspopup="dialog" aria-controls="promotionsQuestionDialog" aria-labelledby="promotionsAudienceQuestion promotionsAudienceValue">
-            <span id="promotionsAudienceValue" class="promotion-question-value">Tutti</span><span aria-hidden="true">▾</span>
+            <span id="promotionsAudienceQuestion" class="promotion-question-text">Per chi sono?</span>
+            <span id="promotionsAudienceValue" class="promotion-question-value"></span><span aria-hidden="true">▾</span>
           </button>
           <select id="promotionsAudience" hidden aria-hidden="true" tabindex="-1"><option value="">Tutti</option></select>
         </div>
         <div class="promotion-question" id="promotionsTypeLabel" hidden>
-          <span id="promotionsTypeQuestion">3. Che tipo di scarpa?</span>
           <button type="button" class="promotion-question-button" data-question-target="promotionsType" aria-haspopup="dialog" aria-controls="promotionsQuestionDialog" aria-labelledby="promotionsTypeQuestion promotionsTypeValue">
-            <span id="promotionsTypeValue" class="promotion-question-value">Tutte le tipologie</span><span aria-hidden="true">▾</span>
+            <span id="promotionsTypeQuestion" class="promotion-question-text">Che tipo di scarpa?</span>
+            <span id="promotionsTypeValue" class="promotion-question-value"></span><span aria-hidden="true">▾</span>
           </button>
           <select id="promotionsType" hidden aria-hidden="true" tabindex="-1"><option value="">Tutte le tipologie</option></select>
         </div>
         <div class="promotion-question" id="promotionsBrandLabel">
-          <span id="promotionsBrandQuestion">4. Quale marca?</span>
           <button type="button" class="promotion-question-button" data-question-target="promotionsBrand" aria-haspopup="dialog" aria-controls="promotionsQuestionDialog" aria-labelledby="promotionsBrandQuestion promotionsBrandValue">
-            <span id="promotionsBrandValue" class="promotion-question-value">Tutte le marche</span><span aria-hidden="true">▾</span>
+            <span id="promotionsBrandQuestion" class="promotion-question-text">Quale marca?</span>
+            <span id="promotionsBrandValue" class="promotion-question-value"></span><span aria-hidden="true">▾</span>
           </button>
           <select id="promotionsBrand" hidden aria-hidden="true" tabindex="-1"><option value="">Tutte le marche</option></select>
         </div>
-        <fieldset class="promotion-discount-bands">
-          <legend>5. Quanto sconto vuoi?</legend>
+        <div class="promotion-discount-bands" role="group" aria-labelledby="promotionsDiscountQuestion">
+          <span id="promotionsDiscountQuestion" class="promotion-discount-question">Quanto sconto vuoi?</span>
           <label class="promotion-discount" for="promotionsDiscount40"><input id="promotionsDiscount40" type="checkbox" value="40"> 40%</label>
           <label class="promotion-discount" for="promotionsDiscount50"><input id="promotionsDiscount50" type="checkbox" value="50"> 50%</label>
           <label class="promotion-discount" for="promotionsDiscount60"><input id="promotionsDiscount60" type="checkbox" value="60"> 60%</label>
           <label class="promotion-discount" for="promotionsDiscountOltre"><input id="promotionsDiscountOltre" type="checkbox" value="oltre"> Oltre</label>
-        </fieldset>
+        </div>
       </div>
       <dialog id="promotionsQuestionDialog" aria-labelledby="promotionsQuestionTitle">
         <div class="promotion-filter-header">
@@ -840,6 +839,6 @@
   <script src="./assets/gemini-app.js?v=5"></script>
 
   <script src="./assets/footwear.js?v=2"></script>
-  <script src="./assets/promotions-app.js?v=34"></script>
+  <script src="./assets/promotions-app.js?v=35"></script>
 </body>
 </html>
