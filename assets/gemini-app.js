@@ -1,19 +1,25 @@
 
-    const AI_PROMPT=`Sei un esperto di scarpe e di etichette di scatole. Leggi le scritte visibili e considera l'aspetto della scarpa. Non inventare. Rispondi SOLO JSON con chiavi marca, modello, categoria (Sport / Running|Sneakers|Eleganti|Stivali|Casual / Altro), colori, sku, note, confidence (alta|media|bassa), uncertainFields (array).`;
-    const AI_PROMPT_ETICHETTA=`La foto mostra un'etichetta: quella interna della scarpa oppure quella esterna della scatola. Leggi SOLO ciò che è stampato e leggibile, senza inventare nulla. Estrai: marca; modello (nome commerciale); tagliaEu (taglia europea, es. "42,5"; se ci sono più taglie prendi quella indicata come EU/EUR); sku (codice articolo/style code del produttore, NON EAN/UPC/codice a barre); colori (colorway tradotta in italiano se possibile); categoria (Sport / Running|Sneakers|Eleganti|Stivali|Casual / Altro); note (altri dati stampati utili, breve). Se un campo non è leggibile lascialo vuoto e mettilo in uncertainFields. Se l'etichetta non è leggibile affatto, lascia tutti i campi vuoti. Rispondi SOLO JSON con chiavi marca, modello, tagliaEu, sku, colori, categoria, note, confidence (alta|media|bassa), uncertainFields (array).`;
-    const promptForKind=kind=>kind==='etichetta'?AI_PROMPT_ETICHETTA:AI_PROMPT;
+    // Prompt unico: l'AI identifica da sola il tipo di foto.
+    const AI_PROMPT=`La foto può mostrare: l'etichetta interna di una scarpa, l'etichetta esterna della sua scatola, oppure la scarpa intera (o una coppia). Prima identifica il tipo e mettilo in tipoFoto: "etichetta-scarpa", "etichetta-scatola" o "scarpa".
+Se è un'etichetta: leggi SOLO ciò che è stampato e leggibile, senza inventare nulla.
+Se è la scarpa: riconosci marca e modello da silhouette, loghi, materiali e colori; non inventare codici o taglie non visibili.
+Estrai solo i dati realmente trovati: marca; modello (nome commerciale); tagliaEu (taglia europea es. "42,5", solo se stampata/leggibile; se ci sono più taglie prendi EU/EUR); sku (codice articolo/style code del produttore, NON EAN/UPC/codice a barre, solo se leggibile); colori (colorway tradotta in italiano se possibile); categoria (Sport / Running|Sneakers|Eleganti|Stivali|Casual / Altro, solo se deducibile con sicurezza); note (altri dati utili, breve).
+Se un campo non è trovato lascialo vuoto e mettilo in uncertainFields.
+Rispondi SOLO JSON con chiavi "tipoFoto", "marca", "modello", "tagliaEu", "sku", "colori", "categoria", "note", "confidence" (alta|media|bassa), "uncertainFields" (array).`;
+    const promptForKind=()=>AI_PROMPT;
     function normalizeAiResult(result){
       const str=v=>typeof v==='string'?v.trim():Array.isArray(v)?v.join(', '):'';
       const allowed=["Sport / Running","Sneakers","Eleganti","Stivali","Casual / Altro"];
       return{marca:str(result.marca||result.brand),modello:str(result.modello||result.model),
-        categoria:allowed.find(c=>c.toLowerCase()===str(result.categoria).toLowerCase())||'Casual / Altro',
+        categoria:allowed.find(c=>c.toLowerCase()===str(result.categoria).toLowerCase())||'',
+        tipoFoto:['etichetta-scarpa','etichetta-scatola','scarpa'].includes(str(result.tipoFoto))?str(result.tipoFoto):'',
         colori:str(result.colori||result.colore||result.colors),note:str(result.note),
         sku:str(result.sku||result.codice_articolo||result.style_code),
         tagliaEu:/^\d{2}([.,]5)?$/.test(str(result.tagliaEu||result.taglia||result.sizeEu||result.euSize))?str(result.tagliaEu||result.taglia||result.sizeEu||result.euSize).replace('.',','):'',
         confidence:['alta','media','bassa'].includes(str(result.confidence).toLowerCase())?str(result.confidence).toLowerCase():'bassa',
         uncertainFields:Array.isArray(result.uncertainFields)?result.uncertainFields.filter(x=>typeof x==='string').slice(0,5):[]};
     }
-    async function analyzeWithByokProvider(provider,base64Data,targetMode,kind='scarpa'){
+    async function analyzeWithByokProvider(provider,base64Data,targetMode,kind='auto'){
       const key=readAiKey();
       if(!key){openApiKeyModal();throw new Error('Chiave personale mancante: configurala o scegli il metodo senza chiave.')}
       let text='';
@@ -36,16 +42,16 @@
       const parsed=normalizeAiResult(ArchivioMigliorie.parseAiJson(text));
       if(imagesByMode[targetMode]===base64Data)applyAIData(parsed,targetMode,kind);
     }
-    async function analyzeOnDevice(base64Data,targetMode,reason,kind='scarpa'){
+    async function analyzeOnDevice(base64Data,targetMode,reason,kind='auto'){
       const status=document.getElementById(targetMode+'AiStatus');
       if(status)status.textContent=(reason?reason+' ':'')+'Ripiego sul telefono: leggo l’etichetta e confronto il tuo archivio. Ho compilato la nota: completa marca e modello, oppure riprova tra un minuto.';
       try{await runShoeOCR(targetMode,true)}catch{}
       const sku=document.getElementById(targetMode+'OcrSku')?.value||'';
-      applyAIData({marca:'',modello:'',categoria:'Casual / Altro',colori:'',note:(kind==='etichetta'?'Etichetta non leggibile: riprova da vicino con più luce, oppure completa i dati a mano.':'Riconoscimento automatico non riuscito'+(reason?' ('+reason+')':'')+': completa marca e modello oppure riprova tra un minuto.'),sku,tagliaEu:'',confidence:'bassa',uncertainFields:['marca','modello','colori']},targetMode,kind);
+      applyAIData({marca:'',modello:'',categoria:'',colori:'',note:'Riconoscimento automatico non riuscito'+(reason?' ('+reason+')':'')+': completa marca e modello oppure riprova tra un minuto.',sku,tagliaEu:'',confidence:'bassa',uncertainFields:['marca','modello','colori']},targetMode,kind);
       if(status)status.textContent=(reason?reason+' ':'')+'Ho compilato la nota: completa marca e modello, oppure riprova tra un minuto.';
       if(targetMode==='check'){const el=document.getElementById('recognitionProgress');if(el)el.textContent='Confronto sul telefono pronto. Completa marca e modello per il verdetto.';document.getElementById('checkResultContainer').classList.remove('hidden')}
     }
-    async function analyzeAutomatic(base64Data,targetMode,kind='scarpa'){
+    async function analyzeAutomatic(base64Data,targetMode,kind='auto'){
       const status=document.getElementById(targetMode+'AiStatus');
       if(status)status.textContent='Riconoscimento automatico in corso, nessuna chiave necessaria…';
       const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),60000);
@@ -56,11 +62,11 @@
       const diag=Array.isArray(d.attempts)&&d.attempts.length?' ['+d.attempts.map(a=>a.provider+' '+(a.status||a.reason)).join(', ')+']':'';
       if(!r.ok)throw new Error((d.code==='QUOTA'?(d.reason==='local_limit'?'troppe prove in un’ora, riprova più tardi':'servizi gratuiti momentaneamente pieni (429)'):d.code==='NOT_CONFIGURED'?'servizio da attivare':'servizio AI non disponibile, HTTP '+r.status)+diag);
       const parsed=normalizeAiResult(d.result||{});
-      if(!parsed.marca&&!parsed.modello&&!parsed.sku&&!parsed.tagliaEu)throw new Error(kind==='etichetta'?'etichetta non leggibile: riprova da vicino con più luce':'risultato vuoto dai servizi gratuiti'+diag);
+      if(!parsed.marca&&!parsed.modello&&!parsed.sku&&!parsed.tagliaEu)throw new Error('foto non leggibile: riprova da vicino con più luce'+diag);
       if(imagesByMode[targetMode]===base64Data)applyAIData(parsed,targetMode,kind);
       if(targetMode==='check'){const el=document.getElementById('recognitionProgress');if(el)el.textContent='Riconoscimento completato. Controlla il risultato.';document.getElementById('checkResultContainer').classList.remove('hidden')}
     }
-    async function analyzeShoeWithGemini(base64Data, targetMode, kind='scarpa') {
+    async function analyzeShoeWithGemini(base64Data, targetMode, kind='auto') {
       const provider = aiProvider(); const apiKey = provider==='gemini' ? readAiKey() : '';
       const cleanBase64 = base64Data.split(',')[1];
       const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(base64Data));
@@ -81,7 +87,7 @@
     }
     const geminiPending = new Map();
     const geminiResultCache = new Map();
-    async function performGeminiAnalysis(base64Data, targetMode, apiKey, cleanBase64, analysisKey, kind='scarpa') {
+    async function performGeminiAnalysis(base64Data, targetMode, apiKey, cleanBase64, analysisKey, kind='auto') {
       const analysisDeadline = Date.now() + 30000;
       const statusEl = document.getElementById(`${targetMode}ScanStatus`);
       const errorTextEl = document.getElementById(`${targetMode}ErrorText`);
@@ -93,16 +99,7 @@
         return;
       }
 
-      const promptInstructions = (kind==='etichetta' ? AI_PROMPT_ETICHETTA + ' Inoltre compila anche tagliaEu. ' : '') + `Sei un esperto di scarpe e di etichette di scatole. Leggi PRIMA tutte le scritte visibili sull'etichetta, incluse le diciture in inglese, i codici prodotto, i codici colore e il nome della colorway. Poi considera l'aspetto della scarpa, se visibile. Non inventare informazioni non leggibili. Rispondi SOLO con un oggetto JSON con queste chiavi:
-"marca": marca riportata sulla scatola (stringa, vuota se sconosciuta);
-"modello": nome commerciale esatto e versione, se leggibile (stringa);
-"categoria": una tra "Sport / Running", "Sneakers", "Eleganti", "Stivali", "Casual / Altro";
-"colori": elenco dei colori della variante, separati da virgola, traducendo i nomi in italiano se possibile (stringa);
-"sku": codice articolo del produttore (style code), NON EAN, UPC o seriale; vuoto se non leggibile (stringa);
-"note": altri dettagli dell'etichetta (stringa);
-"confidence": "alta", "media" o "bassa" secondo la leggibilità reale;
-"uncertainFields": elenco JSON dei nomi dei campi non certi.
-Se è visibile solo un'etichetta, privilegia i dati stampati. Se il codice colore è alfanumerico, non confonderlo con il colore visivo. Se un dato è incerto, lascialo vuoto.`;
+      const promptInstructions = AI_PROMPT;
       const requestBody = {
         contents: [{ parts: [{ text: promptInstructions }, { inlineData: { mimeType: 'image/jpeg', data: cleanBase64 } }] }],
         generationConfig: { temperature: 0, responseMimeType: 'application/json', maxOutputTokens: 1600 }
@@ -209,7 +206,8 @@ Se è visibile solo un'etichetta, privilegia i dati stampati. Se il codice color
               parsed = {
                 marca: str(result.marca || result.brand),
                 modello: str(result.modello || result.model),
-                categoria: allowed.find(cat => cat.toLowerCase() === str(result.categoria).toLowerCase()) || 'Casual / Altro',
+                categoria: allowed.find(cat => cat.toLowerCase() === str(result.categoria).toLowerCase()) || '',
+                tipoFoto: ['etichetta-scarpa','etichetta-scatola','scarpa'].includes(str(result.tipoFoto)) ? str(result.tipoFoto) : '',
                 colori: str(result.colori || result.colore || result.colors),
                 note: str(result.note),
                 sku: str(result.sku || result.codice_articolo || result.style_code),
@@ -222,7 +220,7 @@ Se è visibile solo un'etichetta, privilegia i dati stampati. Se il codice color
               continue;
             }
             if (!parsed.marca && !parsed.modello && !parsed.colori && !parsed.sku && !parsed.tagliaEu) {
-              lastErrorMsg = kind==='etichetta' ? 'Etichetta non leggibile: riprova da vicino con più luce.' : 'Nessuna informazione leggibile sulla scatola. Fotografa da vicino l’etichetta.';
+              lastErrorMsg = 'Foto non leggibile: riprova da vicino con più luce.';
               break;
             }
             localStorage.setItem('kicks_gemini_last_success_v2', currentModel);
@@ -262,7 +260,8 @@ Se è visibile solo un'etichetta, privilegia i dati stampati. Se il codice color
       const unknown=Array.isArray(data.uncertainFields)?data.uncertainFields.filter(x=>typeof x==='string').slice(0,5):[];
       el.textContent='Identificazione AI: affidabilità stimata '+confidence+'. '+(unknown.length?'Controlla: '+unknown.join(', ')+'.':'Controlla il risultato prima di salvare.');
     }
-    function applyAIData(data, targetMode, kind='scarpa') {
+    function applyAIData(data, targetMode, kind='auto') {
+      const isLabel = String(data.tipoFoto || '').startsWith('etichetta');
       showRecognitionConfidence(data,targetMode);
       const brand = data.marca || '';
       const model = data.modello || '';
@@ -279,10 +278,21 @@ Se è visibile solo un'etichetta, privilegia i dati stampati. Se il codice color
         document.getElementById('addNotes').value = notes;
         document.getElementById('addSku').value = sku;
         if (data.tagliaEu) document.getElementById('addShoeSize').value = data.tagliaEu;
-        if (kind === 'etichetta' && (brand || model || sku)) document.getElementById('addLabelNext').classList.remove('hidden');
+        else document.getElementById('addShoeSize').value = '';
+        // Solo i campi trovati dalla scansione restano visibili.
+        setAddFieldsVisibility([
+          ...(brand ? ['addBrand'] : []),
+          ...(model ? ['addModel'] : []),
+          ...(data.categoria ? ['addCategory'] : []),
+          ...(colorsStr ? ['addColors'] : []),
+          ...(data.tagliaEu ? ['addShoeSize'] : []),
+          ...(sku ? ['addSku'] : []),
+          ...(notes ? ['addNotes'] : [])
+        ]);
+        if (isLabel && (brand || model || sku)) document.getElementById('addLabelNext').classList.remove('hidden');
         // Finché la funzione server aggiornata non è deployata, la taglia
         // EU la legge l'OCR sul telefono dall'etichetta stessa.
-        if (kind === 'etichetta' && !data.tagliaEu && imagesByMode.add && !document.getElementById('addOcrText').value) void runShoeOCR('add', true);
+        if (isLabel && !data.tagliaEu && imagesByMode.add && !document.getElementById('addOcrText').value) void runShoeOCR('add', true);
         updateAddDuplicateNotice();
         if (!sku && !brand && !model && imagesByMode.add && !document.getElementById('addOcrText').value) {
           document.getElementById('addOcrStatus').textContent = 'SKU non rilevato: controllo OCR complementare in corso...';
@@ -299,7 +309,7 @@ Se è visibile solo un'etichetta, privilegia i dati stampati. Se il codice color
           size: data.tagliaEu || '',
           notes
         });
-        if (kind === 'etichetta' && !data.tagliaEu && imagesByMode.check && !document.getElementById('checkOcrText').value) void runShoeOCR('check', true);
+        if (isLabel && !data.tagliaEu && imagesByMode.check && !document.getElementById('checkOcrText').value) void runShoeOCR('check', true);
         if (!sku && !brand && !model && imagesByMode.check && !document.getElementById('checkOcrText').value) {
           document.getElementById('checkOcrStatus').textContent = 'SKU non rilevato: controllo OCR in corso...';
           void runShoeOCR('check', true);

@@ -20,36 +20,25 @@ const headers = {
   'Content-Type': 'application/json',
 };
 const reply = (status, body) => new Response(JSON.stringify(body), { status, headers });
-const PROMPT = `Sei il miglior esperto mondiale di riconoscimento scarpe da fotografia. La foto può mostrare una scarpa intera indossata o appoggiata, una coppia, un'etichetta o una scatola: identificala in ogni caso.
+// Prompt unico: l'AI identifica da sola il tipo di foto (etichetta
+// interna, etichetta della scatola o scarpa intera). Nessuna scelta
+// richiesta all'utente; input.modalita viene ignorato.
+const PROMPT = `La foto può mostrare: l'etichetta interna di una scarpa, l'etichetta esterna della sua scatola, oppure la scarpa intera (o una coppia, indossata o appoggiata). Prima identifica il tipo e mettilo in tipoFoto: "etichetta-scarpa", "etichetta-scatola" o "scarpa".
 
-Osserva con attenzione, in quest'ordine:
-1) SILHOUETTE e forma: profilo, altezza della tomaia (bassa/mid/alta), punta, tallone, spessore e forma della suola/intersuola, cuciture e pannelli.
-2) LOGHI e dettagli firma: swoosh Nike, tre strisce Adidas, N New Balance, stella Converse, banda Vans, formstrip Puma, logo Asics, eccetera; posizione, colore e forma del logo.
-3) MATERIALI e colori: pelle, mesh, scamosciato; colori di tomaia, logo, lacci e suola.
-4) SCRITTE visibili su scarpa, linguetta, etichetta o scatola (marca, modello, codice SKU/stile).
+Se è un'etichetta: leggi SOLO ciò che è stampato e realmente leggibile, senza inventare nulla e senza indovinare dalla forma.
+Se è la scarpa: riconosci marca e modello da silhouette, loghi e dettagli firma (swoosh Nike, tre strisce Adidas, N New Balance, stella Converse, banda Vans, formstrip Puma, logo Asics...), materiali e colori, confrontando con i modelli iconici più comuni (Nike Air Force 1/Air Max/Dunk/Jordan 1, Adidas Samba/Gazelle/Campus/Stan Smith/Ultraboost, New Balance 530/574/9060, Converse Chuck Taylor, Vans Old Skool/Knu Skool, Puma Suede/RS-X, Asics Gel-Kayano/NYC, Salomon XT-6, Hoka Clifton/Bondi, On Cloud, Skechers, Dr. Martens, Timberland). Non inventare codici SKU o taglie non visibili.
 
-Confronta con i modelli iconici più comuni e riconosciuti a vista, per esempio: Nike Air Force 1 (sneaker bassa bianca, swoosh laterale, suola spessa cucita con scritta AIR, punta perforata), Nike Air Max, Dunk, Jordan 1, Adidas Samba/Gazelle/Campus/Stan Smith/Ultraboost, New Balance 530/574/9060, Converse Chuck Taylor, Vans Old Skool/Knu Skool, Puma Suede/RS-X, Asics Gel-Kayano/NYC, Salomon XT-6, Hoka Clifton/Bondi, On Cloud, Skechers, Dr. Martens, Timberland. Se silhouette, logo e suola corrispondono a un modello iconico, dillo con confidence alta anche senza scritte leggibili: non limitarti a descrivere genericamente "sneaker bianca".
+Estrai solo i dati realmente trovati:
+- marca; modello (nome commerciale);
+- tagliaEu: taglia europea (es. "42,5"), solo se stampata/leggibile; se ci sono più taglie (US/UK/EU/CM) prendi EU o EUR;
+- sku: codice articolo/style code del produttore (es. CW2288-111, U9060GRY), NON EAN/UPC/codice a barre, solo se leggibile;
+- colori: colorway o colori visivi, in italiano;
+- categoria: una tra Sport / Running, Sneakers, Eleganti, Stivali, Casual / Altro, solo se deducibile con sicurezza, altrimenti vuota;
+- note: altri dati utili, in italiano, breve.
 
-Regole: non inventare codici SKU o varianti non visibili; se il modello esatto è incerto, indica il modello più probabile, confidence media o bassa e metti i campi incerti in uncertainFields. Marca e modello vanno sempre compilati con la migliore ipotesi motivata dagli indizi visivi, mai lasciati vuoti se la scarpa è visibile.
+Se un campo non è trovato, lascialo vuoto e metti il suo nome in uncertainFields. Se la foto non è leggibile affatto, lascia i campi vuoti e confidence "bassa".
 
-Rispondi SOLO con JSON valido, senza testo fuori dal JSON, con chiavi: marca, modello, categoria (Sport / Running|Sneakers|Eleganti|Stivali|Casual / Altro), colori, sku, note (indizi visivi usati, in italiano, breve), confidence (alta|media|bassa), uncertainFields (array).`;
-// Modalità etichetta (input.modalita === 'etichetta'): etichetta interna
-// della scarpa oppure etichetta esterna della scatola. Solo dati stampati
-// e leggibili, mai inventati; campi illeggibili vuoti + uncertainFields.
-const PROMPT_ETICHETTA = `La foto mostra un'etichetta: quella interna di una scarpa oppure quella esterna della sua scatola. Leggi SOLO ciò che è stampato e realmente leggibile, senza inventare nulla e senza indovinare dalla forma.
-
-Estrai:
-- marca: la marca stampata sull'etichetta;
-- modello: nome commerciale del modello, se stampato;
-- tagliaEu: taglia europea (es. "42,5"); se ci sono più taglie (US/UK/EU/CM) prendi quella indicata come EU o EUR;
-- sku: codice articolo/style code del produttore (es. CW2288-111, U9060GRY), NON EAN, UPC o codice a barre numerico;
-- colori: colorway stampata, tradotta in italiano se possibile;
-- categoria: una tra Sport / Running, Sneakers, Eleganti, Stivali, Casual / Altro (deducila solo se il modello è noto, altrimenti "Casual / Altro");
-- note: altri dati stampati utili, in italiano, breve.
-
-Se un campo non è leggibile, lascialo vuoto e metti il suo nome in uncertainFields. Se l'etichetta non è leggibile affatto, lascia tutti i campi vuoti e confidence "bassa".
-
-Rispondi SOLO con JSON valido, senza testo fuori dal JSON, con chiavi: marca, modello, tagliaEu, sku, colori, categoria, note, confidence (alta|media|bassa), uncertainFields (array).`;
+Rispondi SOLO con JSON valido, senza testo fuori dal JSON, con chiavi: "tipoFoto", "marca", "modello", "tagliaEu", "sku", "colori", "categoria", "note", "confidence" (alta|media|bassa), "uncertainFields" (array).`;
 const perIp = new Map();
 let day = '', dayCount = 0;
 function limited(ip) {
@@ -173,7 +162,7 @@ Deno.serve(async req => {
   if (!providers.length) return reply(503, { code: 'NOT_CONFIGURED' });
   let input;
   try { input = await req.json(); } catch { return reply(400, { code: 'INVALID_IMAGE' }); }
-  const prompt = input?.modalita === 'etichetta' ? PROMPT_ETICHETTA : PROMPT;
+  const prompt = PROMPT;
   const match = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(input?.image || ''));
   if (!match || match[2].length > 1600000) return reply(400, { code: 'INVALID_IMAGE' });
   const ip = (req.headers.get('x-forwarded-for') || 'unknown').split(',')[0].trim();

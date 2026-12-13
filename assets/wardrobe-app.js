@@ -31,34 +31,16 @@
     let addExtraImages = [];
     let editingImages = [];
     const imagesByMode = { add: null, check: null };
-    // Cosa si fotografa: 'scarpa' (intera) o 'etichetta' (interna o della scatola).
-    const photoKindByMode = { add: 'scarpa', check: 'scarpa' };
+    // Nessuna scelta del tipo di foto: l'AI capisce da sola se è
+    // etichetta della scarpa, etichetta della scatola o scarpa intera.
+    const photoKindByMode = { add: 'auto', check: 'auto' };
     let pendingShoePhotoAfterLabel = false;
-    function setPhotoKind(mode, kind) {
-      photoKindByMode[mode] = kind === 'etichetta' ? 'etichetta' : 'scarpa';
-    }
-    function choosePhotoKind(mode, kind) {
-      setPhotoKind(mode, kind === 'scarpa' ? 'scarpa' : 'etichetta');
-      const ids = {'etichetta-scarpa':mode+'KindEtichettaScarpa','etichetta-scatola':mode+'KindEtichettaScatola','scarpa':mode+'KindScarpa'};
-      for (const [k,id] of Object.entries(ids)) {
-        const btn=document.getElementById(id); if(!btn) continue;
-        const active=k===kind; btn.setAttribute('aria-pressed',String(active));
-        btn.className='w-full min-h-14 py-3 px-4 rounded-2xl border-2 text-base font-bold flex items-center justify-center gap-2 active:scale-95 transition '+(active?'border-lime-400 bg-slate-800 text-lime-300':'border-slate-700 bg-slate-900 text-slate-100');
-      }
-      const hint=document.getElementById(mode+'KindHint');
-      if(hint){hint.classList.add('hidden');hint.textContent='';}
-      setPhotoStage(mode, 'source');
-    }
-    function chooseAddPhotoKind(kind) { choosePhotoKind('add', kind); }
-    function chooseCheckPhotoKind(kind) { choosePhotoKind('check', kind); }
-    // Menu progressivo: prima solo cosa fotografare, poi solo
-    // Scatta/Galleria/A mano, i dati compaiono dopo la foto (o con A mano).
+    // Menu semplice: solo Scatta/Galleria/A mano, i dati compaiono
+    // dopo la foto (o con A mano).
     let preservePhotoStage = false;
     function setPhotoStage(mode, stage) {
       const show = (id, on) => document.getElementById(id)?.classList.toggle('hidden', !on);
-      show(mode + 'PhotoChoice', stage === 'kind');
-      show(mode + 'PhotoSubmenu', stage === 'source');
-      show(mode + 'KindHint', false);
+      show(mode + 'PhotoSubmenu', stage !== 'data');
       show(mode + 'DropZone', stage === 'data');
       if (mode === 'add') {
         show('addDataSection', stage === 'data');
@@ -70,12 +52,68 @@
       }
     }
     function resetPhotoFlow(mode) {
-      for (const id of ['EtichettaScarpa','EtichettaScatola','Scarpa']) {
-        document.getElementById(mode + 'Kind' + id)?.setAttribute('aria-pressed', 'false');
+      if (mode === 'add' && typeof showAllAddFields === 'function') showAllAddFields();
+      setPhotoStage(mode, 'source');
+    }
+    // Dopo la scansione si vedono solo i campi trovati: quelli non
+    // trovati (SKU, note, negozio, data, prezzo...) restano nascosti.
+    // Il pulsante "Aggiungi altri dati" li mostra tutti per completarli.
+    const ADD_FIELD_WRAPS = {
+      addBrand: 'addBrandWrap', addModel: 'addModelWrap',
+      addCategory: 'addCategoryWrap', addColors: 'addColorsWrap',
+      addShoeSize: 'addShoeSizeWrap', addShoePrice: 'addShoePriceWrap',
+      addPurchaseDate: 'addPurchaseDateWrap', addShoeStore: 'addShoeStoreWrap',
+      addSku: 'addSkuWrap', addNotes: 'addNotesWrap'
+    };
+    function setAddFieldsVisibility(foundIds) {
+      const showAll = !foundIds;
+      let anyHidden = false;
+      for (const [fieldId, wrapId] of Object.entries(ADD_FIELD_WRAPS)) {
+        const wrap = document.getElementById(wrapId);
+        const field = document.getElementById(fieldId);
+        if (!wrap || !field) continue;
+        const visible = showAll || foundIds.includes(fieldId);
+        wrap.classList.toggle('hidden', !visible);
+        if (!visible) anyHidden = true;
+        // Un campo obbligatorio nascosto non deve bloccare il salvataggio.
+        if (field.dataset.required === '1' || field.required) {
+          field.dataset.required = '1';
+          field.required = visible;
+        }
       }
-      setPhotoStage(mode, 'kind');
+      const groups = [
+        ['addPurchaseDetails', ['addShoeSize', 'addShoePrice', 'addPurchaseDate', 'addShoeStore']],
+        ['addOtherDetails', ['addSku', 'addNotes']]
+      ];
+      for (const [detailsId, fields] of groups) {
+        const details = document.getElementById(detailsId);
+        if (!details) continue;
+        const anyVisible = showAll || fields.some(id => foundIds.includes(id));
+        details.classList.toggle('hidden', !anyVisible);
+        if (anyVisible && !showAll) details.open = true;
+        if (showAll) details.open = false;
+      }
+      const row = document.getElementById('addCategoryColorsRow');
+      if (row) row.classList.toggle('hidden', !showAll && !foundIds.includes('addCategory') && !foundIds.includes('addColors'));
+      const help = document.getElementById('addFormHelp');
+      if (help) help.textContent = showAll
+        ? '* Campi obbligatori. La foto è facoltativa: puoi inserire i dati manualmente.'
+        : 'Dati trovati dalla foto: controllali prima di salvare.';
+      document.getElementById('addShowAllFields')?.classList.toggle('hidden', !anyHidden);
+    }
+    function showAllAddFields() { setAddFieldsVisibility(null); }
+    function revealAddField(fieldId) {
+      const wrap = document.getElementById(ADD_FIELD_WRAPS[fieldId] || '');
+      if (!wrap || !wrap.classList.contains('hidden')) return;
+      wrap.classList.remove('hidden');
+      const details = wrap.closest('details');
+      if (details) { details.classList.remove('hidden'); details.open = true; }
+      if (fieldId === 'addCategory' || fieldId === 'addColors') document.getElementById('addCategoryColorsRow')?.classList.remove('hidden');
+      const field = document.getElementById(fieldId);
+      if (field && field.dataset.required === '1') field.required = true;
     }
     function manualPhotoFlow(mode) {
+      if (mode === 'add') showAllAddFields();
       setPhotoStage(mode, 'data');
       document.getElementById('addBrand')?.focus();
     }
@@ -1103,7 +1141,7 @@
         output.classList.remove('hidden');
         const sku = suggestSkuFromOcr(text);
         const euSize = suggestEuSizeFromOcr(text);
-        if (euSize && mode === 'add' && !document.getElementById('addShoeSize').value) document.getElementById('addShoeSize').value = euSize;
+        if (euSize && mode === 'add' && !document.getElementById('addShoeSize').value) { document.getElementById('addShoeSize').value = euSize; revealAddField('addShoeSize'); }
         if (euSize && mode === 'check' && lastCheckedCandidate && !lastCheckedCandidate.size) evaluatePurchase({ ...lastCheckedCandidate, size: euSize });
         if (sku) {
           document.getElementById(mode + 'OcrSku').value = sku;
@@ -1123,6 +1161,7 @@
         const input = document.getElementById('addSku');
         if (input.value && normalizeSku(input.value) !== sku && !confirm('Sostituire lo SKU già individuato?')) return;
         input.value = sku;
+        revealAddField('addSku');
       } else {
         if (!lastCheckedCandidate) { alert('Completa prima il riconoscimento della scarpa, poi applica lo SKU OCR.'); return; }
         if (lastCheckedCandidate.sku && normalizeSku(lastCheckedCandidate.sku) !== sku && !confirm('Sostituire lo SKU rilevato?')) return;
@@ -1301,7 +1340,7 @@
     function processSelectedPhoto(file, mode) {
       setPhotoStage(mode, 'data');
       // L'etichetta ha testo piccolo: foto più grande per leggerla bene.
-      resizeImage(file, photoKindByMode[mode] === 'etichetta' ? 1024 : 560, async (base64Url) => {
+      resizeImage(file, 1024, async (base64Url) => {
         if (mode === 'add' && pendingShoePhotoAfterLabel) {
           // Foto della scarpa dopo l'etichetta: diventa l'immagine
           // d'archivio, l'etichetta resta tra le foto aggiuntive.
@@ -1434,6 +1473,15 @@
       document.getElementById('addNotes').value = candidate.notes || '';
       const category = document.getElementById('addCategory');
       if (candidate.category && [...category.options].some(option => option.value === candidate.category)) category.value = candidate.category;
+      setAddFieldsVisibility([
+        ...(candidate.brand ? ['addBrand'] : []),
+        ...(candidate.model ? ['addModel'] : []),
+        ...(candidate.category ? ['addCategory'] : []),
+        ...((Array.isArray(candidate.colors) ? candidate.colors.length : candidate.colors) ? ['addColors'] : []),
+        ...(candidate.size ? ['addShoeSize'] : []),
+        ...(candidate.sku ? ['addSku'] : []),
+        ...(candidate.notes ? ['addNotes'] : [])
+      ]);
       renderPhotoThumbnails('add');
       updateAddDuplicateNotice();
       preservePhotoStage = true;
