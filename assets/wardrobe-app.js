@@ -1744,7 +1744,7 @@
       const raw=String(value??document.getElementById('personalSize')?.value??'').trim().replace('.',',');
       if(raw&&!/^\d{2}([,.]5)?$/.test(raw)){showToast('Scrivi una taglia EU, es. 42,5');return''}
       try{raw?localStorage.setItem(PERSONAL_SIZE_KEY,raw):localStorage.removeItem(PERSONAL_SIZE_KEY)}catch{}
-      for(const id of['personalSize','promotionsPersonalSize']){const el=document.getElementById(id);if(el)el.value=raw}
+      for(const id of['personalSize']){const el=document.getElementById(id);if(el)el.value=raw}
       const st=document.getElementById('personalSizeStatus');if(st)st.textContent=raw?'Taglia salvata: EU '+raw:'Taglia rimossa.';
       document.dispatchEvent(new CustomEvent('personal-size-changed',{detail:{size:raw}}));return raw;
     }
@@ -1828,6 +1828,6 @@
     }
     document.addEventListener('DOMContentLoaded',()=>{
       const size=personalSize();
-      for(const id of['personalSize','promotionsPersonalSize']){const el=document.getElementById(id);if(el)el.value=size}
+      for(const id of['personalSize']){const el=document.getElementById(id);if(el)el.value=size}
       initOnboarding();
     },{once:true});

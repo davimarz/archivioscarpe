@@ -948,11 +948,6 @@
       if(favoritesButton)favoritesButton.addEventListener('click',()=>{
         favoritesOnly=!favoritesOnly;favoritesButton.setAttribute('aria-pressed',String(favoritesOnly));
         visiblePromotions=6;currentPromotionPage=1;rememberPromotions();renderPromotions();});
-      document.getElementById('savePromotionsSize')?.addEventListener('click',()=>{
-        const v=savePersonalSize(document.getElementById('promotionsPersonalSize')?.value||'');
-        const wanted=v?'EU '+v.replace(',','.'):'';
-        if([...sizeSelect.options].some(o=>o.value===wanted))sizeSelect.value=wanted;
-        visiblePromotions=6;rememberPromotions();renderPromotions();});
       document.addEventListener('personal-size-changed',e=>{
         const wanted=e.detail.size?'EU '+e.detail.size.replace(',','.'):'';
         if([...sizeSelect.options].some(o=>o.value===wanted))sizeSelect.value=wanted;});

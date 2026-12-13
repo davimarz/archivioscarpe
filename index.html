@@ -617,7 +617,7 @@
       </div>
       <div class="rounded-2xl bg-slate-900 border border-slate-800 p-3 space-y-2">
         <h3 class="font-semibold text-slate-100 text-sm">La mia taglia</h3>
-        <p class="help-text">Le offerte la usano di default. Puoi sempre cambiarla nei filtri.</p>
+        <p class="help-text">Le offerte la usano di default.</p>
         <label class="text-xs">Taglia EU <input id="personalSize" inputmode="decimal" placeholder="Es. 42,5" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 mt-1"></label>
         <button type="button" onclick="savePersonalSize()" class="install-cta">Salva taglia</button>
         <p id="personalSizeStatus" class="help-text" role="status"></p></div>
@@ -667,9 +667,10 @@
           </label>
           <label class="promotion-discount" for="promotionsForeignSizes"><input id="promotionsForeignSizes" type="checkbox"> Mostra taglie estere</label>
           <label class="promotion-discount" for="promotionsDiscount"><input id="promotionsDiscount" type="checkbox"> Solo scontati</label>
-          <label for="promotionsBrand">Marca
+          <label for="promotionsBrand">Offerte per marca
             <select id="promotionsBrand"><option value="">Tutte le marche</option></select>
           </label>
+          <a href="./offerte/" class="offer-tool" style="text-decoration:none;font-size:14px;padding:10px 12px">Vedi le pagine per marca</a>
           <label for="promotionsPrice">Fascia di prezzo
             <select id="promotionsPrice">
               <option value="all">Tutti i prezzi</option>
@@ -700,9 +701,7 @@
       </dialog>
       <div class="promotions-tools" aria-label="Strumenti offerte">
         <button type="button" id="favoritesOnly" aria-pressed="false">♥ Preferiti</button>
-        <label>La mia taglia <input id="promotionsPersonalSize" inputmode="decimal" placeholder="42,5" style="width:86px"></label>
-        <button type="button" id="savePromotionsSize">Usa questa taglia</button>
-        <a href="./offerte/" class="offer-tool" style="flex:none;padding:0 12px;text-decoration:none">Offerte per marca</a></div>
+      </div>
       <p id="favoritesAlert" class="favorites-alert" hidden role="status"></p>
       <p id="promotionsStatus" class="text-sm text-slate-600" role="status" tabindex="-1">Caricamento del catalogo…</p>
       <button type="button" id="promotionsRelax" hidden></button>
@@ -802,10 +801,10 @@
   <script src="./assets/master-core.js?v=9"></script>
   <script src="./assets/camera.js?v=2"></script>
   <script src="./assets/archive-storage.js?v=1"></script>
-  <script src="./assets/wardrobe-app.js?v=11"></script>
+  <script src="./assets/wardrobe-app.js?v=12"></script>
   <script src="./assets/gemini-app.js?v=5"></script>
 
   <script src="./assets/footwear.js?v=2"></script>
-  <script src="./assets/promotions-app.js?v=29"></script>
+  <script src="./assets/promotions-app.js?v=30"></script>
 </body>
 </html>
