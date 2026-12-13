@@ -287,7 +287,7 @@
     #view-archive #personalArchiveCard>div:first-child{flex-wrap:wrap}
     #view-archive #archiveSearchPanel{padding:0}
     #view-archive #emptyArchiveMsg:not(.hidden){padding-bottom:16px}
-    .promotion-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
+    .promotion-toolbar{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;gap:8px}
     .promotion-toolbar input{min-width:0}
     #promotionsFilterOpen,#promotionsRelax{padding:0 12px;border:1px solid #304c40;border-radius:8px}
     #promotionsFilterDialog{position:fixed;inset:auto 0 0;margin:0 auto;width:min(100%,520px);max-width:none;max-height:85vh;max-height:85dvh;padding:0;border:1px solid #304c40;border-radius:16px 16px 0 0;background:#fff;color:#14291f}
@@ -305,7 +305,7 @@
     @media(min-width:640px){#promotionsFilterDialog{inset:0;margin:auto;border-radius:16px}}
 </style>
   <link rel="stylesheet" href="./assets/camera.css">
-  <link rel="stylesheet" href="./assets/guardaroba.css?v=18">
+  <link rel="stylesheet" href="./assets/guardaroba.css?v=19">
   <link rel="stylesheet" href="./assets/migliorie.css?v=6">
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans pb-32">
@@ -654,7 +654,6 @@
       <div class="promotion-toolbar">
         <label class="sr-only" for="promotionsSearch">Cerca offerte</label>
         <input id="promotionsSearch" type="search" placeholder="Cerca offerte…" autocomplete="off" aria-controls="promotionsGrid">
-        <button type="button" id="promotionsFilterOpen" aria-haspopup="dialog" disabled>Filtri</button>
       </div>
       <div class="promotion-questions" aria-label="Domande iniziali per trovare la tua offerta">
         <div class="promotion-question" id="promotionsSizeLabel" hidden>
@@ -687,6 +686,7 @@
         </div>
         <div class="promotion-discount-bands" role="group" aria-labelledby="promotionsDiscountQuestion">
           <span id="promotionsDiscountQuestion" class="promotion-discount-question">Quanto sconto vuoi?</span>
+          <span class="promotion-discount-note">di base già minimo 40%</span>
           <label class="promotion-discount" for="promotionsDiscount50"><input id="promotionsDiscount50" type="checkbox" value="50"> 50%</label>
           <label class="promotion-discount" for="promotionsDiscount60"><input id="promotionsDiscount60" type="checkbox" value="60"> 60%</label>
           <label class="promotion-discount" for="promotionsDiscountOltre"><input id="promotionsDiscountOltre" type="checkbox" value="oltre"> Oltre</label>
@@ -702,28 +702,6 @@
           <input id="promotionsQuestionSearch" type="search" autocomplete="off" placeholder="Scrivi per cercare…">
         </label>
         <div id="promotionsQuestionOptions" class="promotion-question-options"></div>
-      </dialog>
-      <dialog id="promotionsFilterDialog" aria-labelledby="promotionsFilterTitle">
-        <div class="promotion-filter-header">
-          <h3 id="promotionsFilterTitle" class="font-bold">Filtri</h3>
-          <button type="button" id="promotionsFilterClose" aria-label="Chiudi filtri">×</button>
-        </div>
-        <div class="promotion-sort-controls promotion-filter-fields">
-          <label class="promotion-discount" for="promotionsForeignSizes"><input id="promotionsForeignSizes" type="checkbox"> Mostra taglie estere</label>
-          <a href="./offerte/" class="offer-tool" style="text-decoration:none;font-size:14px;padding:10px 12px">Vedi le pagine per marca</a>
-          <label for="promotionsPrice">Fascia di prezzo
-            <select id="promotionsPrice">
-              <option value="all">Tutti i prezzi</option>
-              <option value="low">Sotto 50 €</option>
-              <option value="mid">Da 50 a 150 €</option>
-              <option value="high">Oltre 150 €</option>
-            </select>
-          </label>
-        </div>
-        <div class="promotion-filter-actions">
-          <button type="button" id="promotionsReset">Azzera</button>
-          <button type="button" id="promotionsApply" aria-live="polite">Mostra risultati</button>
-        </div>
       </dialog>
       <div class="promotions-tools" aria-label="Strumenti offerte">
         <button type="button" id="favoritesOnly" aria-pressed="false">♥ Preferiti</button>
@@ -838,6 +816,6 @@
   <script src="./assets/gemini-app.js?v=5"></script>
 
   <script src="./assets/footwear.js?v=2"></script>
-  <script src="./assets/promotions-app.js?v=35"></script>
+  <script src="./assets/promotions-app.js?v=36"></script>
 </body>
 </html>

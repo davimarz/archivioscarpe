@@ -482,10 +482,9 @@
       const sortSelect = document.getElementById('promotionsSort');
       const searchInput = document.getElementById('promotionsSearch');
       const sizeSelect = document.getElementById('promotionsSize');
-      const foreignSizes = document.getElementById('promotionsForeignSizes');
+      const foreignSizes = { checked: false }; // pulsante Filtri rimosso: niente taglie estere
       const typeSelect = document.getElementById('promotionsType');
       const audienceSelect = document.getElementById('promotionsAudience');
-      const resetButton = document.getElementById('promotionsReset');
       const brandAliases = new Map([
         ['hoka one one', 'hoka'], ['hey dude', 'heydude'], ['birkestock', 'birkenstock']
       ]);
@@ -508,7 +507,6 @@
       };
       const promotionAudience = product => {
         const title = normalize(product.name);
-        if (/\bunisex\b/.test(title)) return 'Unisex';
         if (/\b(bambin\w*|kids|junior)\b/.test(title)) return 'Bambini';
         if (/\b(donna|women|woman|femminile)\b/.test(title)) return 'Donna';
         if (/\b(uomo|men|man|maschile)\b/.test(title)) return 'Uomo';
@@ -520,11 +518,8 @@
         select.value = entries.includes(selected) ? selected : '';
         document.getElementById(labelId).hidden = entries.length === 0;
       }
-      const filterDialog = document.getElementById('promotionsFilterDialog');
-      const filterOpen = document.getElementById('promotionsFilterOpen');
-      const applyButton = document.getElementById('promotionsApply');
       const relaxButton = document.getElementById('promotionsRelax');
-      const priceSelect = document.getElementById('promotionsPrice');
+      const priceSelect = { value: 'all' }; // fascia prezzo solo da hash, nessun pulsante Filtri
       const discountInputs = [...document.querySelectorAll('.promotion-discount-bands input[type="checkbox"]')];
       const selectedDiscountBands = () => discountInputs.filter(input => input.checked).map(input => input.value);
       const setDiscountBands = bands => discountInputs.forEach(input => { input.checked = Array.isArray(bands) && bands.includes(input.value); });
@@ -803,7 +798,7 @@
           a.localeCompare(b, 'it', { numeric: true, sensitivity: 'base' }));
         renderSizeOptions();
         updateSelect(typeSelect, 'promotionsTypeLabel', values(promotionType), 'Tutte le tipologie');
-        updateSelect(audienceSelect, 'promotionsAudienceLabel', ['Uomo', 'Donna', 'Bambini', 'Unisex'].filter(audience => products.some(product => promotionAudience(product) === audience)), 'Tutti');
+        updateSelect(audienceSelect, 'promotionsAudienceLabel', ['Uomo', 'Donna', 'Bambini'].filter(audience => products.some(product => promotionAudience(product) === audience)), 'Tutti');
       }
       function renderPageNavigation(total) {
         const loadedPages = Math.ceil(Math.min(visiblePromotions, total) / PROMOTIONS_PAGE_SIZE);
@@ -875,7 +870,6 @@
         grid.append(fragment);
         const [size, brand, price, type, audience, , discountBands] = draftSnapshot || readFilters();
         const count = [size, brand, price !== 'all', type, audience, discountBands?.length].filter(Boolean).length;
-        filterOpen.textContent = count ? 'Filtri · ' + count : 'Filtri';
         status.textContent = shown.length
           ? shown.length + ' prodotti su ' + products.length
           : 'Nessuna offerta corrisponde a questi filtri.';
@@ -901,12 +895,11 @@
           const complete = catalog.ended();
           promotionsReady = true;
           if (complete) populatePromotionFilters();
-          filterOpen.disabled = !complete;
           const saved = previousPromotionState;
           previousPromotionState = null;
           const restore = saved?.hash === location.hash && Array.isArray(saved.filters);
           if (restore) {
-            foreignSizes.checked = saved.foreignSizes === true;
+            foreignSizes.checked = false;
             renderSizeOptions();
             [searchInput, brandSelect, sizeSelect, typeSelect, audienceSelect, sortSelect].forEach((input, index) => {
               const value = saved.filters[index];
@@ -918,7 +911,7 @@
           }
           if (!restore) {
             try{const savedFilters=JSON.parse(localStorage.getItem(FILTERS_KEY)||'null');
-              if(savedFilters){foreignSizes.checked=savedFilters.foreignSizes===true;renderSizeOptions();
+              if(savedFilters){foreignSizes.checked=false;renderSizeOptions();
                 [searchInput,brandSelect,sizeSelect,typeSelect,audienceSelect,sortSelect].forEach((input,i)=>{const v=savedFilters.filters?.[i];
                   if(typeof v==='string'&&(!input.options||[...input.options].some(o=>o.value===v)))input.value=v;});
                 setDiscountBands(savedFilters.discountBands);favoritesOnly=savedFilters.favoritesOnly===true;}
@@ -938,7 +931,6 @@
             await readUntil(ended => ended);
             if (current !== promotionLoad) return;
             populatePromotionFilters();
-            filterOpen.disabled = false;
             announcePriceDrops();
             grid.replaceChildren();
             renderPromotions();
@@ -967,39 +959,14 @@
         promotionScroll = 0;
         if (!document.getElementById('view-promotions').classList.contains('hidden')) selectPromotionBand();
       }
-      function updatePreview() {
-        const count = promotionPool(true).length;
-        applyButton.textContent = count === 1 ? 'Mostra 1 risultato' : 'Mostra ' + count + ' risultati';
-      }
-      filterOpen.addEventListener('click', () => {
-        draftSnapshot = readFilters();
-        updatePreview();
-        filterDialog.showModal();
-      });
-      function dismissFilters() {
-        if (draftSnapshot) restoreFilters(draftSnapshot);
-        draftSnapshot = null;
-        filterDialog.close();
-      }
-      document.getElementById('promotionsFilterClose').addEventListener('click', dismissFilters);
-      filterDialog.addEventListener('cancel', event => {
-        event.preventDefault();
-        dismissFilters();
-      });
-      foreignSizes.addEventListener('change', renderSizeOptions);
       sortSelect.addEventListener('change', () => { draftSnapshot = null; selectPromotionBand(); });
       // Domande iniziali (misura, sesso, tipologia, marca, sconto): si applicano subito.
       [sizeSelect, audienceSelect, typeSelect, brandSelect, ...discountInputs].forEach(input =>
         input.addEventListener('change', () => { draftSnapshot = null; selectPromotionBand(); }));
-      filterDialog.addEventListener('change', updatePreview);
       function resetFilters() {
         restoreFilters(['', '', 'all', '', '', 'discount', []]);
         syncQuestionButtons();
       }
-      resetButton.addEventListener('click', () => {
-        resetFilters();
-        updatePreview();
-      });
       function applyFilters() {
         const band = priceSelect.value;
         history.replaceState(null, '', awinCatalog.promotionRoutes[band]);
@@ -1008,11 +975,6 @@
         status.focus({ preventScroll: true });
         window.scrollTo({ top: 0, behavior: 'instant' });
       }
-      applyButton.addEventListener('click', () => {
-        draftSnapshot = null;
-        filterDialog.close();
-        applyFilters();
-      });
       relaxButton.addEventListener('click', () => {
         if (sizeSelect.value) sizeSelect.value = '';
         else { searchInput.value = ''; resetFilters(); }
@@ -1040,7 +1002,6 @@
       document.addEventListener('promotions-open', openPromotions);
       function openAddress() {
         if (questionDialog.open) questionDialog.close();
-        if (filterDialog.open) dismissFilters();
         const band = awinCatalog.promotionBandFromHash(location.hash);
         if (band) {
           changePromotionBand(band);

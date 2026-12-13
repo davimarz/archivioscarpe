@@ -13,11 +13,9 @@ test('Offerte: niente La mia taglia né Usa questa taglia, resta Preferiti', () 
   assert.match(html, /id="personalSize"/);
 });
 
-test('Marca è una domanda iniziale, pagine per marca restano nei Filtri', () => {
-  const questions = promotions.slice(promotions.indexOf('class="promotion-questions"'), promotions.indexOf('id="promotionsFilterDialog"'));
+test('Marca è una domanda iniziale, pulsante Filtri tolto', () => {
+  const questions = promotions.slice(promotions.indexOf('class="promotion-questions"'), promotions.indexOf('id="promotionsQuestionDialog"'));
   assert.match(questions, /Quale marca\?/);
   assert.match(questions, /id="promotionsBrand"/);
-  const dialog = promotions.slice(promotions.indexOf('id="promotionsFilterDialog"'), promotions.indexOf('class="promotions-tools"'));
-  assert.match(dialog, /href="\.\/offerte\/"/);
-  assert.doesNotMatch(dialog, /id="promotionsBrand"/);
+  assert.doesNotMatch(promotions, /id="promotionsFilterOpen"|id="promotionsFilterDialog"/);
 });
