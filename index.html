@@ -420,13 +420,7 @@
       <div id="checkPhotoPanel" class="mode-panel space-y-3">
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 text-center space-y-4">
           <p id="checkAiStatus" class="hidden" role="status"></p>
-        <div id="checkPhotoChoice" class="space-y-2.5" role="group" aria-label="Cosa vuoi confrontare">
-          <button type="button" id="checkKindEtichettaScarpa" aria-pressed="false" onclick="chooseCheckPhotoKind('etichetta-scarpa')" class="w-full min-h-14 py-3 px-4 rounded-2xl border-2 border-slate-700 bg-slate-900 text-slate-100 text-base font-bold flex items-center justify-center gap-2 active:scale-95 transition">🏷️ Etichetta scarpa</button>
-          <button type="button" id="checkKindEtichettaScatola" aria-pressed="false" onclick="chooseCheckPhotoKind('etichetta-scatola')" class="w-full min-h-14 py-3 px-4 rounded-2xl border-2 border-slate-700 bg-slate-900 text-slate-100 text-base font-bold flex items-center justify-center gap-2 active:scale-95 transition">📦 Etichetta scatola</button>
-          <button type="button" id="checkKindScarpa" aria-pressed="false" onclick="chooseCheckPhotoKind('scarpa')" class="w-full min-h-14 py-3 px-4 rounded-2xl border-2 border-slate-700 bg-slate-900 text-slate-100 text-base font-bold flex items-center justify-center gap-2 active:scale-95 transition">👟 Scarpa</button>
-        </div>
-        <p id="checkKindHint" class="help-text text-left hidden"></p>
-        <div id="checkPhotoSubmenu" class="hidden space-y-2.5">
+        <div id="checkPhotoSubmenu" class="space-y-2.5">
           <button type="button" onclick="captureMasterPhoto('check')" class="w-full min-h-14 py-3 px-4 bg-amber-500 text-slate-950 text-base font-bold rounded-2xl flex items-center justify-center gap-2 active:scale-95 transition">📷 Scatta</button>
           <button type="button" onclick="document.getElementById('checkGalleryInput').click()" class="w-full min-h-14 py-3 px-4 bg-slate-800 text-slate-100 text-base font-bold rounded-2xl border border-slate-700 flex items-center justify-center gap-2 active:scale-95 transition">🖼️ Galleria</button>
           <button type="button" id="searchFromCompare" onclick="focusArchiveSearch()" class="w-full min-h-14 py-3 px-4 bg-slate-900 text-slate-100 text-base font-bold rounded-2xl border border-slate-600 flex items-center justify-center gap-2 active:scale-95 transition">✏️ A mano</button>
@@ -505,13 +499,7 @@
         </div>
 
           <p id="addAiStatus" class="hidden" role="status"></p>
-        <div id="addPhotoChoice" class="space-y-2.5" role="group" aria-label="Cosa vuoi fotografare">
-          <button type="button" id="addKindEtichettaScarpa" aria-pressed="false" onclick="chooseAddPhotoKind('etichetta-scarpa')" class="w-full min-h-14 py-3 px-4 rounded-2xl border-2 border-slate-700 bg-slate-900 text-slate-100 text-base font-bold flex items-center justify-center gap-2 active:scale-95 transition">🏷️ Etichetta scarpa</button>
-          <button type="button" id="addKindEtichettaScatola" aria-pressed="false" onclick="chooseAddPhotoKind('etichetta-scatola')" class="w-full min-h-14 py-3 px-4 rounded-2xl border-2 border-slate-700 bg-slate-900 text-slate-100 text-base font-bold flex items-center justify-center gap-2 active:scale-95 transition">📦 Etichetta scatola</button>
-          <button type="button" id="addKindScarpa" aria-pressed="false" onclick="chooseAddPhotoKind('scarpa')" class="w-full min-h-14 py-3 px-4 rounded-2xl border-2 border-slate-700 bg-slate-900 text-slate-100 text-base font-bold flex items-center justify-center gap-2 active:scale-95 transition">👟 Scarpa</button>
-        </div>
-        <p id="addKindHint" class="help-text text-left hidden"></p>
-        <div id="addPhotoSubmenu" class="hidden space-y-2.5">
+        <div id="addPhotoSubmenu" class="space-y-2.5">
           <button type="button" onclick="captureMasterPhoto('add')" class="w-full min-h-14 py-3 px-4 bg-amber-500 text-slate-950 text-base font-bold rounded-2xl flex items-center justify-center gap-2 active:scale-95 transition">📷 Scatta</button>
           <button type="button" onclick="document.getElementById('addGalleryInput').click()" class="w-full min-h-14 py-3 px-4 bg-slate-800 text-slate-100 text-base font-bold rounded-2xl border border-slate-700 flex items-center justify-center gap-2 active:scale-95 transition">🖼️ Galleria</button>
           <button type="button" id="addManually" onclick="manualPhotoFlow('add')" class="w-full min-h-14 py-3 px-4 bg-slate-900 text-slate-100 text-base font-bold rounded-2xl border border-slate-600 flex items-center justify-center gap-2 active:scale-95 transition">✏️ A mano</button>
@@ -574,18 +562,18 @@
           <div id="addExtraPhotosPreview" class="flex flex-wrap gap-2"></div>
         </details>
         <form id="addShoeForm" oninput="updateAddDuplicateNotice()" onsubmit="saveShoe(event)" class="space-y-3 text-left pt-2 border-t border-slate-800">
-          <p class="help-text">* Campi obbligatori. La foto è facoltativa: puoi inserire i dati manualmente.</p>
+          <p class="help-text" id="addFormHelp">* Campi obbligatori. La foto è facoltativa: puoi inserire i dati manualmente.</p>
           <div id="addDuplicateNotice" class="hidden" role="status" aria-live="polite"></div>
-          <div>
+          <div id="addBrandWrap">
             <label for="addBrand" class="text-xs font-semibold text-slate-300 block mb-1">Marca <span aria-hidden="true">*</span></label>
             <input type="text" id="addBrand" required placeholder="es. Asics, Nike, New Balance..." class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-amber-500">
           </div>
-          <div>
+          <div id="addModelWrap">
             <label for="addModel" class="text-xs font-semibold text-slate-300 block mb-1">Modello <span aria-hidden="true">*</span></label>
             <input type="text" id="addModel" required placeholder="es. Novablast 6, Gel-Kayano, Dunk..." class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-amber-500">
           </div>
-          <div class="grid grid-cols-2 gap-3">
-            <div>
+          <div class="grid grid-cols-2 gap-3" id="addCategoryColorsRow">
+            <div id="addCategoryWrap">
               <label for="addCategory" class="text-xs font-semibold text-slate-300 block mb-1">Categoria</label>
               <select id="addCategory" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2 text-sm text-slate-200 focus:outline-none focus:border-amber-500">
                 <option value="Sport / Running">Sport / Running</option>
@@ -595,20 +583,21 @@
                 <option value="Casual / Altro">Casual / Altro</option>
               </select>
             </div>
-            <div>
+            <div id="addColorsWrap">
               <label for="addColors" class="text-xs font-semibold text-slate-300 block mb-1">Colori <span aria-hidden="true">*</span></label>
               <input type="text" id="addColors" required placeholder="es. Nero, Azzurro Artico" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-amber-500">
             </div>
           </div>
-          <details class="rounded-xl border border-slate-700 p-3"><summary class="text-xs cursor-pointer font-semibold">Dati acquisto (facoltativi)</summary><div class="grid grid-cols-2 gap-2 mt-3"><label class="text-xs">Taglia EU<input id="addShoeSize" type="text" maxlength="20" placeholder="42,5" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2"></label><label class="text-xs">Prezzo €<input id="addShoePrice" type="number" min="0" step="0.01" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2"></label><label class="text-xs">Data acquisto<input id="addPurchaseDate" type="date" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2"></label><label class="text-xs">Negozio<input id="addShoeStore" type="text" maxlength="120" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2"></label></div></details>
-<details class="rounded-xl border border-slate-700 p-3"><summary class="cursor-pointer text-xs font-semibold text-slate-300 py-2">Altri dettagli (facoltativi)</summary><div class="space-y-3 pt-3"><div><label for="addSku" class="block text-xs text-slate-300 mb-1">Codice articolo / SKU (facoltativo)</label><input id="addSku" type="text" maxlength="80" placeholder="Es. U9060GRY" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100"></div>
-          <div>
+          <details id="addPurchaseDetails" class="rounded-xl border border-slate-700 p-3"><summary class="text-xs cursor-pointer font-semibold">Dati acquisto (facoltativi)</summary><div class="grid grid-cols-2 gap-2 mt-3"><label class="text-xs" id="addShoeSizeWrap">Taglia EU<input id="addShoeSize" type="text" maxlength="20" placeholder="42,5" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2"></label><label class="text-xs" id="addShoePriceWrap">Prezzo €<input id="addShoePrice" type="number" min="0" step="0.01" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2"></label><label class="text-xs" id="addPurchaseDateWrap">Data acquisto<input id="addPurchaseDate" type="date" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2"></label><label class="text-xs" id="addShoeStoreWrap">Negozio<input id="addShoeStore" type="text" maxlength="120" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2"></label></div></details>
+<details id="addOtherDetails" class="rounded-xl border border-slate-700 p-3"><summary class="cursor-pointer text-xs font-semibold text-slate-300 py-2">Altri dettagli (facoltativi)</summary><div class="space-y-3 pt-3"><div id="addSkuWrap"><label for="addSku" class="block text-xs text-slate-300 mb-1">Codice articolo / SKU (facoltativo)</label><input id="addSku" type="text" maxlength="80" placeholder="Es. U9060GRY" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100"></div>
+          <div id="addNotesWrap">
             <label for="addNotes" class="text-xs font-semibold text-slate-300 block mb-1">Note & Dettagli particolari</label>
             <input type="text" id="addNotes" placeholder="es. Intersuola FF Turbo2" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-amber-500">
           </div>
 
           </div></details>
 
+          <button type="button" id="addShowAllFields" onclick="showAllAddFields()" class="hidden w-full min-h-11 py-2.5 rounded-xl border border-slate-600 text-slate-200 text-sm font-bold active:scale-95 transition">＋ Aggiungi altri dati</button>
           <button type="submit" class="w-full min-h-12 py-3 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-bold rounded-xl shadow-lg shadow-amber-500/20 active:scale-95 transition flex items-center justify-center gap-2 mt-2">
             <i class="fa-solid fa-floppy-disk"></i> Salva nel Guardaroba
           </button>
@@ -781,7 +770,7 @@
       <p class="simple-guide-intro">Archivio Scarpe è <strong>gratis</strong>. Ecco come si usa, in pochi passi.</p>
       <ol class="simple-guide-steps">
         <li><strong>➕ Tocca il + in basso</strong><span>In basso trovi solo tre tasti: <b>Armadio</b>, <b>+</b> al centro e <b>Offerte</b>. Tocca il + e scegli <b>Aggiungi</b> o <b>Confronta</b>.</span></li>
-        <li><strong>📷 Scegli cosa fotografare</strong><span>Trovi tre pulsanti brevi: <b>Etichetta scarpa</b>, <b>Etichetta scatola</b> o <b>Scarpa</b>. Poi scegli <b>Scatta</b>, <b>Galleria</b> o <b>A mano</b>: i dati compaiono solo dopo la foto. L'app scrive da sola marca e modello: non serve nessuna chiave.</span></li>
+        <li><strong>📷 Fai una foto</strong><span>Trovi tre pulsanti brevi: <b>Scatta</b>, <b>Galleria</b> o <b>A mano</b>. Fotografa la scarpa, la sua etichetta o l'etichetta della scatola: l'app capisce da sola cosa hai fotografato. I dati compaiono solo dopo la foto, e vedi solo quelli trovati: gli altri restano nascosti. Non serve nessuna chiave.</span></li>
         <li><strong>🚦 Guarda il colore</strong><span>🟢 <b>Verde:</b> non ce l'hai.<br>🟠 <b>Arancione:</b> ne hai una simile.<br>🔴 <b>Rosso:</b> ce l'hai già uguale.</span></li>
         <li><strong>💾 Memorizza</strong><span>Se il pulsante è verde o arancione, toccalo per salvare la scarpa. Controlla marca, modello e taglia, poi conferma. Le tue scarpe restano in <b>Armadio</b>.</span></li>
         <li><strong>🏷️ Cerca le offerte</strong><span>In <b>Armadio</b> la barra delle offerte scorre da sola: puoi anche scorrerla con il dito. Oppure tocca <b>Offerte</b> in basso: trovi solo sconti veri, di almeno il <b>40%</b>. Tocca una scarpa per andare al negozio e comprarla.</span></li>
@@ -813,8 +802,8 @@
   <script src="./assets/master-core.js?v=9"></script>
   <script src="./assets/camera.js?v=2"></script>
   <script src="./assets/archive-storage.js?v=1"></script>
-  <script src="./assets/wardrobe-app.js?v=10"></script>
-  <script src="./assets/gemini-app.js?v=4"></script>
+  <script src="./assets/wardrobe-app.js?v=11"></script>
+  <script src="./assets/gemini-app.js?v=5"></script>
 
   <script src="./assets/footwear.js?v=2"></script>
   <script src="./assets/promotions-app.js?v=29"></script>
