@@ -46,11 +46,39 @@
         btn.className='w-full min-h-14 py-3 px-4 rounded-2xl border-2 text-base font-bold flex items-center justify-center gap-2 active:scale-95 transition '+(active?'border-lime-400 bg-slate-800 text-lime-300':'border-slate-700 bg-slate-900 text-slate-100');
       }
       const hint=document.getElementById(mode+'KindHint');
-      if(hint){hint.classList.remove('hidden');hint.textContent=kind==='scarpa'?'Foto della scarpa intera, di lato.':kind==='etichetta-scatola'?"Foto all'etichetta della scatola, da vicino e con buona luce.":"Foto all'etichetta interna della scarpa, da vicino e con buona luce.";}
-      document.getElementById(mode+'PhotoSubmenu')?.classList.remove('hidden');
+      if(hint){hint.classList.add('hidden');hint.textContent='';}
+      setPhotoStage(mode, 'source');
     }
     function chooseAddPhotoKind(kind) { choosePhotoKind('add', kind); }
     function chooseCheckPhotoKind(kind) { choosePhotoKind('check', kind); }
+    // Menu progressivo: prima solo cosa fotografare, poi solo
+    // Scatta/Galleria/A mano, i dati compaiono dopo la foto (o con A mano).
+    let preservePhotoStage = false;
+    function setPhotoStage(mode, stage) {
+      const show = (id, on) => document.getElementById(id)?.classList.toggle('hidden', !on);
+      show(mode + 'PhotoChoice', stage === 'kind');
+      show(mode + 'PhotoSubmenu', stage === 'source');
+      show(mode + 'KindHint', false);
+      show(mode + 'DropZone', stage === 'data');
+      if (mode === 'add') {
+        show('addDataSection', stage === 'data');
+        if (stage !== 'data') show('addLabelNext', false);
+      } else {
+        show('checkDetailed', stage === 'data');
+        show('recognitionProgress', stage === 'data');
+        if (stage !== 'data') show('checkResultContainer', false);
+      }
+    }
+    function resetPhotoFlow(mode) {
+      for (const id of ['EtichettaScarpa','EtichettaScatola','Scarpa']) {
+        document.getElementById(mode + 'Kind' + id)?.setAttribute('aria-pressed', 'false');
+      }
+      setPhotoStage(mode, 'kind');
+    }
+    function manualPhotoFlow(mode) {
+      setPhotoStage(mode, 'data');
+      document.getElementById('addBrand')?.focus();
+    }
     function captureShoeAfterLabel() {
       pendingShoePhotoAfterLabel = true;
       document.getElementById('addLabelNext').classList.add('hidden');
@@ -483,6 +511,8 @@
           btn.setAttribute('aria-current', t === tabId ? 'page' : 'false');
         }
       });
+      if ((tabId === 'add' || tabId === 'check') && !preservePhotoStage) resetPhotoFlow(tabId);
+      preservePhotoStage = false;
       if (tabId === 'archive') { updateQuickSearchResults(); document.dispatchEvent(new Event('archive-open')); }
       if (tabId === 'promotions' && !promotionsWasOpen) document.dispatchEvent(new Event('promotions-open'));
       updatePhotoAiStatus();
@@ -1269,6 +1299,7 @@
     }
 
     function processSelectedPhoto(file, mode) {
+      setPhotoStage(mode, 'data');
       // L'etichetta ha testo piccolo: foto più grande per leggerla bene.
       resizeImage(file, photoKindByMode[mode] === 'etichetta' ? 1024 : 560, async (base64Url) => {
         if (mode === 'add' && pendingShoePhotoAfterLabel) {
@@ -1377,6 +1408,7 @@
       addExtraImages = [];
       document.getElementById('addExtraPhotosInput').value = '';
       renderPhotoThumbnails('add');
+      resetPhotoFlow('add');
       showToast('Scarpa salvata nell’archivio.');
       switchTab('archive');
     }
@@ -1404,7 +1436,9 @@
       if (candidate.category && [...category.options].some(option => option.value === candidate.category)) category.value = candidate.category;
       renderPhotoThumbnails('add');
       updateAddDuplicateNotice();
+      preservePhotoStage = true;
       switchTab('add');
+      setPhotoStage('add', 'data');
     }
 
     function completeCheckedShoe() {
