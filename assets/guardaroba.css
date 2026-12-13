@@ -596,3 +596,8 @@ body > header .brand-mark{width:56px !important;height:56px !important}
 @media (min-width:641px){
   #shoesGrid > .shoe-card{grid-template-columns:48% minmax(0,1fr) !important}
 }
+
+.promotion-discount-bands{display:flex;flex-wrap:wrap;gap:8px 16px;border:0;padding:0;margin:0}
+.promotion-discount-bands legend{font-weight:600;margin-bottom:4px;width:100%}
+.promotions-sort{display:flex;align-items:center;gap:8px;font-weight:600;flex:1;min-width:0}
+.promotions-sort select{flex:1;min-width:0}
