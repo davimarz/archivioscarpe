@@ -178,3 +178,24 @@ test('client chiave personale: modelli 3.x, niente default 2.5', () => {
   assert.doesNotMatch(g, /'gemini-2\.5-flash/);
   assert.match(g, /thinkingLevel: 'MINIMAL'/);
 });
+
+test('regressione 2026-12-13: vecchi secret modello ignorati, catena gratuita fissa', async () => {
+  const calls = []; const bodies = [];
+  const { status, body } = await runFunction({
+    env: { GEMINI_API_KEY: 'g', ZAI_API_KEY: 'z',
+      GEMINI_MODEL: 'gemini-1.5-flash', GEMINI_MODEL_FALLBACK: 'gemini-1.5-flash',
+      GEMINI_MODEL_LITE: 'gemini-1.5-flash', ZAI_MODEL: 'glm-4.6v',
+      ZAI_BASE_URL: 'https://api.z.ai/api/coding/paas/v4' },
+    fetchImpl: async (url, opts) => {
+      calls.push(String(url)); bodies.push(JSON.parse(opts.body));
+      if (String(url).includes('generativelanguage')) return jsonRes(429, {});
+      return jsonRes(200, { choices: [{ message: { content: JSON.stringify(shoe) } }] });
+    },
+  });
+  assert.equal(status, 200); assert.equal(body.provider, 'glm');
+  assert.match(calls[0], /models\/gemini-3\.5-flash-lite:generateContent/);
+  assert.match(calls[1], /models\/gemini-3\.6-flash:generateContent/);
+  assert.equal(calls[2], 'https://api.z.ai/api/paas/v4/chat/completions');
+  assert.equal(bodies[2].model, 'glm-4.6v-flash');
+  assert.ok(!calls.join(' ').includes('gemini-1.5'));
+});
