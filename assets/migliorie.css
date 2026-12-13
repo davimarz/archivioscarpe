@@ -38,3 +38,8 @@
 .simple-guide-steps span{display:block;font-size:1.05rem;line-height:1.55;color:#e8e8de}
 .simple-guide-ok{width:100%;min-height:54px;margin-top:18px;border-radius:14px;border:1px solid #c8f31d;background:#c8f31d;color:#141414;font-size:1.1rem;font-weight:900;cursor:pointer}
 .simple-guide-pdf{display:block;text-align:center;margin-top:14px;color:#c8f31d;font-size:1rem;font-weight:700}
+
+/* Cuore/freccia piccoli centrati, coerenti non neri; cuore attivo rosso */
+.offer-tools{display:flex;justify-content:center;align-items:center;gap:14px;margin-top:6px}
+.offer-tools .offer-tool{flex:0 0 auto;width:34px;height:34px;min-height:34px;padding:0;border-radius:50%;font-size:16px;line-height:1;background:#f8f5e8;border:1px solid #e3e0d1;color:#2d7657}
+.offer-tools .offer-tool[aria-pressed="true"]{background:#fff0f1;border-color:#f3c2c9;color:#d92323}

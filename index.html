@@ -305,8 +305,8 @@
     @media(min-width:640px){#promotionsFilterDialog{inset:0;margin:auto;border-radius:16px}}
 </style>
   <link rel="stylesheet" href="./assets/camera.css">
-  <link rel="stylesheet" href="./assets/guardaroba.css?v=10">
-  <link rel="stylesheet" href="./assets/migliorie.css?v=4">
+  <link rel="stylesheet" href="./assets/guardaroba.css?v=11">
+  <link rel="stylesheet" href="./assets/migliorie.css?v=5">
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans pb-32">
   <div id="onboarding" class="onboarding" hidden role="dialog" aria-modal="true" aria-labelledby="onboardingTitle">
@@ -355,8 +355,8 @@
           <button type="button" class="backup-reminder-later" onclick="dismissBackupReminder()">Più tardi</button>
         </div>
       </div>
-      <aside id="affiliateAdSlot" aria-label="Prodotti sponsorizzati dei negozi partner" class="hidden">
-        <div id="bannerViewport"><div id="cisalfaProducts" role="group" tabindex="0" aria-label="Offerte affiliate. Usa le frecce della tastiera o scorri a sinistra e a destra."></div></div>
+      <aside id="affiliateAdSlot" aria-label="Prodotti sponsorizzati dei negozi partner">
+        <div id="bannerViewport"><div id="cisalfaProducts" role="group" tabindex="0" aria-label="Offerte affiliate. Usa le frecce della tastiera o scorri a sinistra e a destra."><div class="banner-slide"><div class="cisalfa-product-card banner-loading" aria-hidden="true"><span>Offerte in arrivo…</span></div></div><div class="banner-slide"><div class="cisalfa-product-card banner-loading" aria-hidden="true"><span>Offerte in arrivo…</span></div></div></div></div>
       </aside>
       <div id="personalArchiveCard" class="personal-archive-panel space-y-2">
       <div class="flex items-center justify-between gap-2">
@@ -779,11 +779,12 @@
       <h2 id="simpleGuideTitle">📖 Guida semplice</h2>
       <p class="simple-guide-intro">Archivio Scarpe è <strong>gratis</strong>. Ecco come si usa, in pochi passi.</p>
       <ol class="simple-guide-steps">
-        <li><strong>📷 Fotografa la scarpa</strong><span>Tocca “Aggiungi scarpa” e fai una foto alla scarpa intera, di lato. L'app scrive da sola marca e modello. Non serve nessuna chiave.</span></li>
+        <li><strong>➕ Tocca il + in basso</strong><span>In basso trovi solo tre tasti: <b>Armadio</b>, <b>+</b> al centro e <b>Offerte</b>. Tocca il + e scegli <b>Aggiungi</b> o <b>Confronta</b>.</span></li>
+        <li><strong>📷 Scegli cosa fotografare</strong><span>Trovi tre pulsanti brevi: <b>Etichetta scarpa</b>, <b>Etichetta scatola</b> o <b>Scarpa</b>. Poi scegli <b>Scatta</b>, <b>Galleria</b> o <b>A mano</b>. L'app scrive da sola marca e modello: non serve nessuna chiave.</span></li>
         <li><strong>🚦 Guarda il colore</strong><span>🟢 <b>Verde:</b> non ce l'hai.<br>🟠 <b>Arancione:</b> ne hai una simile.<br>🔴 <b>Rosso:</b> ce l'hai già uguale.</span></li>
-        <li><strong>💾 Memorizza</strong><span>Se il pulsante è verde o arancione, toccalo per salvare la scarpa. Controlla marca, modello e taglia, poi conferma.</span></li>
-        <li><strong>🏷️ Cerca le offerte</strong><span>Apri “Offerte”: trovi solo sconti veri, di almeno il <b>40%</b>. Tocca una scarpa per andare al negozio e comprarla.</span></li>
-        <li><strong>♥ Segna i preferiti</strong><span>Tocca il cuore su un'offerta che ti piace. Se il prezzo scende, l'app te lo segnala quando la riapri.</span></li>
+        <li><strong>💾 Memorizza</strong><span>Se il pulsante è verde o arancione, toccalo per salvare la scarpa. Controlla marca, modello e taglia, poi conferma. Le tue scarpe restano in <b>Armadio</b>.</span></li>
+        <li><strong>🏷️ Cerca le offerte</strong><span>In <b>Armadio</b> la barra delle offerte scorre da sola: puoi anche scorrerla con il dito. Oppure tocca <b>Offerte</b> in basso: trovi solo sconti veri, di almeno il <b>40%</b>. Tocca una scarpa per andare al negozio e comprarla.</span></li>
+        <li><strong>♥ Segna i preferiti</strong><span>Tocca il piccolo cuore sulla scheda di un'offerta; diventa rosso. La freccia accanto serve per condividerla. Se il prezzo scende, l'app te lo segnala quando la riapri.</span></li>
         <li><strong>📲 Installa l'app gratis</strong><span>Tocca “Installa l'app gratuita” in alto nella home: avrai l'icona sul telefono, come una vera app.</span></li>
         <li><strong>🛡️ Salva una copia</strong><span>Le tue scarpe sono salvate solo su questo telefono. Ogni tanto tocca l’ingranaggio in alto a destra e salva una copia: così non le perdi se cambi telefono.</span></li>
       </ol>
@@ -815,6 +816,6 @@
   <script src="./assets/gemini-app.js?v=4"></script>
 
   <script src="./assets/footwear.js?v=2"></script>
-  <script src="./assets/promotions-app.js?v=28"></script>
+  <script src="./assets/promotions-app.js?v=29"></script>
 </body>
 </html>
