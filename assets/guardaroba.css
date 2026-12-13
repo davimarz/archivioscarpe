@@ -601,3 +601,6 @@ body > header .brand-mark{width:56px !important;height:56px !important}
 .promotion-discount-bands legend{font-weight:600;margin-bottom:4px;width:100%}
 .promotions-sort{display:flex;align-items:center;gap:8px;font-weight:600;flex:1;min-width:0}
 .promotions-sort select{flex:1;min-width:0}
+
+/* Offerte 50 per volta: il browser salta layout/paint delle card fuori schermo */
+#promotionsGrid .cisalfa-product-card{content-visibility:auto;contain-intrinsic-block-size:auto 300px}
