@@ -305,7 +305,7 @@
     @media(min-width:640px){#promotionsFilterDialog{inset:0;margin:auto;border-radius:16px}}
 </style>
   <link rel="stylesheet" href="./assets/camera.css">
-  <link rel="stylesheet" href="./assets/guardaroba.css?v=13">
+  <link rel="stylesheet" href="./assets/guardaroba.css?v=14">
   <link rel="stylesheet" href="./assets/migliorie.css?v=6">
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans pb-32">
@@ -666,7 +666,13 @@
             <select id="promotionsSize"><option value="">Tutte le taglie</option></select>
           </label>
           <label class="promotion-discount" for="promotionsForeignSizes"><input id="promotionsForeignSizes" type="checkbox"> Mostra taglie estere</label>
-          <label class="promotion-discount" for="promotionsDiscount"><input id="promotionsDiscount" type="checkbox"> Solo scontati</label>
+          <fieldset class="promotion-discount-bands">
+            <legend>Sconto</legend>
+            <label class="promotion-discount" for="promotionsDiscount40"><input id="promotionsDiscount40" type="checkbox" value="40"> 40%</label>
+            <label class="promotion-discount" for="promotionsDiscount50"><input id="promotionsDiscount50" type="checkbox" value="50"> 50%</label>
+            <label class="promotion-discount" for="promotionsDiscount60"><input id="promotionsDiscount60" type="checkbox" value="60"> 60%</label>
+            <label class="promotion-discount" for="promotionsDiscountOltre"><input id="promotionsDiscountOltre" type="checkbox" value="oltre"> Oltre</label>
+          </fieldset>
           <label for="promotionsBrand">Offerte per marca
             <select id="promotionsBrand"><option value="">Tutte le marche</option></select>
           </label>
@@ -685,14 +691,6 @@
           <label for="promotionsAudience" id="promotionsAudienceLabel" hidden>Destinatario
             <select id="promotionsAudience"><option value="">Tutti</option></select>
           </label>
-          <label for="promotionsSort">Ordinamento
-            <select id="promotionsSort">
-              <option value="random" selected>Casuale · scontati prima</option>
-              <option value="discount">Sconto maggiore</option>
-              <option value="price-asc">Prezzo crescente</option>
-              <option value="price-desc">Prezzo decrescente</option>
-            </select>
-          </label>
         </div>
         <div class="promotion-filter-actions">
           <button type="button" id="promotionsReset">Azzera</button>
@@ -701,6 +699,13 @@
       </dialog>
       <div class="promotions-tools" aria-label="Strumenti offerte">
         <button type="button" id="favoritesOnly" aria-pressed="false">♥ Preferiti</button>
+        <label class="promotions-sort" for="promotionsSort">Ordinamento
+          <select id="promotionsSort">
+            <option value="discount" selected>Sconto maggiore</option>
+            <option value="price-asc">Prezzo crescente</option>
+            <option value="price-desc">Prezzo decrescente</option>
+          </select>
+        </label>
       </div>
       <p id="favoritesAlert" class="favorites-alert" hidden role="status"></p>
       <p id="promotionsStatus" class="text-sm text-slate-600" role="status" tabindex="-1">Caricamento del catalogo…</p>
@@ -805,6 +810,6 @@
   <script src="./assets/gemini-app.js?v=5"></script>
 
   <script src="./assets/footwear.js?v=2"></script>
-  <script src="./assets/promotions-app.js?v=30"></script>
+  <script src="./assets/promotions-app.js?v=31"></script>
 </body>
 </html>

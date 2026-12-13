@@ -524,15 +524,18 @@
       const applyButton = document.getElementById('promotionsApply');
       const relaxButton = document.getElementById('promotionsRelax');
       const priceSelect = document.getElementById('promotionsPrice');
-      const discountInput = document.getElementById('promotionsDiscount');
+      const discountInputs = [...document.querySelectorAll('.promotion-discount-bands input[type="checkbox"]')];
+      const selectedDiscountBands = () => discountInputs.filter(input => input.checked).map(input => input.value);
+      const setDiscountBands = bands => discountInputs.forEach(input => { input.checked = Array.isArray(bands) && bands.includes(input.value); });
+      const inDiscountBands = (product, bands) => { if (!bands?.length) return true; const percent = discountFor(product)?.percent; if (!percent) return false; return bands.some(band => band === 'oltre' ? percent >= 70 : percent >= Number(band) && percent < Number(band) + 10); };
       const filterSelects = [sizeSelect, brandSelect, priceSelect, typeSelect, audienceSelect, sortSelect];
       let draftSnapshot;
-      const readFilters = () => filterSelects.map(select => select.value).concat(discountInput.checked, foreignSizes.checked);
+      const readFilters = () => filterSelects.map(select => select.value).concat([selectedDiscountBands()], foreignSizes.checked);
       function restoreFilters(values) {
         foreignSizes.checked = Boolean(values[7]);
         renderSizeOptions();
         filterSelects.forEach((select, index) => { select.value = values[index]; });
-        discountInput.checked = values[6];
+        setDiscountBands(values[6]);
       }
       let promotionLoad = 0;
       let visiblePromotions = 6;
@@ -655,7 +658,7 @@
         }
       }
       function promotionPool(preview = false) {
-        const [size, brand, price, type, audience, sort, discounted] = !preview && draftSnapshot ? draftSnapshot : readFilters();
+        const [size, brand, price, type, audience, sort, discountBands] = !preview && draftSnapshot ? draftSnapshot : readFilters();
         const keys = price === 'all' ? ['low', 'mid', 'high'] : [price];
         const query = normalize(searchInput.value).split(' ').filter(Boolean);
         const matching = keys.flatMap(key => bands[key]).filter(product => {
@@ -664,7 +667,7 @@
             (!size || promotionSizes(product.size).includes(size)) &&
             (!type || promotionType(product) === type) &&
             (!audience || promotionAudience(product) === audience) &&
-            (!discounted || discountedOffers.has(product)) &&
+            inDiscountBands(product, discountBands) &&
             (!favoritesOnly || readFavorites()[ArchivioMigliorie.offerKey(product)]) &&
             query.every(word => searchable.includes(word));
         });
@@ -749,12 +752,12 @@
       let previousPromotionState;
       try { previousPromotionState = JSON.parse(sessionStorage.getItem('promotion-state-v2')); } catch {}
       function rememberPromotions() {
-        try{localStorage.setItem(FILTERS_KEY,JSON.stringify({filters:[searchInput,brandSelect,sizeSelect,typeSelect,audienceSelect,sortSelect].map(i=>i.value),discounted:discountInput.checked,foreignSizes:foreignSizes.checked,favoritesOnly}))}catch{}
+        try{localStorage.setItem(FILTERS_KEY,JSON.stringify({filters:[searchInput,brandSelect,sizeSelect,typeSelect,audienceSelect,sortSelect].map(i=>i.value),discountBands:selectedDiscountBands(),foreignSizes:foreignSizes.checked,favoritesOnly}))}catch{}
         if (!promotionsReady || document.getElementById('view-promotions').classList.contains('hidden')) return;
         try {
           sessionStorage.setItem('promotion-state-v2', JSON.stringify({
             hash: location.hash, filters: [searchInput, brandSelect, sizeSelect, typeSelect, audienceSelect, sortSelect].map(input => input.value),
-            discounted: (draftSnapshot || readFilters())[6], foreignSizes: (draftSnapshot || readFilters())[7], visible: visiblePromotions, page: currentPromotionPage, scroll: window.scrollY
+            discountBands: (draftSnapshot || readFilters())[6], foreignSizes: (draftSnapshot || readFilters())[7], visible: visiblePromotions, page: currentPromotionPage, scroll: window.scrollY
           }));
         } catch {}
       }
@@ -775,8 +778,8 @@
           if (index % 6 === 0) card.dataset.pageStart = String(Math.floor(index / 6) + 1);
           grid.append(card);
         }
-        const [size, brand, price, type, audience, , discounted] = draftSnapshot || readFilters();
-        const count = [size, brand, price !== 'all', type, audience, discounted].filter(Boolean).length;
+        const [size, brand, price, type, audience, , discountBands] = draftSnapshot || readFilters();
+        const count = [size, brand, price !== 'all', type, audience, discountBands?.length].filter(Boolean).length;
         filterOpen.textContent = count ? 'Filtri · ' + count : 'Filtri';
         status.textContent = shown.length
           ? shown.length + ' prodotti su ' + products.length
@@ -813,7 +816,7 @@
               const value = saved.filters[index];
               if (typeof value === 'string' && (!input.options || [...input.options].some(option => option.value === value))) input.value = value;
             });
-            if (typeof saved.discounted === 'boolean') discountInput.checked = saved.discounted;
+            if (Array.isArray(saved.discountBands)) setDiscountBands(saved.discountBands);
             visiblePromotions = Math.max(6, Math.min(300, Number(saved.visible) || 6));
             currentPromotionPage = Math.min(Math.ceil(visiblePromotions / 6), Math.max(1, Number(saved.page) || 1));
           }
@@ -822,7 +825,7 @@
               if(savedFilters){foreignSizes.checked=savedFilters.foreignSizes===true;renderSizeOptions();
                 [searchInput,brandSelect,sizeSelect,typeSelect,audienceSelect,sortSelect].forEach((input,i)=>{const v=savedFilters.filters?.[i];
                   if(typeof v==='string'&&(!input.options||[...input.options].some(o=>o.value===v)))input.value=v;});
-                discountInput.checked=savedFilters.discounted===true;favoritesOnly=savedFilters.favoritesOnly===true;}
+                setDiscountBands(savedFilters.discountBands);favoritesOnly=savedFilters.favoritesOnly===true;}
             }catch{}
             const mine=typeof personalSize==='function'?personalSize():'';
             if(mine){const wanted='EU '+mine.replace(',','.');
@@ -864,7 +867,7 @@
       }
       function changePromotionBand(band) {
         priceSelect.value = band === 'discounted' ? 'all' : band;
-        discountInput.checked = band === 'discounted';
+        setDiscountBands(band === 'discounted' ? ['40','50','60','oltre'] : []);
         promotionScroll = 0;
         if (!document.getElementById('view-promotions').classList.contains('hidden')) selectPromotionBand();
       }
@@ -888,16 +891,17 @@
         dismissFilters();
       });
       foreignSizes.addEventListener('change', renderSizeOptions);
+      sortSelect.addEventListener('change', () => { draftSnapshot = null; selectPromotionBand(); });
       filterDialog.addEventListener('change', updatePreview);
       function resetFilters() {
-        restoreFilters(['', '', 'all', '', '', 'random', false]);
+        restoreFilters(['', '', 'all', '', '', 'discount', []]);
       }
       resetButton.addEventListener('click', () => {
         resetFilters();
         updatePreview();
       });
       function applyFilters() {
-        const band = priceSelect.value === 'all' && discountInput.checked ? 'discounted' : priceSelect.value;
+        const band = priceSelect.value;
         history.replaceState(null, '', awinCatalog.promotionRoutes[band]);
         promotionScroll = 0;
         selectPromotionBand();
