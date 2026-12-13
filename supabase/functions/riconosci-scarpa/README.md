@@ -31,7 +31,10 @@ approvazione di accesso: serve solo la sua approvazione, pochi tap.
 4. **Deploy** della funzione `riconosci-scarpa` (dashboard Edge Functions o
    `supabase functions deploy riconosci-scarpa`).
 5. Facoltativi: secret `RICONOSCIMENTO_MAX_GIORNO` (default 200),
-   `GEMINI_MODEL`, `ZAI_MODEL`, `ZAI_BASE_URL`.
+   Modelli ed endpoint sono fissi nel codice (Gemini 3.5 Flash-Lite →
+   3.6 Flash → GLM-4.6V-Flash gratuiti): eventuali vecchi secret
+   `GEMINI_MODEL`/`ZAI_MODEL`/`ZAI_BASE_URL` vengono ignorati, perché un
+   valore residuo ritirato (es. gemini-1.5-flash) romperebbe la catena.
 
 ## Limiti reali (verificati 2026-12-11, da ricontrollare nelle dashboard)
 - Gemini free tier: quota per progetto, non per chiave; numeri esatti nella
