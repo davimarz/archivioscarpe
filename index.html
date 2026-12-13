@@ -305,7 +305,7 @@
     @media(min-width:640px){#promotionsFilterDialog{inset:0;margin:auto;border-radius:16px}}
 </style>
   <link rel="stylesheet" href="./assets/camera.css">
-  <link rel="stylesheet" href="./assets/guardaroba.css?v=12">
+  <link rel="stylesheet" href="./assets/guardaroba.css?v=13">
   <link rel="stylesheet" href="./assets/migliorie.css?v=6">
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans pb-32">
@@ -332,7 +332,7 @@
     </div>
 
 
-    <button id="headerSettingsButton" type="button" onclick="switchTab('settings')" aria-label="Apri impostazioni" title="Impostazioni" class="absolute right-4 top-2 w-11 h-11 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-300"><i class="fa-solid fa-gear"></i></button>
+    <button id="headerSettingsButton" type="button" onclick="switchTab('settings')" aria-label="Apri impostazioni" title="Impostazioni" class="absolute right-4 top-1/2 -translate-y-1/2 shrink-0 w-11 h-11 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-300"><i class="fa-solid fa-gear"></i></button>
   </header>
 
   <main class="flex-1 max-w-5xl w-full mx-auto p-3 sm:p-4">
@@ -360,9 +360,9 @@
       </aside>
       <div id="personalArchiveCard" class="personal-archive-panel space-y-2">
       <div class="flex items-center justify-between gap-2">
-        <div><h2 class="text-lg font-bold">Le mie scarpe</h2></div>
-        <button type="button" id="usageGuideButton" onclick="openSimpleGuide()" aria-haspopup="dialog" class="ml-auto shrink-0 inline-flex items-center justify-center rounded-xl px-3 py-2 text-sm font-bold whitespace-nowrap min-h-11 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-400">📖 Guida semplice</button>
-        <span id="shoesCountBadge" class="bg-slate-800 text-amber-400 border border-slate-700 text-xs px-3 py-2 rounded-xl font-semibold whitespace-nowrap">0 paia</span>
+        <h2 class="text-lg font-bold">Le mie scarpe</h2>
+        <span id="shoesCountBadge" class="bg-slate-800 text-amber-400 border border-slate-700 text-xs px-2.5 py-1 rounded-xl font-semibold whitespace-nowrap">0 paia</span>
+        <button type="button" id="usageGuideButton" onclick="openSimpleGuide()" aria-haspopup="dialog" class="ml-auto shrink-0 inline-flex items-center justify-center rounded-xl px-3 py-1.5 text-xs font-bold whitespace-nowrap focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-400">Guida</button>
       </div>
         <div id="archiveSearchPanel" class="mode-panel space-y-2">
 

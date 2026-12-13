@@ -579,3 +579,20 @@ dialog.archivio-camera button{background:#3a9d73;color:#ffffff}
 #view-add :is(.text-slate-100,.text-slate-200,.text-slate-300),
 #view-check :is(.text-slate-100,.text-slate-200,.text-slate-300),
 #view-settings :is(details,summary),#view-add :is(details,summary),#view-check :is(details,summary){color:var(--ink) !important}
+
+/* Logo un po' più grande, ingranaggio allineato al centro del logo, Guida compatta */
+body > header .brand-mark{width:56px !important;height:56px !important}
+#headerSettingsButton:active{transform:translateY(-50%) scale(.98)}
+#usageGuideButton{min-height:38px;padding:6px 14px;font-size:13px}
+@media (max-width:420px){
+  body > header .brand-mark{width:52px !important;height:52px !important}
+}
+/* Pulsantini scheda a destra, foto mie scarpe un po' più grande */
+#shoesGrid .shoe-card-actions{justify-content:flex-end}
+#shoesGrid > .shoe-card{grid-template-columns:208px minmax(0,1fr) !important}
+@media (max-width:640px){
+  #shoesGrid > .shoe-card{grid-template-columns:50% minmax(0,1fr) !important}
+}
+@media (min-width:641px){
+  #shoesGrid > .shoe-card{grid-template-columns:48% minmax(0,1fr) !important}
+}
