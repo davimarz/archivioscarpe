@@ -508,6 +508,7 @@
       };
       const promotionAudience = product => {
         const title = normalize(product.name);
+        if (/\bunisex\b/.test(title)) return 'Unisex';
         if (/\b(bambin\w*|kids|junior)\b/.test(title)) return 'Bambini';
         if (/\b(donna|women|woman|femminile)\b/.test(title)) return 'Donna';
         if (/\b(uomo|men|man|maschile)\b/.test(title)) return 'Uomo';
@@ -549,7 +550,7 @@
         for (const button of questionButtons) {
           const select = document.getElementById(button.dataset.questionTarget);
           const option = select.selectedOptions[0];
-          button.querySelector('.promotion-question-value').textContent = option ? option.textContent : '';
+          button.querySelector('.promotion-question-value').textContent = select.value && option ? option.textContent : '';
           button.classList.toggle('is-selected', Boolean(select.value));
         }
       }
@@ -802,7 +803,7 @@
           a.localeCompare(b, 'it', { numeric: true, sensitivity: 'base' }));
         renderSizeOptions();
         updateSelect(typeSelect, 'promotionsTypeLabel', values(promotionType), 'Tutte le tipologie');
-        updateSelect(audienceSelect, 'promotionsAudienceLabel', values(promotionAudience), 'Tutti');
+        updateSelect(audienceSelect, 'promotionsAudienceLabel', ['Uomo', 'Donna', 'Bambini', 'Unisex'].filter(audience => products.some(product => promotionAudience(product) === audience)), 'Tutti');
       }
       function renderPageNavigation(total) {
         const loadedPages = Math.ceil(Math.min(visiblePromotions, total) / PROMOTIONS_PAGE_SIZE);
