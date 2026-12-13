@@ -604,3 +604,27 @@ body > header .brand-mark{width:56px !important;height:56px !important}
 
 /* Offerte 50 per volta: il browser salta layout/paint delle card fuori schermo */
 #promotionsGrid .cisalfa-product-card{content-visibility:auto;contain-intrinsic-block-size:auto 300px}
+
+/* Domande iniziali Offerte: misura, sesso, tipologia, marca, sconto */
+.promotion-questions{display:grid;gap:10px;padding:12px;border:1px solid #eeebdb;border-radius:14px;background:#fcfbf4}
+.promotion-questions-title{margin:0;font-weight:700;color:#284b3c}
+.promotion-questions label{display:grid;gap:4px;font-weight:600;color:#284b3c}
+.promotion-question{display:grid;gap:4px;font-weight:600;color:#284b3c}
+.promotion-question[hidden]{display:none}
+#view-promotions .promotion-question-button{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;width:100%;padding:10px 14px;border:1px solid #304c40 !important;border-radius:12px !important;background:#fff !important;color:#14291f !important;font:inherit;text-align:left;cursor:pointer}
+#view-promotions .promotion-question-button.is-selected{border-color:#3a9d73 !important;background:#eef6ee !important}
+.promotion-question-value{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.promotion-question-button:not(.is-selected) .promotion-question-value{color:#5b6f64;font-weight:500}
+#promotionsQuestionDialog{width:min(92vw,430px);max-height:min(82dvh,640px);padding:16px;border:1px solid #d8e2d2;border-radius:18px;background:#fff;color:#14291f}
+#promotionsQuestionDialog::backdrop{background:rgba(20,41,31,.45)}
+.promotion-question-hint{margin:4px 0 10px;font-size:13px}
+.promotion-question-search{display:grid;gap:4px;font-weight:600;color:#284b3c;margin-bottom:10px}
+.promotion-question-search[hidden]{display:none}
+.promotion-question-search input{min-height:44px;padding:8px 12px;border:1px solid #304c40;border-radius:10px;background:#fff;color:#14291f;font:inherit}
+.promotion-question-options{display:flex;flex-wrap:wrap;gap:8px;overflow-y:auto;max-height:52dvh;padding:2px}
+.promotion-question-group{width:100%;margin:8px 0 0;font-weight:700;color:#284b3c}
+#view-promotions .promotion-question-option{min-height:44px;padding:9px 14px;border:1px solid #b9cdbd !important;background:#fcfbf4 !important;color:#14291f !important;font:inherit;cursor:pointer}
+#view-promotions .promotion-question-option[aria-pressed="true"]{background:#3a9d73 !important;border-color:#3a9d73 !important;color:#fff !important;font-weight:700}
+.promotion-question-empty{width:100%;margin:6px 0;color:#5b6f64}
+.promotion-questions .promotion-discount{display:flex;align-items:center;gap:8px;min-height:44px}
+.promotion-questions .promotion-discount-bands legend{color:#284b3c}

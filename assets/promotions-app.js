@@ -528,6 +528,97 @@
       const selectedDiscountBands = () => discountInputs.filter(input => input.checked).map(input => input.value);
       const setDiscountBands = bands => discountInputs.forEach(input => { input.checked = Array.isArray(bands) && bands.includes(input.value); });
       const inDiscountBands = (product, bands) => { if (!bands?.length) return true; const percent = discountFor(product)?.percent; if (!percent) return false; return bands.some(band => band === 'oltre' ? percent >= 70 : percent >= Number(band) && percent < Number(band) + 10); };
+      // Domande iniziali: il click su taglia/per chi/tipologia/marca apre un
+      // popup di selezione. Ogni scelta è facoltativa: la prima opzione
+      // ("Tutte/Tutti") azzera la selezione, e chiudere senza scegliere
+      // lascia tutto com'è. Le <select> restano la fonte dello stato.
+      const questionDialog = document.getElementById('promotionsQuestionDialog');
+      const questionTitle = document.getElementById('promotionsQuestionTitle');
+      const questionOptions = document.getElementById('promotionsQuestionOptions');
+      const questionSearch = document.getElementById('promotionsQuestionSearch');
+      const questionSearchLabel = document.getElementById('promotionsQuestionSearchLabel');
+      const questionButtons = [...document.querySelectorAll('[data-question-target]')];
+      const questionTitles = {
+        promotionsSize: 'Che misura cerchi?',
+        promotionsAudience: 'Per chi sono?',
+        promotionsType: 'Che tipo di scarpa?',
+        promotionsBrand: 'Quale marca?'
+      };
+      let activeQuestionSelect = null;
+      function syncQuestionButtons() {
+        for (const button of questionButtons) {
+          const select = document.getElementById(button.dataset.questionTarget);
+          const option = select.selectedOptions[0];
+          button.querySelector('.promotion-question-value').textContent = option ? option.textContent : '';
+          button.classList.toggle('is-selected', Boolean(select.value));
+        }
+      }
+      function renderQuestionOptions() {
+        const query = normalize(questionSearch.value);
+        const fragment = document.createDocumentFragment();
+        let shown = 0;
+        const addOption = option => {
+          if (query && !normalize(option.textContent).includes(query)) return;
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'promotion-question-option';
+          button.textContent = option.textContent;
+          button.setAttribute('aria-pressed', String(option.value === activeQuestionSelect.value));
+          button.addEventListener('click', () => {
+            activeQuestionSelect.value = option.value;
+            syncQuestionButtons();
+            questionDialog.close();
+            activeQuestionSelect.dispatchEvent(new Event('change', { bubbles: true }));
+          });
+          fragment.append(button);
+          shown++;
+        };
+        for (const child of activeQuestionSelect.children) {
+          if (child.tagName === 'OPTGROUP') {
+            const before = shown;
+            const groupFragment = document.createDocumentFragment();
+            const heading = document.createElement('p');
+            heading.className = 'promotion-question-group';
+            heading.textContent = child.label;
+            groupFragment.append(heading);
+            const optionsBefore = fragment.childNodes.length;
+            for (const option of child.children) addOption(option);
+            if (shown > before) {
+              // Inserisci l'intestazione del gruppo prima delle sue opzioni.
+              const groupOptions = [...fragment.childNodes].slice(optionsBefore);
+              groupOptions.forEach(node => groupFragment.append(node));
+              fragment.append(groupFragment);
+            }
+          } else addOption(child);
+        }
+        if (!shown) {
+          const empty = document.createElement('p');
+          empty.className = 'promotion-question-empty';
+          empty.textContent = 'Nessuna opzione trovata.';
+          fragment.append(empty);
+        }
+        questionOptions.replaceChildren(fragment);
+      }
+      function openQuestionPopup(select) {
+        activeQuestionSelect = select;
+        questionTitle.textContent = questionTitles[select.id] || 'Scegli';
+        questionSearch.value = '';
+        questionSearchLabel.hidden = select.options.length <= 12;
+        renderQuestionOptions();
+        questionDialog.showModal();
+        (questionSearchLabel.hidden
+          ? questionOptions.querySelector('[aria-pressed="true"]') || questionOptions.querySelector('button')
+          : questionSearch)?.focus({ preventScroll: true });
+      }
+      questionButtons.forEach(button => button.addEventListener('click', () =>
+        openQuestionPopup(document.getElementById(button.dataset.questionTarget))));
+      document.getElementById('promotionsQuestionClose').addEventListener('click', () => questionDialog.close());
+      questionSearch.addEventListener('input', renderQuestionOptions);
+      questionDialog.addEventListener('click', event => {
+        const rect = questionDialog.getBoundingClientRect();
+        if (event.clientX < rect.left || event.clientX > rect.right ||
+            event.clientY < rect.top || event.clientY > rect.bottom) questionDialog.close();
+      });
       const filterSelects = [sizeSelect, brandSelect, priceSelect, typeSelect, audienceSelect, sortSelect];
       let draftSnapshot;
       const readFilters = () => filterSelects.map(select => select.value).concat([selectedDiscountBands()], foreignSizes.checked);
@@ -790,6 +881,7 @@
         relaxButton.hidden = Boolean(shown.length) || !(size || count || searchInput.value.trim());
         relaxButton.textContent = size ? 'Rimuovi taglia ' + size.replace('.', ',') : 'Azzera la ricerca e i filtri';
         rememberPromotions();
+        syncQuestionButtons();
         renderPageNavigation(products.length);
         more.classList.toggle('hidden', shown.length >= products.length);
         more.textContent = 'Mostra altri prodotti';
@@ -895,9 +987,13 @@
       });
       foreignSizes.addEventListener('change', renderSizeOptions);
       sortSelect.addEventListener('change', () => { draftSnapshot = null; selectPromotionBand(); });
+      // Domande iniziali (misura, sesso, tipologia, marca, sconto): si applicano subito.
+      [sizeSelect, audienceSelect, typeSelect, brandSelect, ...discountInputs].forEach(input =>
+        input.addEventListener('change', () => { draftSnapshot = null; selectPromotionBand(); }));
       filterDialog.addEventListener('change', updatePreview);
       function resetFilters() {
         restoreFilters(['', '', 'all', '', '', 'discount', []]);
+        syncQuestionButtons();
       }
       resetButton.addEventListener('click', () => {
         resetFilters();
@@ -942,6 +1038,7 @@
         }).catch(() => {});
       document.addEventListener('promotions-open', openPromotions);
       function openAddress() {
+        if (questionDialog.open) questionDialog.close();
         if (filterDialog.open) dismissFilters();
         const band = awinCatalog.promotionBandFromHash(location.hash);
         if (band) {
@@ -957,7 +1054,7 @@
         visiblePromotions=PROMOTIONS_PAGE_SIZE;currentPromotionPage=1;rememberPromotions();renderPromotions();});
       document.addEventListener('personal-size-changed',e=>{
         const wanted=e.detail.size?'EU '+e.detail.size.replace(',','.'):'';
-        if([...sizeSelect.options].some(o=>o.value===wanted))sizeSelect.value=wanted;});
+        if([...sizeSelect.options].some(o=>o.value===wanted))sizeSelect.value=wanted;syncQuestionButtons();});
       window.addEventListener('popstate', openAddress);
       window.addEventListener('hashchange', openAddress);
       openAddress();
