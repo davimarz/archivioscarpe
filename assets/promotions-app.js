@@ -275,9 +275,9 @@
         img.src = safeOfferUrl(product.image);
         img.referrerPolicy = 'no-referrer';
         img.alt = '';
-        img.loading = 'lazy';
+        img.loading = 'lazy'; if (!showAction) img.loading = 'eager';
         img.decoding = 'async';
-        img.width = 600; img.height = 600; img.fetchPriority = 'low';
+        img.width = 600; img.height = 600; img.fetchPriority = 'low'; if (!showAction) img.fetchPriority = 'high';
         img.addEventListener('load', () => { void trimOfferPhoto(img, photoFrame); }, { once: true });
         img.addEventListener('error', () => {
           const placeholder = document.createElement('div');
@@ -442,8 +442,10 @@
       slot.addEventListener('focusout', () => requestAnimationFrame(scheduleRotation));
       document.addEventListener('visibilitychange', scheduleRotation);
       document.addEventListener('archive-open', refreshBanner);
+      let bannerShown = false;
       function refreshBanner() {
         if (!discountedBannerPool.length) return;
+        bannerShown = true;
         slideAnimation?.cancel();
         slideAnimation = null;
         const lower = awinCatalog.shuffleProducts(discountedBannerPool.filter(product => numericPrice(product) < 50));
@@ -465,11 +467,12 @@
         for (let block = 0; block < 4 && !catalog.ended(); block++) {
           await readNextBlock();
           const discounted = [...bands.low, ...bands.mid, ...bands.high].filter(discountFor);
+          if (!bannerShown && discounted.length >= 2) { discountedBannerPool = discounted; refreshBanner(); }
           if (discounted.length >= 24) break;
         }
         discountedBannerPool = [...bands.low, ...bands.mid, ...bands.high].filter(discountFor);
-        refreshBanner();
-      })().catch(() => slot.closest('aside').classList.add('hidden'));
+        if (!bannerShown) refreshBanner();
+      })().catch(() => { if (!bannerShown) slot.closest('aside').classList.add('hidden'); });
 
       const grid = document.getElementById('promotionsGrid');
       const status = document.getElementById('promotionsStatus');

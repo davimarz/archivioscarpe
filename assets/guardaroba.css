@@ -411,3 +411,22 @@ body nav[aria-label="Navigazione principale"] {
 }
 #view-settings #settingsBackupCard p:not(.help-text),
 #view-settings #settingsBackupCard .text-slate-100 { color: var(--ink) !important; }
+
+/* Interfaccia coerente 2026-12-13: tre tasti, + al centro, barra crema/verde */
+body nav[aria-label="Navigazione principale"]{display:grid !important;grid-template-columns:1fr 1fr 1fr !important;align-items:center !important;justify-items:center !important;background:linear-gradient(110deg,#fcfbf4,#f8f5e8)!important;border-top:1px solid #eeebdb!important;box-shadow:0 -4px 20px #20382e0d!important}
+body nav[aria-label="Navigazione principale"] > button{width:100%;justify-self:center;color:#6b7d75!important;background:transparent!important}
+body nav[aria-label="Navigazione principale"] button.text-amber-400{color:#2d7657!important;background:#eef3e4!important}
+body nav[aria-label="Navigazione principale"] #tab-plus{width:60px;height:60px;min-height:60px;border-radius:50%;justify-self:center;background:#3a9d73!important;color:#fff!important;font-size:32px;font-weight:700;box-shadow:0 8px 24px #2f8a6442}
+#view-archive #affiliateAdSlot{display:block}
+#view-archive #bannerViewport{height:clamp(252px,calc(26vw + 158px),300px)}
+#view-archive #bannerViewport .product-photo-frame{height:clamp(110px,27vw,158px)}
+#cisalfaProducts .banner-loading{display:flex;align-items:center;justify-content:center;height:100%;color:#6b7d75;font-size:12px;font-weight:700}
+#view-promotions h2{font-size:17px}
+#view-promotions > div:first-child p{font-size:12px}
+#promotionsGrid .cisalfa-product-card{padding:6px;gap:2px}
+#promotionsGrid .product-photo-frame{aspect-ratio:1/1}
+:is(#affiliateAdSlot,#promotionsGrid) .cisalfa-product-name{font-size:11px;line-height:1.25}
+:is(#affiliateAdSlot,#promotionsGrid) .cisalfa-product-price{font-size:14px}
+:is(#affiliateAdSlot,#promotionsGrid) .awin-original-price{font-size:11px}
+:is(#affiliateAdSlot,#promotionsGrid) .awin-discount-badge{font-size:10.5px;padding:2px 6px}
+:is(#affiliateAdSlot,#promotionsGrid) .offer-details{font-size:10px !important;line-height:1.3}
