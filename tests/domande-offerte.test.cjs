@@ -14,7 +14,7 @@ test('Domande iniziali in ordine: misura, sesso, tipologia, marca, sconto', () =
   assert.ok(order.every(index => index >= 0), 'tutte le domande presenti');
   assert.deepEqual(order, [...order].sort((a, b) => a - b), 'ordine corretto');
   for (const id of ['promotionsSize', 'promotionsAudience', 'promotionsType', 'promotionsBrand',
-    'promotionsDiscount40', 'promotionsDiscount50', 'promotionsDiscount60', 'promotionsDiscountOltre']) {
+    'promotionsDiscount50', 'promotionsDiscount60', 'promotionsDiscountOltre']) {
     assert.match(questions, new RegExp('id="' + id + '"'));
     assert.equal(promotions.split('id="' + id + '"').length - 1, 1, id + ' una sola volta');
   }
@@ -53,4 +53,9 @@ test('Domande compatte: solo pulsante, scelta a destra, nessuna numerazione', ()
   assert.match(js, /select\.value && option \? option\.textContent : ''/);
   assert.match(js, /return 'Unisex'/);
   assert.match(js, /\['Uomo', 'Donna', 'Bambini', 'Unisex'\]/);
+});
+
+test('Niente flag 40%: il catalogo è già minimo 40%, restano 50/60/Oltre e 50 prodotti per pagina', () => {
+  assert.doesNotMatch(questions, /promotionsDiscount40|> 40%</);
+  assert.match(js, /const PROMOTIONS_PAGE_SIZE = 50;/);
 });

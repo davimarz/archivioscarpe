@@ -9,12 +9,12 @@ const promotions = html.slice(html.indexOf('id="view-promotions"'), html.indexOf
 const dialog = promotions.slice(promotions.indexOf('id="promotionsFilterDialog"'), promotions.indexOf('class="promotions-tools"'));
 const tools = promotions.slice(promotions.indexOf('class="promotions-tools"'));
 
-test('Domande iniziali: niente Solo scontati, flag sconto 40/50/60/Oltre', () => {
+test('Domande iniziali: niente Solo scontati, flag sconto 50/60/Oltre, catalogo già minimo 40%', () => {
   const dialog = promotions.slice(promotions.indexOf('class="promotion-questions"'), promotions.indexOf('id="promotionsFilterDialog"'));
   assert.doesNotMatch(promotions, /Solo scontati/);
-  for (const id of ['promotionsDiscount40','promotionsDiscount50','promotionsDiscount60','promotionsDiscountOltre'])
+  for (const id of ['promotionsDiscount50','promotionsDiscount60','promotionsDiscountOltre'])
     assert.match(dialog, new RegExp('id="' + id + '"'));
-  assert.match(dialog, /> 40%</); assert.match(dialog, /> 50%</);
+  assert.doesNotMatch(dialog, /promotionsDiscount40|> 40%</); assert.match(dialog, /> 50%</);
   assert.match(dialog, /> 60%</); assert.match(dialog, /> Oltre</);
   assert.match(js, /inDiscountBands/);
 });
