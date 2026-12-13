@@ -1,10 +1,8 @@
 /* scaladeiturchi - service worker v4 */
-const CACHE = 'scava-dei-turchi-shell-v5';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './privacy.html', './cookie.html'];
-const EXTERNAL = [
-  'https://cdn.tailwindcss.com',
-  'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css'
-];
+const CACHE = 'scava-dei-turchi-shell-v6';
+const SHELL = ['./', './index.html', './manifest.webmanifest', './privacy.html', './cookie.html',
+  './vendor/tailwind-3.4.17.js', './vendor/fontawesome/all.min.css'];
+const EXTERNAL = [];
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
@@ -32,7 +30,7 @@ function cacheable(request, url) {
   if (url.hostname === 'generativelanguage.googleapis.com') return false;
   if (url.searchParams.has('key') || url.searchParams.has('api_key')) return false;
   if (url.origin === self.location.origin) return url.pathname.startsWith(new URL(self.registration.scope).pathname);
-  return ['cdn.tailwindcss.com', 'cdnjs.cloudflare.com', 'fonts.gstatic.com', 'cdn.jsdelivr.net', 'tessdata.projectnaptha.com'].includes(url.hostname);
+  return false;
 }
 self.addEventListener('fetch', event => {
   const request = event.request;
@@ -74,7 +72,7 @@ self.addEventListener('message', event => {
         if (!response.ok) throw new Error('Risorsa non disponibile');
         await cache.put(url, response);
       }));
-      if (results.some(result => result.status === 'rejected')) throw new Error('Alcune risorse esterne non sono state memorizzate.');
+      if (results.some(result => result.status === 'rejected')) throw new Error('Alcune risorse locali non sono state memorizzate.');
       port?.postMessage({ ok: true });
     } catch (error) { port?.postMessage({ ok: false, error: error.message }); }
   })());

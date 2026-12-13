@@ -1016,7 +1016,7 @@
       if (shoeOcrLoader) return shoeOcrLoader;
       shoeOcrLoader = new Promise((resolve, reject) => {
         const script = document.createElement('script');
-        script.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+        script.src = './vendor/tesseract/tesseract.min.js';
         script.onload = () => window.Tesseract ? resolve(window.Tesseract) : reject(new Error('Libreria OCR non disponibile'));
         script.onerror = () => reject(new Error('Impossibile scaricare OCR: verifica la connessione'));
         document.head.appendChild(script);
@@ -1060,7 +1060,7 @@
         status.textContent = 'Caricamento motore OCR...';
         const engine = await loadShoeOcr();
         status.textContent = 'Lettura del testo in corso...';
-        const worker = await engine.createWorker('eng');
+        const worker = await engine.createWorker('eng', undefined, { workerPath: './vendor/tesseract/worker-wrapper.js', corePath: './vendor/tesseract/core', langPath: './vendor/tesseract/lang' });
         let result;
         try { result = await worker.recognize(src); }
         finally { await worker.terminate(); }
