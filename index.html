@@ -312,7 +312,7 @@
   <div id="onboarding" class="onboarding" hidden role="dialog" aria-modal="true" aria-labelledby="onboardingTitle">
     <div class="onboarding-card"><div class="onboarding-step" id="onboardingIcon" aria-hidden="true">📷</div>
       <h2 id="onboardingTitle">Fotografa le tue scarpe</h2>
-      <p id="onboardingText">Scatta o carica una foto. Puoi anche inserire i dati a mano, senza chiave AI.</p>
+      <p id="onboardingText">Scatta o carica una foto della scarpa o dell'etichetta.</p>
       <div class="onboarding-dots" aria-hidden="true"><span class="on"></span><span></span><span></span></div>
       <div class="onboarding-actions"><button type="button" id="onboardingSkip">Salta</button>
       <button type="button" class="primary" id="onboardingNext">Avanti</button></div>
@@ -433,8 +433,7 @@
       <p class="help-text">Usa una foto per cercare una scarpa uguale o simile nel tuo armadio.</p>
       <div id="checkPhotoPanel" class="mode-panel space-y-3">
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 text-center space-y-4">
-        <p class="text-xs">Scegli Gemini, OpenAI, Claude, riconoscimento sul telefono senza chiave oppure inserimento manuale. La foto va solo al fornitore scelto.</p>
-          <p id="checkAiStatus" class="help-text text-left" role="status">Verifica lo stato del riconoscimento automatico.</p>
+          <p id="checkAiStatus" class="hidden" role="status"></p>
         <div class="grid grid-cols-2 gap-2.5" role="group" aria-label="Cosa fotografi">
           <button type="button" id="checkKindScarpa" aria-pressed="true" onclick="setPhotoKind('check','scarpa')" class="min-h-12 py-2.5 px-3 rounded-xl border-2 border-lime-400 bg-slate-800 text-lime-300 text-xs font-bold flex items-center justify-center gap-2 active:scale-95 transition"><i class="fa-solid fa-shoe-prints"></i> Fotografa la scarpa</button>
           <button type="button" id="checkKindEtichetta" aria-pressed="false" onclick="setPhotoKind('check','etichetta')" class="min-h-12 py-2.5 px-3 rounded-xl border-2 border-slate-700 bg-slate-900 text-slate-300 text-xs font-bold flex items-center justify-center gap-2 active:scale-95 transition"><i class="fa-solid fa-tag"></i> Fotografa l'etichetta</button>
@@ -475,9 +474,9 @@
           </div>
         </div>
 
-        <details class="hidden" aria-hidden="true"><div class="p-2">        <div class="rounded-xl bg-slate-900 border border-slate-700 p-3 space-y-2 text-left">
+        <details class="hidden" aria-hidden="true"><div class="p-2">        <div class="hidden">
           <div class="flex justify-between items-center gap-2">
-            <div><p class="text-xs font-bold text-slate-200">OCR etichetta (complementare)</p><p class="text-[10px] text-slate-400">Legge il testo della foto senza usare Gemini. Richiede Internet al primo caricamento.</p></div>
+            <div><p class="text-xs font-bold text-slate-200">OCR etichetta (complementare)</p><p class="text-[10px] text-slate-400">Legge il testo della foto.</p></div>
             <button type="button" id="checkOcrButton" onclick="runShoeOCR('check')" class="shrink-0 rounded-xl bg-slate-800 border border-slate-600 px-3 py-2 text-xs font-bold text-amber-400">Leggi testo</button>
           </div>
           <p id="checkOcrStatus" class="text-xs text-slate-400" aria-live="polite"></p>
@@ -512,21 +511,18 @@
           <p class="help-text mt-1">Carica una foto per riconoscere la scarpa oppure compila i dati a mano.</p>
         </div>
 
-        <p class="text-xs">Scegli Gemini, OpenAI, Claude, riconoscimento sul telefono senza chiave oppure inserimento manuale. La foto va solo al fornitore scelto.</p>
-          <p id="addAiStatus" class="help-text text-left" role="status">Puoi inserire i dati anche manualmente.</p>
-        <div class="grid grid-cols-2 gap-2.5" role="group" aria-label="Cosa fotografi">
-          <button type="button" id="addKindScarpa" aria-pressed="true" onclick="setPhotoKind('add','scarpa')" class="min-h-12 py-2.5 px-3 rounded-xl border-2 border-lime-400 bg-slate-800 text-lime-300 text-xs font-bold flex items-center justify-center gap-2 active:scale-95 transition"><i class="fa-solid fa-shoe-prints"></i> Fotografa la scarpa</button>
-          <button type="button" id="addKindEtichetta" aria-pressed="false" onclick="setPhotoKind('add','etichetta')" class="min-h-12 py-2.5 px-3 rounded-xl border-2 border-slate-700 bg-slate-900 text-slate-300 text-xs font-bold flex items-center justify-center gap-2 active:scale-95 transition"><i class="fa-solid fa-tag"></i> Fotografa l'etichetta</button>
+          <p id="addAiStatus" class="hidden" role="status"></p>
+        <div id="addPhotoChoice" class="space-y-2.5" role="group" aria-label="Cosa vuoi fotografare">
+          <button type="button" id="addKindEtichettaScarpa" aria-pressed="false" onclick="chooseAddPhotoKind('etichetta-scarpa')" class="w-full min-h-14 py-3 px-4 rounded-2xl border-2 border-slate-700 bg-slate-900 text-slate-100 text-base font-bold flex items-center justify-center gap-2 active:scale-95 transition">🏷️ Etichetta scarpa</button>
+          <button type="button" id="addKindEtichettaScatola" aria-pressed="false" onclick="chooseAddPhotoKind('etichetta-scatola')" class="w-full min-h-14 py-3 px-4 rounded-2xl border-2 border-slate-700 bg-slate-900 text-slate-100 text-base font-bold flex items-center justify-center gap-2 active:scale-95 transition">📦 Etichetta scatola</button>
+          <button type="button" id="addKindScarpa" aria-pressed="false" onclick="chooseAddPhotoKind('scarpa')" class="w-full min-h-14 py-3 px-4 rounded-2xl border-2 border-slate-700 bg-slate-900 text-slate-100 text-base font-bold flex items-center justify-center gap-2 active:scale-95 transition">👟 Scarpa</button>
         </div>
-        <p id="addKindHint" class="help-text text-left">Foto della scarpa intera, di lato: riconosco marca e modello.</p>
-        <div class="mb-3"><div class="grid grid-cols-2 gap-2.5">
-          <button type="button" onclick="captureMasterPhoto('add')" class="min-h-14 py-2.5 px-3 bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold rounded-xl flex items-center justify-center gap-2 active:scale-95 transition shadow-lg shadow-amber-500/20">
-            <i class="fa-solid fa-camera text-sm"></i> Scatta Foto
-          </button>
-          <button type="button" onclick="document.getElementById('addGalleryInput').click()" class="min-h-14 py-2.5 px-3 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold rounded-xl border border-slate-700 flex items-center justify-center gap-2 active:scale-95 transition">
-            <i class="fa-solid fa-images text-sm text-indigo-400"></i> Dalla Galleria
-          </button>
-        </div></div>
+        <p id="addKindHint" class="help-text text-left hidden"></p>
+        <div id="addPhotoSubmenu" class="hidden space-y-2.5">
+          <button type="button" onclick="captureMasterPhoto('add')" class="w-full min-h-14 py-3 px-4 bg-amber-500 text-slate-950 text-base font-bold rounded-2xl flex items-center justify-center gap-2 active:scale-95 transition">📷 Scatta</button>
+          <button type="button" onclick="document.getElementById('addGalleryInput').click()" class="w-full min-h-14 py-3 px-4 bg-slate-800 text-slate-100 text-base font-bold rounded-2xl border border-slate-700 flex items-center justify-center gap-2 active:scale-95 transition">🖼️ Galleria</button>
+          <button type="button" id="addManually" onclick="document.getElementById('addBrand').focus()" class="w-full min-h-14 py-3 px-4 bg-slate-900 text-slate-100 text-base font-bold rounded-2xl border border-slate-600 flex items-center justify-center gap-2 active:scale-95 transition">✏️ A mano</button>
+        </div>
         <div id="addLabelNext" class="hidden rounded-xl border border-lime-400/60 bg-slate-950 p-3 space-y-2 text-left">
           <p class="text-xs font-bold text-lime-300">Etichetta letta. Ora fotografa la scarpa per l'immagine d'archivio (consigliato, facoltativo).</p>
           <div class="grid grid-cols-2 gap-2">
@@ -534,7 +530,6 @@
             <button type="button" onclick="document.getElementById('addLabelNext').classList.add('hidden')" class="min-h-11 py-2 px-3 border border-slate-600 text-slate-200 text-xs font-bold rounded-xl active:scale-95 transition">Salta</button>
           </div>
         </div>
-        <button type="button" id="addManually" class="w-full rounded-xl border border-slate-600 px-3 py-2 text-sm font-semibold" onclick="document.getElementById('addBrand').focus()">Inserisci i dati a mano</button>
 
         <div id="addDropZone" class="relative w-full h-52 sm:h-64 bg-slate-950 border-2 border-dashed border-slate-700 rounded-2xl flex flex-col items-center justify-center overflow-hidden">
           <img id="addPreviewImg" class="hidden w-full h-full object-cover" />
@@ -562,9 +557,9 @@
           </div>
         </div>
 
-        <div class="rounded-xl bg-slate-900 border border-slate-700 p-3 space-y-2 text-left">
+        <div class="hidden">
           <div class="flex justify-between items-center gap-2">
-            <div><p class="text-xs font-bold text-slate-200">OCR etichetta (complementare)</p><p class="text-[10px] text-slate-400">Legge il testo della foto senza usare Gemini. Richiede Internet al primo caricamento.</p></div>
+            <div><p class="text-xs font-bold text-slate-200">OCR etichetta (complementare)</p><p class="text-[10px] text-slate-400">Legge il testo della foto.</p></div>
             <button type="button" id="addOcrButton" onclick="runShoeOCR('add')" class="shrink-0 rounded-xl bg-slate-800 border border-slate-600 px-3 py-2 text-xs font-bold text-amber-400">Leggi testo</button>
           </div>
           <p id="addOcrStatus" class="text-xs text-slate-400" aria-live="polite"></p>
@@ -581,7 +576,7 @@
 
         <details class="rounded-xl border border-slate-700 bg-slate-950/70 p-3 space-y-2 text-left"><summary class="text-xs font-semibold cursor-pointer py-2">Fotografie aggiuntive (facoltative)</summary>
           <p class="text-xs font-bold text-slate-200">Foto aggiuntive (massimo 4)</p>
-          <p class="text-[11px] text-slate-400">La prima foto rimane quella analizzata da Gemini. Puoi aggiungere altre inquadrature senza ripetere l'analisi.</p>
+          <p class="text-[11px] text-slate-400">Puoi aggiungere altre inquadrature.</p>
           <input type="file" id="addExtraPhotosInput" accept="image/*" multiple class="w-full text-xs text-slate-300" onchange="addExtraPhotos(this, 'add')">
           <div id="addExtraPhotosPreview" class="flex flex-wrap gap-2"></div>
         </details>
@@ -636,13 +631,6 @@
         <p class="help-text" id="settingsInstallText">Installa Archivio Scarpe nella schermata Home: si apre a schermo intero e funziona anche offline.</p>
         <button type="button" id="settingsInstallButton" class="install-cta" onclick="installApp()">Installa l'app gratuita</button>
         <div id="settingsInstallHelp" class="install-help" hidden></div>
-      </div>
-      <div class="rounded-2xl bg-slate-900 border border-slate-800 p-3 flex items-center justify-between gap-3">
-        <h3 class="font-semibold text-slate-100 text-sm">Riconoscimento foto</h3><p class="help-text">Automatico senza chiave, oppure Gemini, OpenAI, Claude, sul telefono o manuale.</p>
-    <button onclick="openApiKeyModal()" id="keyStatusBtn" type="button" class="shrink-0 min-h-11 px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-semibold text-amber-400 flex items-center gap-1.5 active:scale-95 transition shadow-sm">
-      <i class="fa-solid fa-bolt text-xs"></i>
-      <span id="keyLabel">Automatico, senza chiave</span>
-    </button>
       </div>
       <div class="rounded-2xl bg-slate-900 border border-slate-800 p-3 space-y-2">
         <h3 class="font-semibold text-slate-100 text-sm">La mia taglia</h3>
@@ -793,41 +781,6 @@
       <div id="shoeGalleryPhotos" class="space-y-3"></div>
     </div>
   </div>
-  <!-- Modale API Key -->
-  <div id="apiKeyModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-800 w-full max-w-sm rounded-2xl p-5 space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="font-bold text-sm text-slate-100 flex items-center gap-2">
-          <i class="fa-solid fa-key text-amber-400"></i> Riconoscimento dalla foto
-        </h3>
-        <button onclick="closeApiKeyModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
-      </div>
-      <fieldset class="ai-choice"><legend class="text-xs font-bold">Scegli come riconoscere la scarpa</legend>
-        <label><input type="radio" name="aiProvider" value="auto" checked><span><strong>Automatico, senza chiave (consigliato)</strong><small>Foto → riconoscimento. Gratuito entro i limiti giornalieri, nessuna chiave da inserire</small></span></label>
-        <label><input type="radio" name="aiProvider" value="gemini"><span><strong>Gemini con la tua chiave</strong><small>Gratuito entro i limiti Google · chiave personale</small></span></label>
-        <label><input type="radio" name="aiProvider" value="openai"><span><strong>OpenAI</strong><small>A consumo sul tuo account · chiave personale</small></span></label>
-        <label><input type="radio" name="aiProvider" value="claude"><span><strong>Claude</strong><small>A consumo sul tuo account Anthropic · chiave personale</small></span></label>
-        <label><input type="radio" name="aiProvider" value="device"><span><strong>Sul telefono, senza chiave</strong><small>Gratuito: OCR etichetta, colori e confronto con il tuo archivio</small></span></label>
-        <label><input type="radio" name="aiProvider" value="manual"><span><strong>Manuale, senza AI</strong><small>Gratuito: compili tu marca e modello</small></span></label>
-      </fieldset>
-      <p class="text-xs text-slate-300">Con “Automatico” la foto viene inviata al servizio di Archivio Scarpe solo per il riconoscimento e non viene salvata: prima Gemini gratuito, se la quota finisce passa in automatico a un’AI gratuita alternativa, poi al telefono. Se usi una chiave personale, resta solo in questa sessione del telefono e va solo al fornitore scelto. Mai chiavi nel sito pubblico. <a id="aiProviderLink" href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="underline text-emerald-300">Crea chiave</a></p>
-      <label for="apiKeyInput" class="block text-xs font-semibold text-slate-300">Chiave API personale</label>
-      <div class="flex items-center gap-2">
-        <input type="password" id="apiKeyInput" autocomplete="off" spellcheck="false" placeholder="Incolla la tua chiave personale" class="min-w-0 flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-amber-500">
-        <button type="button" id="toggleApiKeyBtn" onclick="toggleApiKeyVisibility()" aria-label="Mostra chiave API" aria-pressed="false" class="shrink-0 w-11 h-11 rounded-xl border border-slate-700 bg-slate-800 text-slate-200 flex items-center justify-center"><i id="apiKeyEyeIcon" class="fa-solid fa-eye"></i></button>
-      </div>
-      <div class="flex gap-2">
-        <button onclick="saveApiKey()" class="flex-1 py-2 bg-amber-500 text-slate-950 font-bold text-xs rounded-xl">Salva e Attiva</button>
-        <button onclick="clearApiKey()" class="py-2 px-3 bg-slate-800 text-slate-400 text-xs rounded-xl hover:text-red-400">Rimuovi</button>
-      </div>
-      <button type="button" id="testAiBtn" onclick="testAiConnection()" class="w-full py-2.5 bg-indigo-600 text-white font-bold text-xs rounded-xl">Test connessione AI</button>
-      <div id="aiTestResult" role="status" aria-live="polite" class="hidden max-h-60 overflow-y-auto text-xs leading-relaxed whitespace-pre-wrap break-words bg-slate-950 rounded-xl p-3 text-slate-200"></div>
-      <div class="hidden">
-      </div>
-    </div>
-  </div>
-
-
   <div id="simpleGuide" class="simple-guide" hidden role="dialog" aria-modal="true" aria-labelledby="simpleGuideTitle">
     <div class="simple-guide-card">
       <button type="button" class="simple-guide-close" onclick="closeSimpleGuide()" aria-label="Chiudi la guida">✕</button>
