@@ -366,7 +366,7 @@ body nav[aria-label="Navigazione principale"] button[id] {
 body nav[aria-label="Navigazione principale"] button[aria-current="page"] { color: var(--lime) !important; }
 body nav[aria-label="Navigazione principale"] button:focus-visible { outline-offset: -3px; }
 body nav[aria-label="Navigazione principale"] i { color: inherit !important; font-size: 21px; }
-body nav[aria-label="Navigazione principale"] #tab-add {
+body nav[aria-label="Navigazione principale"] #tab-plus {
   background: var(--lime) !important; color: var(--lime-ink) !important;
   width: 60px; height: 60px; min-height: 60px; border-radius: 50%;
   justify-self: center; align-self: center;
@@ -374,7 +374,7 @@ body nav[aria-label="Navigazione principale"] #tab-add {
   box-shadow: 0 12px 30px rgba(200,243,29,.35);
   font-size: 30px; line-height: 1;
 }
-body nav[aria-label="Navigazione principale"] #tab-add[aria-current="page"] { color: var(--lime-ink) !important; }
+body nav[aria-label="Navigazione principale"] #tab-plus[aria-current="page"] { color: var(--lime-ink) !important; }
 #quickAddButton { display: none !important; }
 
 /* Icone Feather per navigazione e azioni principali */

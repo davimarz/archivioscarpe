@@ -305,7 +305,7 @@
     @media(min-width:640px){#promotionsFilterDialog{inset:0;margin:auto;border-radius:16px}}
 </style>
   <link rel="stylesheet" href="./assets/camera.css">
-  <link rel="stylesheet" href="./assets/guardaroba.css?v=9">
+  <link rel="stylesheet" href="./assets/guardaroba.css?v=10">
   <link rel="stylesheet" href="./assets/migliorie.css?v=3">
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans pb-32">
@@ -347,16 +347,6 @@
         <p class="hero-note">Icona in Home · Schermo intero · Anche offline</p>
         <div id="installHelp" class="install-help" hidden></div>
       </div>
-      <div class="home-actions">
-        <button type="button" class="home-action" onclick="switchTab('add')">
-          <span class="home-action-icon" aria-hidden="true">📷</span>
-          <strong>Aggiungi scarpa</strong><span>Foto o galleria</span>
-        </button>
-        <button type="button" class="home-action" onclick="switchTab('check')">
-          <span class="home-action-icon" aria-hidden="true">🔍</span>
-          <strong>Hai già questa scarpa?</strong><span>Confronta l'archivio</span>
-        </button>
-      </div>
       <div id="backupReminder" class="backup-reminder" hidden>
         <strong>Il tuo archivio è al sicuro?</strong>
         <p id="backupReminderText">Le scarpe sono salvate solo su questo telefono. Salva una copia fuori dal telefono per non perderle se lo cambi.</p>
@@ -366,10 +356,6 @@
         </div>
       </div>
       <aside id="affiliateAdSlot" aria-label="Prodotti sponsorizzati dei negozi partner" class="hidden">
-        <div class="flex items-center justify-between gap-2 mb-2">
-          <p class="text-[10px] uppercase tracking-widest font-semibold">Pubblicità · Link affiliati</p>
-          <button type="button" id="bannerRotationButton" class="banner-rotation-toggle" aria-pressed="false" hidden>Pausa rotazione</button>
-        </div>
         <div id="bannerViewport"><div id="cisalfaProducts" role="group" tabindex="0" aria-label="Offerte affiliate. Usa le frecce della tastiera o scorri a sinistra e a destra."></div></div>
       </aside>
       <div id="personalArchiveCard" class="personal-archive-panel space-y-2">
@@ -429,25 +415,22 @@
 
     <!-- VIEW 3: RADAR ACQUISTI ("COMPRO?") -->
     <section id="view-check" class="hidden space-y-4">
-      <h2 class="text-lg font-bold">Hai già questa scarpa?</h2>
+      <h2 class="text-lg font-bold">Confronta</h2>
       <p class="help-text">Usa una foto per cercare una scarpa uguale o simile nel tuo armadio.</p>
       <div id="checkPhotoPanel" class="mode-panel space-y-3">
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 text-center space-y-4">
           <p id="checkAiStatus" class="hidden" role="status"></p>
-        <div class="grid grid-cols-2 gap-2.5" role="group" aria-label="Cosa fotografi">
-          <button type="button" id="checkKindScarpa" aria-pressed="true" onclick="setPhotoKind('check','scarpa')" class="min-h-12 py-2.5 px-3 rounded-xl border-2 border-lime-400 bg-slate-800 text-lime-300 text-xs font-bold flex items-center justify-center gap-2 active:scale-95 transition"><i class="fa-solid fa-shoe-prints"></i> Fotografa la scarpa</button>
-          <button type="button" id="checkKindEtichetta" aria-pressed="false" onclick="setPhotoKind('check','etichetta')" class="min-h-12 py-2.5 px-3 rounded-xl border-2 border-slate-700 bg-slate-900 text-slate-300 text-xs font-bold flex items-center justify-center gap-2 active:scale-95 transition"><i class="fa-solid fa-tag"></i> Fotografa l'etichetta</button>
+        <div class="space-y-2.5" role="group" aria-label="Cosa vuoi confrontare">
+          <button type="button" id="checkKindEtichettaScarpa" aria-pressed="false" onclick="chooseCheckPhotoKind('etichetta-scarpa')" class="w-full min-h-14 py-3 px-4 rounded-2xl border-2 border-slate-700 bg-slate-900 text-slate-100 text-base font-bold flex items-center justify-center gap-2 active:scale-95 transition">🏷️ Etichetta scarpa</button>
+          <button type="button" id="checkKindEtichettaScatola" aria-pressed="false" onclick="chooseCheckPhotoKind('etichetta-scatola')" class="w-full min-h-14 py-3 px-4 rounded-2xl border-2 border-slate-700 bg-slate-900 text-slate-100 text-base font-bold flex items-center justify-center gap-2 active:scale-95 transition">📦 Etichetta scatola</button>
+          <button type="button" id="checkKindScarpa" aria-pressed="false" onclick="chooseCheckPhotoKind('scarpa')" class="w-full min-h-14 py-3 px-4 rounded-2xl border-2 border-slate-700 bg-slate-900 text-slate-100 text-base font-bold flex items-center justify-center gap-2 active:scale-95 transition">👟 Scarpa</button>
         </div>
-        <p id="checkKindHint" class="help-text text-left">Foto della scarpa intera, di lato: riconosco marca e modello.</p>
-        <div class="mb-3"><div class="grid grid-cols-2 gap-2.5">
-          <button type="button" onclick="captureMasterPhoto('check')" class="min-h-14 py-2.5 px-3 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-2 active:scale-95 transition shadow-lg shadow-indigo-600/20">
-            <i class="fa-solid fa-camera"></i> Scatta Foto
-          </button>
-          <button type="button" onclick="document.getElementById('checkGalleryInput').click()" class="min-h-14 py-2.5 px-3 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold rounded-xl border border-slate-700 flex items-center justify-center gap-2 active:scale-95 transition">
-            <i class="fa-solid fa-images text-emerald-400"></i> Dalla Galleria
-          </button>
-        </div></div>
-        <button type="button" id="searchFromCompare" class="w-full rounded-xl border border-slate-600 px-3 py-2 text-sm font-semibold" onclick="focusArchiveSearch()">Cerca nell’Armadio</button>
+        <p id="checkKindHint" class="help-text text-left hidden"></p>
+        <div id="checkPhotoSubmenu" class="hidden space-y-2.5">
+          <button type="button" onclick="captureMasterPhoto('check')" class="w-full min-h-14 py-3 px-4 bg-amber-500 text-slate-950 text-base font-bold rounded-2xl flex items-center justify-center gap-2 active:scale-95 transition">📷 Scatta</button>
+          <button type="button" onclick="document.getElementById('checkGalleryInput').click()" class="w-full min-h-14 py-3 px-4 bg-slate-800 text-slate-100 text-base font-bold rounded-2xl border border-slate-700 flex items-center justify-center gap-2 active:scale-95 transition">🖼️ Galleria</button>
+          <button type="button" id="searchFromCompare" onclick="focusArchiveSearch()" class="w-full min-h-14 py-3 px-4 bg-slate-900 text-slate-100 text-base font-bold rounded-2xl border border-slate-600 flex items-center justify-center gap-2 active:scale-95 transition">✏️ A mano</button>
+        </div>
 
         <div id="checkDropZone" class="relative w-full h-52 sm:h-64 bg-slate-950 border-2 border-dashed border-indigo-500/50 rounded-2xl flex flex-col items-center justify-center overflow-hidden">
           <img id="checkPreviewImg" class="hidden w-full h-full object-cover" />
@@ -501,6 +484,16 @@
 </details>
       <p id="recognitionProgress" class="text-xs text-slate-300" role="status" aria-live="polite"></p>
       <div id="checkResultContainer" class="hidden space-y-4"></div>
+      </div>
+    </section>
+
+    <section id="view-plus" class="hidden space-y-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 text-center space-y-4">
+        <h2 class="text-base font-bold text-slate-100">Cosa vuoi fare?</h2>
+        <div class="space-y-2.5">
+          <button type="button" onclick="switchTab('add')" class="w-full min-h-14 py-3 px-4 rounded-2xl border-2 border-slate-700 bg-slate-900 text-slate-100 text-base font-bold flex items-center justify-center gap-2 active:scale-95 transition">➕ Aggiungi</button>
+          <button type="button" onclick="switchTab('check')" class="w-full min-h-14 py-3 px-4 rounded-2xl border-2 border-slate-700 bg-slate-900 text-slate-100 text-base font-bold flex items-center justify-center gap-2 active:scale-95 transition">🔍 Confronta</button>
+        </div>
       </div>
     </section>
 
@@ -665,7 +658,7 @@
     <section id="view-promotions" class="hidden space-y-4" aria-labelledby="promotionsHeading">
       <div>
         <h2 id="promotionsHeading" class="text-xl font-bold">Promozioni</h2>
-        <p class="text-sm text-slate-600">Link affiliati · Verifica prezzo e disponibilità sul sito del venditore.</p>
+        <p class="text-sm text-slate-600">Verifica prezzo e disponibilità sul sito del venditore.</p>
         <p id="promotionsUpdated" class="text-xs text-slate-600" aria-live="polite"></p>
       </div>
       <div class="promotion-toolbar">
@@ -735,7 +728,6 @@
       <a class="underline hover:text-amber-300" href="./privacy.html">Privacy</a>
       <a class="underline hover:text-amber-300" href="./cookie.html">Cookie e tecnologie locali</a>
     </div>
-    <p class="mt-2">Alcuni link commerciali sono affiliati: un acquisto può generare una commissione senza costi aggiuntivi.</p>
   </footer>
 
 
@@ -793,7 +785,7 @@
         <li><strong>🏷️ Cerca le offerte</strong><span>Apri “Offerte”: trovi solo sconti veri, di almeno il <b>40%</b>. Tocca una scarpa per andare al negozio e comprarla.</span></li>
         <li><strong>♥ Segna i preferiti</strong><span>Tocca il cuore su un'offerta che ti piace. Se il prezzo scende, l'app te lo segnala quando la riapri.</span></li>
         <li><strong>📲 Installa l'app gratis</strong><span>Tocca “Installa l'app gratuita” in alto nella home: avrai l'icona sul telefono, come una vera app.</span></li>
-        <li><strong>🛡️ Salva una copia</strong><span>Le tue scarpe sono salvate solo su questo telefono. Ogni tanto vai in “Altro” e salva una copia: così non le perdi se cambi telefono.</span></li>
+        <li><strong>🛡️ Salva una copia</strong><span>Le tue scarpe sono salvate solo su questo telefono. Ogni tanto tocca l’ingranaggio in alto a destra e salva una copia: così non le perdi se cambi telefono.</span></li>
       </ol>
       <button type="button" class="simple-guide-ok" onclick="closeSimpleGuide()">Ho capito, grazie!</button>
       <a class="simple-guide-pdf" href="./Guida-Archivio-Scarpe.pdf" target="_blank" rel="noopener">Vuoi saperne di più? Apri la guida completa (PDF)</a>
@@ -803,19 +795,13 @@
   <div id="appToast" class="hidden fixed bottom-24 left-1/2 -translate-x-1/2 z-50 max-w-xs w-[90%] rounded-xl bg-emerald-700 text-white px-4 py-3 text-sm text-center shadow-xl" role="status" aria-live="polite"></div>
 
   <!-- Bottom Navigation Bar -->
-  <nav aria-label="Navigazione principale" class="fixed bottom-0 left-0 right-0 bg-slate-900/95 backdrop-blur-md border-t border-slate-800 px-2 py-2 z-40 max-w-5xl mx-auto grid grid-cols-5 gap-1 items-center">
+  <nav aria-label="Navigazione principale" class="fixed bottom-0 left-0 right-0 bg-slate-900/95 backdrop-blur-md border-t border-slate-800 px-2 py-2 z-40 max-w-5xl mx-auto grid grid-cols-3 gap-1 items-center">
     <button type="button" onclick="switchTab('archive')" id="tab-archive" class="min-h-14 flex flex-col items-center justify-center gap-1 rounded-xl text-amber-400 transition" aria-label="Armadio">
       <i class="fa-solid fa-shoe-prints text-lg" aria-hidden="true"></i><span class="text-[11px] font-semibold">Armadio</span>
     </button>
-    <button type="button" onclick="switchTab('check')" id="tab-check" class="min-h-14 flex flex-col items-center justify-center gap-1 rounded-xl text-slate-400 transition" aria-label="Confronta scarpa">
-      <i class="fa-solid fa-magnifying-glass text-lg" aria-hidden="true"></i><span class="text-[11px] font-semibold">Confronta</span>
-    </button>
-    <button type="button" onclick="switchTab('add')" id="tab-add" class="flex items-center justify-center transition" aria-label="Aggiungi scarpa nuova">+</button>
+    <button type="button" onclick="switchTab('plus')" id="tab-plus" class="flex items-center justify-center transition" aria-label="Aggiungi o confronta">+</button>
     <button type="button" onclick="switchTab('promotions')" id="tab-promotions" class="min-h-14 flex flex-col items-center justify-center gap-1 rounded-xl text-slate-400 transition">
       <i class="fa-solid fa-tags text-lg" aria-hidden="true"></i><span class="text-[11px] font-semibold">Offerte</span>
-    </button>
-    <button type="button" onclick="switchTab('settings')" id="tab-settings" class="min-h-14 flex flex-col items-center justify-center gap-1 rounded-xl text-slate-400 transition" aria-label="Altro e impostazioni">
-      <i class="fa-solid fa-gear text-lg" aria-hidden="true"></i><span class="text-[11px] font-semibold">Altro</span>
     </button>
   </nav>
 
@@ -825,10 +811,10 @@
   <script src="./assets/master-core.js?v=9"></script>
   <script src="./assets/camera.js?v=2"></script>
   <script src="./assets/archive-storage.js?v=1"></script>
-  <script src="./assets/wardrobe-app.js?v=8"></script>
+  <script src="./assets/wardrobe-app.js?v=9"></script>
   <script src="./assets/gemini-app.js?v=4"></script>
 
   <script src="./assets/footwear.js?v=2"></script>
-  <script src="./assets/promotions-app.js?v=26"></script>
+  <script src="./assets/promotions-app.js?v=27"></script>
 </body>
 </html>

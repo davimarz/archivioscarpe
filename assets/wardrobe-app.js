@@ -36,30 +36,21 @@
     let pendingShoePhotoAfterLabel = false;
     function setPhotoKind(mode, kind) {
       photoKindByMode[mode] = kind === 'etichetta' ? 'etichetta' : 'scarpa';
-      for (const k of ['scarpa', 'etichetta']) {
-        const btn = document.getElementById(mode + 'Kind' + (k === 'scarpa' ? 'Scarpa' : 'Etichetta'));
-        if (!btn) continue;
-        const active = photoKindByMode[mode] === k;
-        btn.setAttribute('aria-pressed', String(active));
-        btn.className = 'min-h-12 py-2.5 px-3 rounded-xl border-2 text-xs font-bold flex items-center justify-center gap-2 active:scale-95 transition ' + (active ? 'border-lime-400 bg-slate-800 text-lime-300' : 'border-slate-700 bg-slate-900 text-slate-300');
-      }
-      const hint = document.getElementById(mode + 'KindHint');
-      if (hint) hint.textContent = photoKindByMode[mode] === 'etichetta'
-        ? "Fotografa l'etichetta interna o quella della scatola, da vicino e con buona luce: leggo marca, modello, taglia EU e codice articolo."
-        : 'Foto della scarpa intera, di lato: riconosco marca e modello.';
     }
-    function chooseAddPhotoKind(kind) {
-      setPhotoKind('add', kind === 'scarpa' ? 'scarpa' : 'etichetta');
-      const ids = {'etichetta-scarpa':'addKindEtichettaScarpa','etichetta-scatola':'addKindEtichettaScatola','scarpa':'addKindScarpa'};
+    function choosePhotoKind(mode, kind) {
+      setPhotoKind(mode, kind === 'scarpa' ? 'scarpa' : 'etichetta');
+      const ids = {'etichetta-scarpa':mode+'KindEtichettaScarpa','etichetta-scatola':mode+'KindEtichettaScatola','scarpa':mode+'KindScarpa'};
       for (const [k,id] of Object.entries(ids)) {
         const btn=document.getElementById(id); if(!btn) continue;
         const active=k===kind; btn.setAttribute('aria-pressed',String(active));
         btn.className='w-full min-h-14 py-3 px-4 rounded-2xl border-2 text-base font-bold flex items-center justify-center gap-2 active:scale-95 transition '+(active?'border-lime-400 bg-slate-800 text-lime-300':'border-slate-700 bg-slate-900 text-slate-100');
       }
-      const hint=document.getElementById('addKindHint');
+      const hint=document.getElementById(mode+'KindHint');
       if(hint){hint.classList.remove('hidden');hint.textContent=kind==='scarpa'?'Foto della scarpa intera, di lato.':kind==='etichetta-scatola'?"Foto all'etichetta della scatola, da vicino e con buona luce.":"Foto all'etichetta interna della scarpa, da vicino e con buona luce.";}
-      document.getElementById('addPhotoSubmenu')?.classList.remove('hidden');
+      document.getElementById(mode+'PhotoSubmenu')?.classList.remove('hidden');
     }
+    function chooseAddPhotoKind(kind) { choosePhotoKind('add', kind); }
+    function chooseCheckPhotoKind(kind) { choosePhotoKind('check', kind); }
     function captureShoeAfterLabel() {
       pendingShoePhotoAfterLabel = true;
       document.getElementById('addLabelNext').classList.add('hidden');
@@ -468,7 +459,7 @@
     }
     let promotionScroll = 0;
     function switchTab(tabId, updateAddress = true) {
-      if (!['archive', 'check', 'add', 'settings', 'promotions'].includes(tabId)) tabId = 'archive';
+      if (!['archive', 'check', 'add', 'settings', 'promotions', 'plus'].includes(tabId)) tabId = 'archive';
       if (document.getElementById('view-' + tabId).classList.contains('hidden')) {
         recordAppEvent('section', tabId);
       }
@@ -483,7 +474,7 @@
       }
       const promotionsWasOpen = !document.getElementById('view-promotions').classList.contains('hidden');
       if (promotionsWasOpen && tabId !== 'promotions') promotionScroll = window.scrollY;
-      ['archive', 'check', 'add', 'settings', 'promotions'].forEach(t => {
+      ['archive', 'check', 'add', 'settings', 'promotions', 'plus'].forEach(t => {
         document.getElementById('view-' + t).classList.toggle('hidden', t !== tabId);
         const btn = document.getElementById('tab-' + t);
         if (btn) {

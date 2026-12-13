@@ -383,16 +383,10 @@
         slot.replaceChildren(...Array.from({ length: pageCount === 1 ? 1 : 3 }, (_, offset) => slide(page + offset)));
       };
       let touchStart;
-      const rotationButton = document.getElementById('bannerRotationButton');
-      const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-      let rotationPaused = reducedMotion.matches;
+      let rotationPaused = false;
       let slideAnimation = null;
-      function updateRotationButton() {
-        rotationButton.textContent = rotationPaused ? 'Riprendi rotazione' : 'Pausa rotazione';
-        rotationButton.setAttribute('aria-pressed', String(rotationPaused));
-      }
       const canRotate = () => !rotationPaused && pageCount > 1 && !document.hidden &&
-        slot.getClientRects().length && !touchStart && !slot.querySelector(':focus-visible') && !slot.matches(':focus-visible');
+        slot.getClientRects().length;
       const scheduleRotation = () => {
         if (!canRotate()) {
           slideAnimation?.pause();
@@ -415,12 +409,6 @@
           scheduleRotation();
         };
       };
-      reducedMotion.addEventListener('change', () => {
-        rotationPaused = reducedMotion.matches;
-        updateRotationButton();
-        if (rotationPaused) { slideAnimation?.cancel(); slideAnimation = null; }
-        scheduleRotation();
-      });
       const moveBanner = direction => {
         if (pageCount < 2) return;
         slideAnimation?.cancel();
@@ -458,14 +446,6 @@
       slot.addEventListener('focusout', () => requestAnimationFrame(scheduleRotation));
       document.addEventListener('visibilitychange', scheduleRotation);
       document.addEventListener('archive-open', refreshBanner);
-      if (rotationButton) {
-        updateRotationButton();
-        rotationButton.addEventListener('click', () => {
-          rotationPaused = !rotationPaused;
-          updateRotationButton();
-          scheduleRotation();
-        });
-      }
       function refreshBanner() {
         if (!discountedBannerPool.length) return;
         slideAnimation?.cancel();
