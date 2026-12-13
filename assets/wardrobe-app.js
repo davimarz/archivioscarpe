@@ -48,6 +48,18 @@
         ? "Fotografa l'etichetta interna o quella della scatola, da vicino e con buona luce: leggo marca, modello, taglia EU e codice articolo."
         : 'Foto della scarpa intera, di lato: riconosco marca e modello.';
     }
+    function chooseAddPhotoKind(kind) {
+      setPhotoKind('add', kind === 'scarpa' ? 'scarpa' : 'etichetta');
+      const ids = {'etichetta-scarpa':'addKindEtichettaScarpa','etichetta-scatola':'addKindEtichettaScatola','scarpa':'addKindScarpa'};
+      for (const [k,id] of Object.entries(ids)) {
+        const btn=document.getElementById(id); if(!btn) continue;
+        const active=k===kind; btn.setAttribute('aria-pressed',String(active));
+        btn.className='w-full min-h-14 py-3 px-4 rounded-2xl border-2 text-base font-bold flex items-center justify-center gap-2 active:scale-95 transition '+(active?'border-lime-400 bg-slate-800 text-lime-300':'border-slate-700 bg-slate-900 text-slate-100');
+      }
+      const hint=document.getElementById('addKindHint');
+      if(hint){hint.classList.remove('hidden');hint.textContent=kind==='scarpa'?'Foto della scarpa intera, di lato.':kind==='etichetta-scatola'?"Foto all'etichetta della scatola, da vicino e con buona luce.":"Foto all'etichetta interna della scarpa, da vicino e con buona luce.";}
+      document.getElementById('addPhotoSubmenu')?.classList.remove('hidden');
+    }
     function captureShoeAfterLabel() {
       pendingShoePhotoAfterLabel = true;
       document.getElementById('addLabelNext').classList.add('hidden');
@@ -1673,7 +1685,7 @@
       if(await saveToStorage([...demo,...shoes])){switchTab('archive');showToast('3 scarpe demo aggiunte. Eliminale quando vuoi.')}
     }
     const onboardingSteps=[
-      ['📷','Fotografa le tue scarpe','Scatta o carica una foto. Puoi anche inserire i dati a mano, senza chiave AI.'],
+      ['📷','Fotografa le tue scarpe','Scatta o carica una foto della scarpa o dell\'etichetta.'],
       ['👟','Archivia e confronta','Vedi subito se hai già un paio uguale o simile: niente doppioni.'],
       ['🏷️','Offerte verificate','Solo scarpe disponibili di siti italiani, con foto e sconto verificato di almeno il 40%. App gratuita.']];
     function initOnboarding(){
@@ -1693,18 +1705,12 @@
       document.getElementById('onboardingDemo').onclick=async()=>{close();await addDemoShoes()};
       render();
     }
-    function aiProvider(){try{const p=localStorage.getItem('archivio-scarpe-ai-provider');return ArchivioMigliorie.aiProviders[p]?p:'auto'}catch{return'auto'}}
+    function aiProvider(){return 'auto'}
     function aiProviderInfo(){return ArchivioMigliorie.aiProviders[aiProvider()]||ArchivioMigliorie.aiProviders.auto}
     function readAiKey(){const info=aiProviderInfo();try{return info.keyName?(sessionStorage.getItem(info.keyName)||'').trim():''}catch{return''}}
     function storeAiKey(value){const info=aiProviderInfo();if(!info.keyName)return;try{value?sessionStorage.setItem(info.keyName,value.trim()):sessionStorage.removeItem(info.keyName)}catch{}}
-    function updatePhotoAiStatus(){
-      const info=aiProviderInfo(),ready=!info.needsKey||Boolean(readAiKey());
-      for(const mode of['add','check']){const el=document.getElementById(mode+'AiStatus');if(!el)continue;el.replaceChildren();
-        el.append(document.createTextNode(ready?'Riconoscimento: '+info.label+'. ':'Riconoscimento: '+info.label+' da configurare. '));
-        const b=document.createElement('button');b.type='button';b.className='underline font-semibold text-amber-300';
-        b.textContent=ready?'Cambia metodo':'Scegli metodo o usa senza chiave';b.onclick=openApiKeyModal;el.appendChild(b);}
-    }
-    function openApiKeyModal(){
+    function updatePhotoAiStatus(){for(const mode of['add','check']){const el=document.getElementById(mode+'AiStatus');if(el)el.replaceChildren()}}
+    function openApiKeyModal(){return;
       document.querySelectorAll('input[name="aiProvider"]').forEach(r=>r.checked=r.value===aiProvider());
       document.getElementById('apiKeyInput').value=readAiKey();
       document.getElementById('apiKeyInput').type='password';syncAiProviderUi();
