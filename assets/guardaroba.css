@@ -430,3 +430,152 @@ body nav[aria-label="Navigazione principale"] #tab-plus{width:60px;height:60px;m
 :is(#affiliateAdSlot,#promotionsGrid) .awin-original-price{font-size:11px}
 :is(#affiliateAdSlot,#promotionsGrid) .awin-discount-badge{font-size:10.5px;padding:2px 6px}
 :is(#affiliateAdSlot,#promotionsGrid) .offer-details{font-size:10px !important;line-height:1.3}
+
+/* Colori coerenti bianco/crema-verde 2026-12-13 (come anteprima approvata):
+   tutta l'interfaccia chiara, non solo la barra sotto.
+   Limitato alla pagina app (body.bg-slate-950): admin resta scura. */
+body.bg-slate-950{
+  color-scheme:light;
+  --bg:#f6f3ea; --surface:#ffffff; --surface-2:#f8f5e8; --surface-3:#eef3e4;
+  --ink:#17352a; --muted:#66776e; --line:#e4e0cf;
+  --lime:#3a9d73; --lime-ink:#ffffff; --danger:#d92323;
+}
+html,body,body.bg-slate-950{
+  background:linear-gradient(180deg,#fcfbf4,#f6f3ea 220px) !important;
+  color:var(--ink) !important;
+}
+body > header{
+  background:rgba(255,255,255,.96) !important;
+  border-bottom:1px solid var(--line) !important;
+  box-shadow:0 2px 14px rgba(35,63,51,.06) !important;
+}
+body > header h1{color:var(--ink) !important}
+body > header p{color:var(--muted) !important}
+#headerSettingsButton{background:var(--surface-2) !important;color:#2d7657 !important;border-color:var(--line) !important}
+.free-app-badge{background:#e7f4ec !important;color:#2d7657 !important;border-color:#bfe0cd !important}
+footer,footer a{color:var(--muted) !important}
+main section,main section h2,main section h3{color:var(--ink) !important}
+main :is(.text-white,.text-slate-100,.text-slate-200,.text-slate-300){color:var(--ink) !important}
+main :is(.text-slate-400,.text-slate-500,.text-slate-600,.help-text),
+#view-settings .help-text,#view-check .help-text,#view-add .help-text{color:var(--muted) !important}
+main :is(.text-amber-200,.text-amber-300,.text-amber-400,.text-indigo-300,.text-indigo-400,.text-emerald-300,.text-emerald-400){color:#2d7657 !important}
+main :is(.text-red-400,.text-red-500){color:var(--danger) !important}
+main :is(.bg-slate-950,.bg-slate-900,.bg-slate-800),
+#view-settings :is(.bg-slate-900,.bg-slate-800,.bg-slate-950),
+#view-add :is(.bg-slate-900,.bg-slate-800,.bg-slate-950),
+#view-check :is(.bg-slate-900,.bg-slate-800,.bg-slate-950),
+#view-settings [class*="bg-slate-900/"],#view-add [class*="bg-slate-950/"],#view-check [class*="bg-slate-950/"]{
+  background:var(--surface) !important;
+}
+main :is(.border-slate-800,.border-slate-700,.border-slate-600),
+#view-settings .border-slate-700,#view-add .border-slate-700,#view-check .border-slate-700{border-color:var(--line) !important}
+main > section > div:is(.bg-slate-900,[class*="bg-slate-900/"]){box-shadow:0 10px 26px rgba(35,63,51,.08)}
+body :is(input:not([type="file"],[type="hidden"],[type="checkbox"],[type="radio"]),textarea,select),
+#archiveSearchPanel input,#archiveFiltersDetails select,.promotion-sort-controls select,#promotionsSearch{
+  background:#ffffff !important;color:var(--ink) !important;
+  border:1px solid var(--line) !important;caret-color:#2d7657;
+}
+:is(input,textarea)::placeholder{color:#8a978f;opacity:1}
+select :is(option,optgroup){color:var(--ink) !important;background:#ffffff !important}
+body :is(button,input,select,textarea,a,summary):focus-visible{outline:2px solid #2d7657 !important;outline-offset:3px}
+/* Pulsanti primari verdi, testo bianco */
+main :is(.bg-amber-500,.bg-indigo-600),
+#view-settings #settingsBackupCard button.bg-amber-500,
+#view-promotions :is(button[aria-pressed="true"],#promotionsMore,#promotionsApply),
+:is(#apiKeyModal,#editShoeModal) :is(.bg-amber-500,.bg-indigo-600),
+#emptyArchiveAction,#usageGuideButton{
+  background:#3a9d73 !important;color:#ffffff !important;border:1px solid #3a9d73 !important;
+  box-shadow:0 8px 20px rgba(58,157,115,.25) !important;
+}
+main :is(.bg-amber-500,.bg-indigo-600) :is(.text-white,.text-slate-200,.text-slate-300){color:#ffffff !important}
+.install-hero{background:linear-gradient(160deg,#ffffff,var(--surface-2) 65%) !important;border-color:var(--line);box-shadow:0 14px 34px rgba(35,63,51,.10)}
+.hero-title{color:var(--ink) !important}.hero-title .lime{color:#2d7657}
+.install-hero .hero-sub,.install-hero .hero-note{color:var(--muted)}
+.install-cta{background:#3a9d73;color:#ffffff;box-shadow:0 10px 24px rgba(58,157,115,.28)}
+.install-help{background:var(--surface-2);border-color:var(--line);color:var(--ink)}
+.install-help ol{color:var(--muted)}
+.home-action{background:#ffffff !important;color:var(--ink) !important;border-color:var(--line) !important;box-shadow:0 8px 22px rgba(35,63,51,.08)}
+.home-action span{color:var(--muted)}
+.backup-reminder{background:#ffffff !important;border-color:#bfe0cd !important;color:var(--ink)}
+.backup-reminder strong{color:#2d7657}.backup-reminder p{color:var(--muted)}
+.backup-reminder .backup-reminder-save{background:#3a9d73;color:#ffffff}
+.backup-reminder .backup-reminder-later{background:var(--surface-2);color:var(--ink);border-color:var(--line)}
+#view-archive #affiliateAdSlot{background:linear-gradient(110deg,#fcfbf4,#f8f5e8) !important;border-color:#eeebdb !important;box-shadow:0 10px 26px rgba(35,63,51,.08) !important}
+#view-archive #affiliateAdSlot > div:first-child p{color:#3d5d50 !important}
+#view-archive #affiliateAdSlot #bannerRotationButton:not([hidden]){background:#ffffff !important;color:#2d7657 !important;border-color:var(--line) !important}
+#shoesCountBadge{background:var(--surface-3) !important;color:#2d7657 !important;border-color:var(--line) !important}
+#archiveFiltersDetails,#archiveFiltersDetails > div{background:#ffffff !important;border-color:var(--line) !important}
+#archiveFiltersDetails :is(summary,label,#archiveResultCount,#activeFiltersBadge){color:var(--ink) !important}
+#archiveFiltersDetails button:not(.cat-pill){background:var(--surface-2) !important;color:var(--ink) !important;border-color:var(--line) !important}
+.cat-pill{background:var(--surface-2) !important;color:var(--muted) !important;border-color:var(--line) !important}
+.cat-pill[aria-pressed="true"]{background:var(--surface-3) !important;color:#2d7657 !important;border-color:#bfe0cd !important}
+#shoesGrid > .shoe-card{background:#ffffff !important;border-color:var(--line) !important;box-shadow:0 8px 22px rgba(35,63,51,.08) !important}
+#shoesGrid .shoe-card-photo{background:var(--surface-2) !important}
+#shoesGrid .shoe-card-info h3{color:var(--ink) !important}
+#shoesGrid .shoe-card-info .text-amber-400{color:#2d7657 !important}
+#shoesGrid .shoe-card-info .bg-slate-800{background:var(--surface-2) !important;border-color:var(--line) !important;color:var(--muted) !important}
+#shoesGrid .shoe-card-actions button{background:var(--surface-2) !important;border-color:var(--line) !important;color:#2d7657 !important}
+#shoesGrid .shoe-card-actions button[data-delete-shoe]{color:var(--danger) !important;background:#fff0f1 !important}
+/* Schede offerte bianche, prezzo verde, sconto arancio come anteprima */
+#affiliateAdSlot .cisalfa-product-card,#promotionsGrid .cisalfa-product-card{
+  background:#ffffff;border:1px solid var(--line);color:var(--ink);
+  box-shadow:0 6px 18px rgba(35,63,51,.07);
+}
+:is(#affiliateAdSlot,#promotionsGrid) .product-photo-frame{background:#ffffff}
+:is(#affiliateAdSlot,#promotionsGrid) .cisalfa-product-price{color:#2d7657}
+:is(#affiliateAdSlot,#promotionsGrid) .cisalfa-product-name{color:var(--ink)}
+:is(#affiliateAdSlot,#promotionsGrid) .offer-details{color:var(--muted)}
+:is(#affiliateAdSlot,#promotionsGrid) .awin-discount-badge{background:#e66a16;color:#ffffff !important}
+:is(#affiliateAdSlot,#promotionsGrid) .awin-original-price{color:#8a978f !important}
+:is(#affiliateAdSlot,#promotionsGrid) :is(.cisalfa-product-link,.offer-cta){
+  background:var(--surface-3) !important;color:#2d7657 !important;
+}
+/* Promozioni: controlli chiari coerenti */
+#view-promotions h2{color:var(--ink) !important}
+#view-promotions :is(p,#promotionsStatus,#promotionsUpdated){color:var(--muted) !important}
+#view-promotions button,#view-promotions .promotion-filters button,#view-promotions .promotion-chips button{
+  background:#ffffff !important;color:var(--ink) !important;border:1px solid var(--line) !important;
+}
+#view-promotions .promotion-filters button[aria-pressed="true"],
+#view-promotions button[aria-pressed="true"]{
+  background:#3a9d73 !important;color:#ffffff !important;border-color:#3a9d73 !important;
+}
+#view-promotions a.offer-tool{background:#ffffff !important;color:var(--ink) !important;border:1px solid var(--line) !important}
+.promotion-sort-box,#promotionsFilterDialog{background:#ffffff !important;color:var(--ink) !important;border-color:var(--line) !important}
+.promotion-sort-box summary,.promotion-sort-controls label{color:var(--ink) !important}
+.promotion-pages button{background:#ffffff !important;color:var(--ink) !important;border-color:var(--line) !important}
+.promotion-pages button[aria-current="page"]{background:#3a9d73 !important;color:#ffffff !important;border-color:#3a9d73 !important}
+.promotion-pages .page-summary{color:var(--muted) !important}
+.promotion-discount input{accent-color:#3a9d73}
+/* Aggiungi / Confronta / Impostazioni */
+#view-add > div:first-child,#view-check > div:first-child{background:#ffffff !important;border-color:var(--line) !important}
+:is(#addDropZone,#checkDropZone){background:var(--surface-2) !important;border-color:var(--line) !important}
+#addShoeForm label{color:var(--ink) !important}
+#view-add button.bg-slate-800,#view-check button.bg-slate-800,#view-settings button.bg-slate-800{
+  background:var(--surface-2) !important;color:var(--ink) !important;border-color:var(--line) !important;
+}
+#addDuplicateNotice{background:var(--surface-3) !important;border-color:#bfe0cd !important;color:var(--ink) !important}
+#view-settings > div,#settingsInstallCard{background:#ffffff !important;border-color:var(--line) !important}
+#view-settings #settingsBackupCard{background:#ffffff !important;color:var(--ink) !important;border-color:var(--line) !important}
+#view-settings #settingsBackupCard :is(p,.text-slate-100,.text-slate-400){color:var(--ink) !important}
+#view-settings #settingsBackupCard .help-text,#view-settings #settingsBackupCard #backupFeedback,
+#view-settings #settingsBackupCard #autoBackupStatus,#view-settings #settingsBackupCard #lastBackupStatus{color:var(--muted) !important}
+#view-settings #settingsBackupCard button.bg-slate-800{background:var(--surface-2) !important;color:var(--ink) !important;border-color:var(--line) !important}
+#view-settings a{color:#2d7657 !important}
+#keyStatusBtn{background:var(--surface-2) !important;color:#2d7657 !important;border-color:var(--line) !important}
+:is(#apiKeyModal,#editShoeModal) > div{background:#ffffff;color:var(--ink);border-color:var(--line)}
+:is(#apiKeyModal,#editShoeModal) :is(h3,.text-slate-100,.text-slate-200,.text-slate-300){color:var(--ink)}
+:is(#apiKeyModal,#editShoeModal) .text-slate-400{color:var(--muted)}
+:is(#apiKeyModal,#editShoeModal) .bg-slate-800{background:var(--surface-2);color:var(--ink)}
+#apiKeyModal .bg-emerald-950\/30,#aiTestResult,#quickSearchResults{background:var(--surface-2)}
+#apiKeyModal .text-emerald-300{color:#2d7657}
+#quickSearchResults button{color:var(--ink)}
+#quickSearchResults button:hover{background:var(--surface-3)}
+#appToast{background:#3a9d73 !important;color:#ffffff !important}
+#offlineStatus{background:#3a9d73 !important;color:#ffffff !important}
+dialog.archivio-camera{background:#ffffff;color:var(--ink);border-color:var(--line)}
+dialog.archivio-camera button{background:#3a9d73;color:#ffffff}
+#view-settings :is(.text-slate-100,.text-slate-200,.text-slate-300),
+#view-add :is(.text-slate-100,.text-slate-200,.text-slate-300),
+#view-check :is(.text-slate-100,.text-slate-200,.text-slate-300),
+#view-settings :is(details,summary),#view-add :is(details,summary),#view-check :is(details,summary){color:var(--ink) !important}

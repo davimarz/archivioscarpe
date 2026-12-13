@@ -43,3 +43,35 @@
 .offer-tools{display:flex;justify-content:center;align-items:center;gap:14px;margin-top:6px}
 .offer-tools .offer-tool{flex:0 0 auto;width:34px;height:34px;min-height:34px;padding:0;border-radius:50%;font-size:16px;line-height:1;background:#f8f5e8;border:1px solid #e3e0d1;color:#2d7657}
 .offer-tools .offer-tool[aria-pressed="true"]{background:#fff0f1;border-color:#f3c2c9;color:#d92323}
+
+/* Colori coerenti bianco/crema-verde 2026-12-13 */
+.onboarding{background:rgba(246,243,234,.97)}
+.onboarding-card{background:#fff;border-color:#e4e0cf;color:#17352a}
+.onboarding-card p{color:#66776e}
+.onboarding-dots span{background:#e4e0cf}.onboarding-dots span.on{background:#3a9d73}
+.onboarding button{border-color:#e4e0cf;background:#f8f5e8;color:#17352a}
+.onboarding .primary{background:#3a9d73;color:#fff;border-color:#3a9d73}
+.offer-tool{border-color:#e4e0cf;background:#fff;color:#2d7657}
+.offer-tool[aria-pressed="true"]{background:#fff0f1;color:#d92323;border-color:#f3c2c9}
+.similar-badge{background:#fff4e5;color:#9a4a00;border-color:#f0cf9f}
+.price-drop-badge{background:#e7f4ec;color:#2d7657;border-color:#bfe0cd}
+.promotions-tools button,.promotions-tools select{border-color:#e4e0cf;background:#fff;color:#17352a}
+.promotions-tools button[aria-pressed="true"]{background:#3a9d73;color:#fff}
+.favorites-alert{border-color:#bfe0cd;background:#e7f4ec;color:#2d7657}
+.offer-skeleton{background:linear-gradient(100deg,#f1eee1 40%,#faf8ef 50%,#f1eee1 60%);background-size:200% 100%}
+.ai-choice label{border-color:#e4e0cf}.ai-choice small{color:#66776e}
+.demo-badge{background:#3a9d73;color:#fff}
+.deep-offer{outline-color:#3a9d73}
+.simple-guide{background:rgba(246,243,234,.97)}
+.simple-guide-card{background:#fff;border-color:#e4e0cf;color:#17352a}
+.simple-guide-card h2{color:#2d7657}
+.simple-guide-intro{color:#17352a}
+.simple-guide-close{border-color:#e4e0cf;background:#f8f5e8;color:#17352a}
+.simple-guide-steps li{background:#f8f5e8;border-color:#e4e0cf}
+.simple-guide-steps li::before{background:#3a9d73;color:#fff}
+.simple-guide-steps span{color:#3d5d50}
+.simple-guide-ok{border-color:#3a9d73;background:#3a9d73;color:#fff}
+.simple-guide-pdf{color:#2d7657}
+/* Cuore/freccia: crema-verde non neri, cuore cliccato rosso */
+.offer-tools .offer-tool{background:#f8f5e8;border:1px solid #e3e0d1;color:#2d7657}
+.offer-tools .offer-tool[aria-pressed="true"]{background:#fff0f1;border-color:#f3c2c9;color:#d92323}

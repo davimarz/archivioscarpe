@@ -10,13 +10,13 @@ const wardrobe = fs.readFileSync('assets/wardrobe-app.js', 'utf8');
 const manifest = JSON.parse(fs.readFileSync('manifest.webmanifest', 'utf8'));
 const sw = fs.readFileSync('sw.js', 'utf8');
 
-test('dark premium theme: anthracite background, lime accent, dark color scheme', () => {
-  assert.match(css, /--bg:\s*#141414/);
-  assert.match(css, /--lime:\s*#c8f31d/);
-  assert.match(css, /color-scheme:\s*dark/);
-  assert.match(html, /<meta name="theme-color" content="#141414">/);
-  assert.equal(manifest.theme_color, '#141414');
-  assert.equal(manifest.background_color, '#141414');
+test('tema chiaro coerente bianco/crema-verde 2026-12-13, admin esclusa', () => {
+  assert.match(css, /body\.bg-slate-950\{[^}]*--bg:#f6f3ea/);
+  assert.match(css, /body\.bg-slate-950\{[^}]*--lime:#3a9d73/);
+  assert.match(css, /color-scheme:light/);
+  assert.match(html, /<meta name="theme-color" content="#fcfbf4">/);
+  assert.equal(manifest.theme_color, '#fcfbf4');
+  assert.equal(manifest.background_color, '#fcfbf4');
 });
 
 test('free app badge is short enough for small screens', () => {
@@ -70,7 +70,7 @@ test('navigation has central + and five destinations', () => {
 });
 
 test('cache and asset versions are aligned for the new release', () => {
-  assert.match(sw, /archivio-scarpe-shell-v72/);
+  assert.match(sw, /archivio-scarpe-shell-v83/);
   for (const asset of ['guardaroba.css', 'wardrobe-app.js', 'manifest.webmanifest']) {
     const inPage = new RegExp(asset.replace('.', '\\.') + '\\?v=(\\d+)').exec(html);
     const inShell = new RegExp(asset.replace('.', '\\.') + '\\?v=(\\d+)').exec(sw);

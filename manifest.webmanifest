@@ -4,8 +4,8 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#141414",
-  "theme_color": "#141414",
+  "background_color": "#fcfbf4",
+  "theme_color": "#fcfbf4",
   "description": "App gratuita: fotografa e archivia le tue scarpe, confrontale per non comprare doppioni e trova le offerte.",
   "lang": "it",
   "icons": [

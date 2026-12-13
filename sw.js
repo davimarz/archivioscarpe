@@ -1,7 +1,7 @@
 /* Archivio Scarpe - service worker v4 */
-const CACHE = 'archivio-scarpe-shell-v82';
+const CACHE = 'archivio-scarpe-shell-v83';
 const SHELL = ['./', './index.html', './manifest.webmanifest?v=8', './privacy.html', './cookie.html',
-  './assets/archivio-scarpe-lime.svg', './assets/app.css', './assets/guardaroba.css?v=11', './assets/migliorie.css?v=5', './assets/migliorie.js?v=3', './assets/camera.css', './assets/camera.js?v=2', './assets/master-core.js?v=9', './assets/archive-storage.js?v=1', './assets/wardrobe-app.js?v=9', './assets/gemini-app.js?v=4', './assets/footwear.js?v=2', './assets/promotions-app.js?v=29', './assets/icons.css', './assets/catalogo.js?v=10'];
+  './assets/archivio-scarpe-lime.svg', './assets/app.css', './assets/guardaroba.css?v=12', './assets/migliorie.css?v=6', './assets/migliorie.js?v=3', './assets/camera.css', './assets/camera.js?v=2', './assets/master-core.js?v=9', './assets/archive-storage.js?v=1', './assets/wardrobe-app.js?v=9', './assets/gemini-app.js?v=4', './assets/footwear.js?v=2', './assets/promotions-app.js?v=29', './assets/icons.css', './assets/catalogo.js?v=10'];
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
