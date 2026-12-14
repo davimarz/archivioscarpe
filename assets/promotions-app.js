@@ -759,16 +759,10 @@
             (!favoritesOnly || readFavorites()[ArchivioMigliorie.offerKey(product)]) &&
             query.every(word => searchable.includes(word));
         });
-        const representatives = new Map();
-        for (const product of matching) {
-          const key = promotionModelKey(product);
-          const current = representatives.get(key);
-          if (!current || numericPrice(product) < numericPrice(current) ||
-              (numericPrice(product) === numericPrice(current) && compareOfferPriority(product, current) < 0)) {
-            representatives.set(key, product);
-          }
-        }
-        const products = [...representatives.values()];
+        // Niente raggruppamento per modello (Davide 2026-12-14): senza filtri
+        // il totale mostrato deve essere tutto il catalogo in app (es. 2.706),
+        // non i modelli raggruppati (1.637).
+        const products = matching;
         if (preview) return products;
         if (sort === 'random') {
           return products.sort((a, b) => Number(discountedOffers.has(b)) - Number(discountedOffers.has(a)) || randomOrder.get(a) - randomOrder.get(b));
@@ -871,7 +865,7 @@
         const [size, brand, price, type, audience, , discountBands] = draftSnapshot || readFilters();
         const count = [size, brand, price !== 'all', type, audience, discountBands?.length].filter(Boolean).length;
         status.textContent = shown.length
-          ? shown.length + ' modelli su ' + products.length + (catalog.ended() ? ' · catalogo ' + (bands.low.length+bands.mid.length+bands.high.length) + ' prodotti' : '')
+          ? shown.length + ' modelli su ' + products.length.toLocaleString('it-IT')
           : 'Nessuna offerta corrisponde a questi filtri.';
         relaxButton.hidden = Boolean(shown.length) || !(size || count || searchInput.value.trim());
         relaxButton.textContent = size ? 'Rimuovi taglia ' + size.replace('.', ',') : 'Azzera la ricerca e i filtri';
