@@ -78,3 +78,14 @@ test('supabase commissions function uses Bearer header, never token in URL', () 
   assert.match(fn, /Authorization: 'Bearer ' \+ token/);
   assert.match(fn, /AWIN_NOT_CONFIGURED/);
 });
+
+test('commissions function splits site (clickRef6) from direct social clickref', () => {
+  const fn = fs.readFileSync('supabase/functions/awin-commissions/index.js', 'utf8');
+  assert.match(fn, /clickRef6 === 'archivioscarpe'/);
+  assert.match(fn, /tiktok\|ig-reel-prova\|ig-reel\|ig-storia\|threads\|facebook\|whatsapp/);
+  assert.match(fn, /direct: summarize\(direct\)/);
+  assert.match(fn, /directChannels: summarizeDirectChannels\(direct\)/);
+  assert.match(fn, /report\.directFootwear = summarizeFootwear\(direct\.filter\(isSale\), advertisers\)/);
+  // Direct clicks by clickref are not exposed by the Publisher API.
+  assert.match(fn, /directClicks: null/);
+});

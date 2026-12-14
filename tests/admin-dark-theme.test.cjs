@@ -91,3 +91,21 @@ test('social and catalog sections have no explanatory notes, data unchanged', ()
   assert.match(admin, /data-social="TikTok"/);
   assert.match(admin, /data-social="Facebook"/);
 });
+
+test('section 1 splits site traffic from direct Awin social links', () => {
+  const site = admin.indexOf('Tramite Archivio Scarpe (il tuo sito)');
+  const direct = admin.indexOf('Diretto Awin ai rivenditori (link social)');
+  assert.ok(site > -1 && direct > site);
+  for (const label of ['Visite al sito', 'Clic Awin dal sito', 'Ordini dal sito', 'Commissioni approvate dal sito',
+    'Clic diretti ai rivenditori', 'Ordini diretti', 'Commissioni approvate dirette', 'Canali con ordini diretti']) {
+    assert.match(admin, new RegExp(label));
+  }
+  // Direct clicks are not exposed by clickref: shown as —, never estimated.
+  assert.match(admin, /id="statDirectClicks">—</);
+  assert.match(admin, /clic per clickref non esposti dall'API Awin/);
+  assert.match(admin, /senza inventare numeri/);
+  assert.match(admin, /now\.directFootwear/);
+  assert.match(admin, /funzione Awin da aggiornare/);
+  assert.match(admin, /Totale ordini con calzature/);
+  assert.match(admin, /\.metric-group\.direct\{border-color:#3a9d73/);
+});

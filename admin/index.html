@@ -434,6 +434,16 @@
   #dashboard .social-tabs button { min-height: 44px; padding-inline: 14px; }
   #feedList th small { display: block; margin-top: 3px; color: var(--muted); font-size: .78rem; font-weight: 500; line-height: 1.35; }
   #awinStatus { font-weight: 700; }
+.metric-group{border:1.5px solid var(--line);border-radius:20px;padding:12px 14px;margin-top:12px;background:var(--surface)}
+.metric-group.direct{border-color:#3a9d73;background:#fcfbf4}
+.metric-group>h3{margin:0 0 8px;color:#2d7657;font-size:1rem}
+.metrics-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0}
+.metrics-grid>div{background:var(--surface-2);border:1px solid var(--line);border-radius:18px;padding:12px 14px;min-width:0;overflow-wrap:anywhere}
+.metrics-grid dt{color:var(--muted);font-weight:700}
+.metrics-grid dd{color:var(--ink);font-size:clamp(1.65rem,7vw,2.35rem);line-height:1.05;margin:4px 0 0;font-weight:700}
+.metric-note{background:#eef3e4;border-radius:14px;padding:12px;margin-top:12px}
+.metric-warn{background:#fdf3e3;border:1px solid #e8d5ae;border-radius:14px;padding:12px;margin-top:10px}
+@media(max-width:680px){.metrics-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #socialOverview .data-table td{font-size:1.15rem;font-weight:700}
 .social-compact{border:1px solid var(--line,#333);border-radius:16px;padding:12px;margin-top:8px}
 .social-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0}
@@ -475,12 +485,26 @@
 <button type="submit">Applica date</button>
 </form>
 <p id="statsStatus" role="status"></p>
-<dl id="dashboardMetrics">
-<div><dt>Visite</dt><dd id="statVisits">—</dd><small class="delta" id="deltaVisits"></small></div>
-<div><dt>Clic Awin</dt><dd id="statClicks">—</dd><small class="delta" id="deltaClicks"></small></div>
-<div><dt>Ordini con calzature</dt><dd id="statOrders">—</dd><small class="delta" id="deltaOrders"></small></div>
-<div><dt>Commissioni approvate</dt><dd id="statCommission">—</dd><small class="delta" id="deltaCommission"></small></div>
+<section class="metric-group" aria-labelledby="siteMetricsHeading">
+<h3 id="siteMetricsHeading">Tramite Archivio Scarpe (il tuo sito)</h3>
+<dl id="dashboardMetrics" class="metrics-grid">
+<div><dt>Visite al sito</dt><dd id="statVisits">—</dd><small class="delta" id="deltaVisits"></small></div>
+<div><dt>Clic Awin dal sito</dt><dd id="statClicks">—</dd><small class="delta" id="deltaClicks"></small></div>
+<div><dt>Ordini dal sito</dt><dd id="statOrders">—</dd><small class="delta" id="deltaOrders"></small></div>
+<div><dt>Commissioni approvate dal sito</dt><dd id="statCommission">—</dd><small class="delta" id="deltaCommission"></small></div>
 </dl>
+</section>
+<section class="metric-group direct" aria-labelledby="directMetricsHeading">
+<h3 id="directMetricsHeading">Diretto Awin ai rivenditori (link social)</h3>
+<dl class="metrics-grid">
+<div><dt>Clic diretti ai rivenditori</dt><dd id="statDirectClicks">—</dd><small class="delta" id="deltaDirectClicks">clic per clickref non esposti dall'API Awin</small></div>
+<div><dt>Ordini diretti</dt><dd id="statDirectOrders">—</dd><small class="delta" id="deltaDirectOrders"></small></div>
+<div><dt>Commissioni approvate dirette</dt><dd id="statDirectCommission">—</dd><small class="delta" id="deltaDirectCommission"></small></div>
+<div><dt>Canali con ordini diretti</dt><dd id="statDirectChannels">—</dd><small class="delta" id="deltaDirectChannels">TikTok · Instagram · WhatsApp…</small></div>
+</dl>
+</section>
+<p class="metric-note" id="awinSplitNote"><strong>Totale ordini e commissioni</strong> = sito + diretto Awin, sempre distinti qui sopra.</p>
+<p class="metric-warn">I clic diretti non passano dal sito: Awin li registra con il tuo codice e il clickref del canale (es. whatsapp-20261214-1400-prodotto), ma la sua API non li restituisce divisi per clickref, quindi restano “—” senza inventare numeri. Ordini e commissioni diretti arrivano dal report transazioni Awin.</p>
 <div class="dashboard-grid">
 <section class="panel panel-wide" aria-labelledby="awinHeading">
 <div class="panel-head"><div><h2 id="awinHeading">Ordini e commissioni Awin</h2></div></div>
@@ -627,6 +651,7 @@ function delta(id,value,previous,{money=false}={}){
  if(previous===0){node.textContent=(money?formatMoney('EUR',difference):sign+formatNumber.format(difference))+' sul periodo precedente';return;}
  node.textContent=sign+ratioFormat.format(100*difference/previous)+'% sul periodo precedente';
 }
+const directChannelNames={tiktok:'TikTok','ig-reel':'Instagram Reel','ig-reel-prova':'Instagram Reel di prova','ig-storia':'Instagram Storia',threads:'Threads',facebook:'Facebook',whatsapp:'WhatsApp'};
 function footwearOrders(report){return report?.stores?.reduce((sum,row)=>sum+Number(row.orders||0),0)??NaN;}
 function approvedCommissions(report){
  const values=new Map();
@@ -679,9 +704,33 @@ async function loadAwinStats(range,current){
  document.getElementById('statCommission').textContent=moneyMapText(commissions);
  if(commissions.size===1&&commissions.has('EUR'))delta('deltaCommission',commissions.get('EUR'),previousCommissions.get('EUR')||0,{money:true});
  else document.getElementById('deltaCommission').textContent=commissions.size>1?'Importi in più valute':'Confronto non disponibile';
- status.textContent=now.site.transactions
-  ? formatNumber.format(now.site.transactions)+' transazioni attribuite al sito'+(Number.isFinite(orders)?', '+formatNumber.format(orders)+' con calzature verificate.':'. Il dettaglio delle calzature non è disponibile da Awin.')
-  : 'Nessuna transazione attribuita ad Archivio Scarpe nel periodo.';
+ // Diretto Awin: presente solo con la funzione awin-commissions aggiornata;
+ // con la vecchia versione resta —, mai ricavato per differenza dal totale.
+ const directReport=now.directFootwear,previousDirectReport=previous?.directFootwear;
+ const directOrders=footwearOrders(directReport),previousDirectOrders=footwearOrders(previousDirectReport);
+ document.getElementById('statDirectOrders').textContent=Number.isFinite(directOrders)?formatNumber.format(directOrders):'—';
+ if(now.direct)delta('deltaDirectOrders',directOrders,previousDirectOrders);
+ else document.getElementById('deltaDirectOrders').textContent='funzione Awin da aggiornare';
+ const directCommissions=approvedCommissions(directReport),previousDirectCommissions=approvedCommissions(previousDirectReport);
+ document.getElementById('statDirectCommission').textContent=moneyMapText(directCommissions);
+ if(!now.direct)document.getElementById('deltaDirectCommission').textContent='funzione Awin da aggiornare';
+ else if(directCommissions.size===1&&directCommissions.has('EUR'))delta('deltaDirectCommission',directCommissions.get('EUR'),previousDirectCommissions.get('EUR')||0,{money:true});
+ else document.getElementById('deltaDirectCommission').textContent=directCommissions.size>1?'Importi in più valute':'Confronto non disponibile';
+ const directChannels=(now.directChannels||[]).filter(row=>row.transactions>0);
+ document.getElementById('statDirectChannels').textContent=now.direct?formatNumber.format(directChannels.length):'—';
+ document.getElementById('deltaDirectChannels').textContent=directChannels.length
+  ? directChannels.map(row=>directChannelNames[row.channel]||row.channel).join(' · ')
+  : (now.direct?'nessun ordine diretto nel periodo':'funzione Awin da aggiornare');
+ document.getElementById('statDirectClicks').textContent=Number.isFinite(now.directClicks)?formatNumber.format(now.directClicks):'—';
+ const totalOrders=(Number.isFinite(orders)?orders:0)+(Number.isFinite(directOrders)?directOrders:0);
+ const totalCommissions=new Map(commissions);
+ for(const [currency,amount] of directCommissions)totalCommissions.set(currency,(totalCommissions.get(currency)||0)+amount);
+ document.getElementById('awinSplitNote').textContent=(Number.isFinite(orders)||Number.isFinite(directOrders))
+  ? 'Totale ordini con calzature: '+formatNumber.format(totalOrders)+' (sito + diretto Awin) · Commissioni approvate totali: '+moneyMapText(totalCommissions)+'. Sito e diretto restano distinti qui sopra.'
+  : 'Totale ordini e commissioni = sito + diretto Awin, sempre distinti qui sopra.';
+ status.textContent=(now.site.transactions||now.direct?.transactions)
+  ? formatNumber.format(now.site.transactions)+' transazioni attribuite al sito, '+formatNumber.format(now.direct?.transactions||0)+' dirette Awin dai link social'+(Number.isFinite(orders)?'; ordini con calzature verificate: '+formatNumber.format(orders)+' dal sito'+(Number.isFinite(directOrders)?', '+formatNumber.format(directOrders)+' diretti.':'.'):'. Il dettaglio delle calzature non è disponibile da Awin.')
+  : 'Nessuna transazione attribuita ad Archivio Scarpe o ai link diretti Awin nel periodo.';
  for(const row of now.site.commissions)appendText(totals,'p',commissionText(row));
 
  renderFootwear(report);
@@ -951,8 +1000,9 @@ async function loadStats(){
  if(statsPeriod.value==='custom'&&!selectedDates){periodStart.focus();return;}
  const version=++statsVersion,authVersion=checkVersion,current=()=>version===statsVersion&&authVersion===checkVersion&&!dashboard.hidden;
  const status=document.getElementById('statsStatus'),range=periodBounds(statsPeriod.value);
- for(const id of ['statVisits','statClicks','statOrders','statCommission'])document.getElementById(id).textContent='—';
- for(const id of ['deltaVisits','deltaClicks','deltaOrders','deltaCommission'])document.getElementById(id).textContent='';
+ for(const id of ['statVisits','statClicks','statOrders','statCommission','statDirectClicks','statDirectOrders','statDirectCommission','statDirectChannels'])document.getElementById(id).textContent='—';
+ for(const id of ['deltaVisits','deltaClicks','deltaOrders','deltaCommission','deltaDirectOrders','deltaDirectCommission','deltaDirectChannels'])document.getElementById(id).textContent='';
+ document.getElementById('deltaDirectClicks').textContent="clic per clickref non esposti dall'API Awin";
  renderSocialComparison(null);
  for(const id of ['exportTikTok','exportAwin'])document.getElementById(id).disabled=true;
  refreshStats.disabled=true;status.textContent='Aggiornamento del pannello per '+statsPeriod.options[statsPeriod.selectedIndex].text.toLowerCase()+'…';
@@ -971,6 +1021,8 @@ async function loadStats(){
     : 'Awin non ha restituito il report. Le statistiche del sito restano disponibili; premi Aggiorna per riprovare.';
    document.getElementById('deltaOrders').textContent=notConfigured?'Da collegare ad Awin':'Confronto non disponibile';
    document.getElementById('deltaCommission').textContent=notConfigured?'Da collegare ad Awin':'Confronto non disponibile';
+   document.getElementById('deltaDirectOrders').textContent=notConfigured?'Da collegare ad Awin':'Confronto non disponibile';
+   document.getElementById('deltaDirectCommission').textContent=notConfigured?'Da collegare ad Awin':'Confronto non disponibile';
    document.getElementById('footwearStores').replaceChildren();
    document.getElementById('footwearNotes').textContent='';
    document.getElementById('exportAwin').disabled=true;
