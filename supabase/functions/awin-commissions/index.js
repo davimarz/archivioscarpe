@@ -95,6 +95,25 @@ function summarizeFootwear(sales, advertisers) {
   };
 }
 
+// Link prodotto social diretti (dal 2026-12-14): clickref=<canale>-AAAAMMGG-HHMM-prodotto,
+// senza passare dal sito (niente clickRef6=archivioscarpe).
+const directClickRef = /^(tiktok|ig-reel-prova|ig-reel|ig-storia|threads|facebook|whatsapp)-(\d{8})-(\d{4})-prodotto$/;
+function directChannel(row) {
+  const match = directClickRef.exec(String(row.clickRefs?.clickRef || ''));
+  return match && row.clickRefs?.clickRef6 !== 'archivioscarpe' ? match[1] : null;
+}
+function summarizeDirectChannels(transactions) {
+  const channels = new Map();
+  for (const row of transactions) {
+    const channel = directChannel(row);
+    if (!channel) continue;
+    if (!channels.has(channel)) channels.set(channel, []);
+    channels.get(channel).push(row);
+  }
+  return [...channels].map(([channel, rows]) => ({ channel, ...summarize(rows) }))
+    .sort((a, b) => b.transactions - a.transactions || a.channel.localeCompare(b.channel));
+}
+
 function summarizeFootwearCampaigns(sales, advertisers) {
   const campaigns = new Map();
   for (const sale of sales) {
@@ -179,17 +198,26 @@ Deno.serve(async req => {
     }
     const all = [...transactions.values()];
     const site = all.filter(row => row.clickRefs?.clickRef6 === 'archivioscarpe');
-    const report = { ...summarize(all), site: summarize(site) };
+    const direct = all.filter(row => directChannel(row));
+    // I clic diretti per clickref non sono esposti dalla Publisher API Awin
+    // (i report aggregano per rivenditore o per parametro campaign=, non per
+    // clickref): directClicks resta null, mai stimato o inventato.
+    const report = {
+      ...summarize(all), site: summarize(site), direct: summarize(direct),
+      directChannels: summarizeDirectChannels(direct), directClicks: null,
+    };
     if (input?.includeFootwear === true) {
-      const sales = site.filter(row => /^(sale|mobile sale|mobile app purchase)$/i.test(String(row.type)) &&
-        String(row.commissionStatus).toLowerCase() !== 'deleted');
+      const isSale = row => /^(sale|mobile sale|mobile app purchase)$/i.test(String(row.type)) &&
+        String(row.commissionStatus).toLowerCase() !== 'deleted';
       try {
         const advertisers = await joinedAdvertisers(token);
         report.advertisers = [...advertisers.values()].sort((a, b) => a.localeCompare(b, 'it'));
-        report.footwear = summarizeFootwear(sales, advertisers);
-        report.footwearCampaigns = summarizeFootwearCampaigns(sales, advertisers);
+        report.footwear = summarizeFootwear(site.filter(isSale), advertisers);
+        report.directFootwear = summarizeFootwear(direct.filter(isSale), advertisers);
+        report.footwearCampaigns = summarizeFootwearCampaigns(site.filter(isSale), advertisers);
       } catch {
         report.footwear = { unavailable: true };
+        report.directFootwear = { unavailable: true };
       }
     }
     return reply(200, report);
