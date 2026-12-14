@@ -871,7 +871,7 @@
         const [size, brand, price, type, audience, , discountBands] = draftSnapshot || readFilters();
         const count = [size, brand, price !== 'all', type, audience, discountBands?.length].filter(Boolean).length;
         status.textContent = shown.length
-          ? shown.length + ' prodotti su ' + products.length
+          ? shown.length + ' modelli su ' + products.length + (catalog.ended() ? ' · catalogo ' + (bands.low.length+bands.mid.length+bands.high.length) + ' prodotti' : '')
           : 'Nessuna offerta corrisponde a questi filtri.';
         relaxButton.hidden = Boolean(shown.length) || !(size || count || searchInput.value.trim());
         relaxButton.textContent = size ? 'Rimuovi taglia ' + size.replace('.', ',') : 'Azzera la ricerca e i filtri';
@@ -910,13 +910,13 @@
             currentPromotionPage = Math.min(Math.ceil(visiblePromotions / PROMOTIONS_PAGE_SIZE), Math.max(1, Number(saved.page) || 1));
           }
           if (!restore) {
-            try{const savedFilters=JSON.parse(localStorage.getItem(FILTERS_KEY)||'null');
+            let hasSavedFilters=false;try{const savedFilters=JSON.parse(localStorage.getItem(FILTERS_KEY)||'null');hasSavedFilters=Boolean(savedFilters);
               if(savedFilters){foreignSizes.checked=false;renderSizeOptions();
                 [searchInput,brandSelect,sizeSelect,typeSelect,audienceSelect,sortSelect].forEach((input,i)=>{const v=savedFilters.filters?.[i];
                   if(typeof v==='string'&&(!input.options||[...input.options].some(o=>o.value===v)))input.value=v;});
                 setDiscountBands(savedFilters.discountBands);favoritesOnly=savedFilters.favoritesOnly===true;}
             }catch{}
-            const mine=typeof personalSize==='function'?personalSize():'';
+            const mine=!hasSavedFilters&&typeof personalSize==='function'?personalSize():'';
             if(mine){const wanted='EU '+mine.replace(',','.');
               if([...sizeSelect.options].some(o=>o.value===wanted))sizeSelect.value=wanted;}
             const fb=document.getElementById('favoritesOnly');if(fb)fb.setAttribute('aria-pressed',String(favoritesOnly));
