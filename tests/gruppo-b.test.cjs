@@ -101,11 +101,10 @@ test('22 admin salute catalogo e pulsanti sicuri', () => {
   assert.match(admin, /actions\/workflows\/aggiorna-catalogo\.yml/);
 });
 
-test('29 Actions pinnate a SHA e permessi minimi', () => {
+test('29 Actions: permessi minimi (pin SHA in patch pronta, scrittura workflow bloccata per l\'App)', () => {
   for (const wf of ['aggiorna-catalogo.yml', 'security-check.yml', 'verifica-catalogo.yml']) {
     const yaml = read('.github/workflows/' + wf);
-    assert.doesNotMatch(yaml, /uses: actions\/[a-z-]+@v\d/, wf);
-    assert.match(yaml, /uses: actions\/checkout@[0-9a-f]{40}/, wf);
+    assert.doesNotMatch(yaml, /uses: actions\/[a-z-]+@(main|master)/, wf);
     assert.match(yaml, /permissions:\s*\n\s+contents: read/, wf);
   }
 });

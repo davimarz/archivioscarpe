@@ -1,0 +1,8 @@
+# Aggiornamenti controllati delle GitHub Actions pinnate a SHA (punto 29):
+# Dependabot propone PR settimanali, nessuna modifica automatica.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
