@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Archivio Scarpe · Ti porto all’offerta…</title>
+<style>
+ body{font:16px/1.6 system-ui,sans-serif;margin:0;background:#f6f3ea;color:#17352a;display:grid;place-items:center;min-height:100dvh;padding:24px;box-sizing:border-box}
+ main{max-width:420px;text-align:center;background:#fff;border:1px solid #e4e0cf;border-radius:20px;padding:28px 22px}
+ h1{font-size:1.25rem;margin:.4rem 0} a{color:#2d7657;font-weight:700}
+ .spin{width:34px;height:34px;margin:8px auto;border-radius:50%;border:4px solid #e7f4ec;border-top-color:#2d7657;animation:r .8s linear infinite}
+ @keyframes r{to{transform:rotate(360deg)}} @media(prefers-reduced-motion:reduce){.spin{animation:none}}
+</style>
+</head>
+<body>
+<main>
+ <div class="spin" aria-hidden="true"></div>
+ <h1 id="titolo">Ti porto all’offerta…</h1>
+ <p id="testo">Un attimo: stai andando al sito ufficiale del rivenditore.</p>
+ <p><a id="continua" href="./" rel="sponsored noopener noreferrer">Continua all’offerta</a> · <a href="./">Archivio Scarpe gratuita</a></p>
+</main>
+<script>
+'use strict';
+/*
+ * Pagina-ponte clic diretti social -> rivenditore (punto 6, 2026-12-15).
+ * Formato: vai.html?canale=<canale>&fascia=<0735|1400|2000>&data=<AAAAMMGG>
+ *          &prodotto=<slug-breve>&rivenditore=<nome>&destinazione=<URL Awin codificato>
+ * Sicurezza anti open-redirect: si reindirizza SOLO verso https://www.awin1.com
+ * (o awin1.com) /cread.php o /pclick.php con awinaffid/a = 3150312 (Davide).
+ * Qualsiasi altra destinazione: nessun redirect, solo link all'app.
+ * Tracking: evento affiliate_click esistente in Supabase app_events
+ * (source=canale normalizzato, campaign=clickref, merchant, product_id/name).
+ * Se il tracking fallisce o e' lento (>700 ms), il redirect avviene comunque.
+ * Rispetta Do Not Track / Global Privacy Control: niente evento, solo redirect.
+ */
+(function () {
+  var CANALI = {
+    'tiktok': 'tiktok', 'ig-reel': 'instagram', 'ig-reel-prova': 'instagram',
+    'ig-storia': 'instagram', 'threads': 'threads', 'facebook': 'facebook',
+    'whatsapp': 'whatsapp'
+  };
+  var params = new URLSearchParams(location.search);
+  var canale = (params.get('canale') || '').trim().toLowerCase();
+  var fascia = (params.get('fascia') || '').trim();
+  var data = (params.get('data') || '').trim();
+  var prodotto = (params.get('prodotto') || '').trim().toLowerCase()
+    .replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 24) || 'prodotto';
+  var rivenditore = (params.get('rivenditore') || '').trim().slice(0, 120) || 'Rivenditore Awin';
+  var titolo = document.getElementById('titolo');
+  var testo = document.getElementById('testo');
+  var continua = document.getElementById('continua');
+
+  function rifiuta() {
+    titolo.textContent = 'Link non valido';
+    testo.textContent = 'Questo link non porta a un’offerta verificata di Archivio Scarpe. ' +
+      'Apri l’app gratuita e cerca l’offerta tra quelle scontate dal 40% in su.';
+    continua.textContent = 'Apri Archivio Scarpe gratuita';
+    continua.href = './';
+    continua.removeAttribute('rel');
+  }
+
+  if (!CANALI[canale] || !/^(0735|1400|2000)$/.test(fascia) || !/^20\d{6}$/.test(data)) {
+    rifiuta(); return;
+  }
+  var destinazione;
+  try { destinazione = new URL(params.get('destinazione') || ''); } catch (e) { rifiuta(); return; }
+  var affid = destinazione.searchParams.get('awinaffid') || destinazione.searchParams.get('a');
+  if (destinazione.protocol !== 'https:' || destinazione.username || destinazione.password ||
+      ['www.awin1.com', 'awin1.com'].indexOf(destinazione.hostname) < 0 ||
+      ['/cread.php', '/pclick.php'].indexOf(destinazione.pathname) < 0 ||
+      affid !== '3150312') {
+    rifiuta(); return;
+  }
+  // clickref nel formato storico canale-data-fascia-prodotto: la funzione
+  // awin-commissions classifica cosi' gli ordini diretti per canale/fascia.
+  // Lo slug prodotto viaggia nell'evento (product_id), non nel clickref.
+  var clickref = canale + '-' + data + '-' + fascia + '-prodotto';
+  destinazione.searchParams.set('clickref', clickref);
+  var target = destinazione.href;
+  continua.href = target;
+
+  var vai = function () { location.replace(target); };
+  if (navigator.doNotTrack === '1' || navigator.globalPrivacyControl === true) { vai(); return; }
+  var sessionId;
+  try { sessionId = crypto.randomUUID(); } catch (e) { vai(); return; }
+  var done = false;
+  var finish = function () { if (!done) { done = true; vai(); } };
+  setTimeout(finish, 700);
+  fetch('https://psjnqiqobidvyljrzjuh.supabase.co/rest/v1/app_events', {
+    method: 'POST',
+    headers: { apikey: 'sb_publishable_GEV4zSghYUbUbpQeEpeySg__rbHWeZ5',
+      'Content-Type': 'application/json', Prefer: 'return=minimal' },
+    body: JSON.stringify({
+      event_type: 'affiliate_click', dimension: 'awin', source: CANALI[canale],
+      campaign: clickref, session_id: sessionId,
+      merchant: rivenditore, product_id: prodotto, product_name: prodotto
+    }),
+    keepalive: true, credentials: 'omit', referrerPolicy: 'no-referrer'
+  }).then(finish, finish);
+})();
+</script>
+</body>
+</html>

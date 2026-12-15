@@ -18,3 +18,11 @@ printf '@tailwind base;
 ' > /tmp/archivio-tailwind.css
 npx --yes tailwindcss@3.4.17 -i /tmp/archivio-tailwind.css --content index.html,assets/catalogo.js -m -o assets/app.css
 ```
+
+## Link prodotto social: pagina-ponte `vai.html`
+
+I link prodotto dei social passano dalla pagina-ponte, che registra il clic
+(canale/fascia/prodotto) e reindirizza al rivenditore tramite Awin:
+`https://davimarz.github.io/archivioscarpe/vai.html?canale=<canale>&fascia=<0735|1400|2000>&data=<AAAAMMGG>&prodotto=<slug>&rivenditore=<nome>&destinazione=<URL Awin codificato>`.
+Formato completo, esempio e regole di sicurezza in
+[docs/pagina-ponte.md](docs/pagina-ponte.md).

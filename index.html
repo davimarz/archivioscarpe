@@ -58,7 +58,7 @@
     .promotion-result-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
     #promotionsReset{min-height:44px;padding:7px 12px;border:1px solid #304c40;border-radius:9px;font-weight:700}
     #view-promotions{padding-bottom:92px}
-    #promotionsGrid .cisalfa-product-card{position:relative;gap:3px;padding:8px}
+    #promotionsGrid .cisalfa-product-card{position:relative;gap:3px;padding:8px;content-visibility:auto;contain-intrinsic-size:auto 340px}
     #promotionsGrid .product-photo-frame{aspect-ratio:6/5}
     #promotionsGrid .cisalfa-product-name{min-height:2.6em;-webkit-line-clamp:2}
     #promotionsGrid .cisalfa-product-price{font-size:18px}
@@ -348,8 +348,8 @@
         <div id="installHelp" class="install-help" hidden></div>
       </div>
       <div id="backupReminder" class="backup-reminder" hidden>
-        <strong>Il tuo archivio è al sicuro?</strong>
-        <p id="backupReminderText">Le scarpe sono salvate solo su questo telefono. Salva una copia fuori dal telefono per non perderle se lo cambi.</p>
+        <strong>⚠️ Salva una copia del tuo archivio</strong>
+        <p id="backupReminderText">Le scarpe sono salvate solo su questo telefono: non c’è sincronizzazione con un account. Salva una copia fuori dal telefono (Drive, File, WhatsApp a te stesso) per non perderle se cambi o rompi il telefono.</p>
         <div class="backup-reminder-actions">
           <button type="button" class="backup-reminder-save" onclick="shareShoeBackup()">Salva una copia</button>
           <button type="button" class="backup-reminder-later" onclick="dismissBackupReminder()">Più tardi</button>
@@ -640,8 +640,7 @@
           <button type="button" onclick="restoreAutomaticSnapshot()" class="min-h-11 mt-2 rounded-lg bg-slate-800 border border-slate-700 px-3 text-xs">Ripristina copia locale</button>
         </details>
       </div>
-      <div class="flex flex-wrap items-center gap-x-3" aria-label="Contatti">      <a href="mailto:davimarz.app@gmail.com" class="inline-flex items-center gap-2 min-h-11 px-2 text-sm underline"><i class="fa-solid fa-envelope" aria-hidden="true"></i>Contatti</a>
-        <a href="tel:+393295363457" class="inline-flex items-center gap-2 min-h-11 px-2 text-sm underline" aria-label="Chiama il numero +39 329-5363457">+39 329-5363457</a>
+      <div class="flex flex-wrap items-center gap-x-3" aria-label="Contatti">      <a href="mailto:davimarz.app@gmail.com" class="inline-flex items-center gap-2 min-h-11 px-2 text-sm underline"><i class="fa-solid fa-envelope" aria-hidden="true"></i>davimarz.app@gmail.com</a>
       </div>
     </section>
 
@@ -713,7 +712,7 @@
           </select>
         </label>
       </div>
-      <p id="favoritesAlert" class="favorites-alert" hidden role="status"></p>
+      <section id="favoritesAlert" class="favorites-alert" hidden aria-labelledby="favoritesAlertTitle"><h3 id="favoritesAlertTitle" style="margin:0 0 6px">♥ Prezzo sceso sui tuoi preferiti</h3><ul id="favoritesAlertList" style="margin:0;padding-left:18px"></ul><p style="margin:6px 0 0;font-size:.85em">Controllo alla riapertura dell’app, dopo il rinnovo del catalogo. Nessuna notifica push.</p></section>
       <p id="promotionsStatus" class="text-sm text-slate-600" role="status" tabindex="-1">Caricamento del catalogo…</p>
       <button type="button" id="promotionsRelax" hidden></button>
       <div id="promotionsGrid"></div>
@@ -784,12 +783,11 @@
         <li><strong>🚦 Guarda il colore</strong><span>🟢 <b>Verde:</b> non ce l'hai.<br>🟠 <b>Arancione:</b> ne hai una simile.<br>🔴 <b>Rosso:</b> ce l'hai già uguale.</span></li>
         <li><strong>💾 Memorizza</strong><span>Se il pulsante è verde o arancione, toccalo per salvare la scarpa. Controlla marca, modello e taglia, poi conferma. Le tue scarpe restano in <b>Armadio</b>.</span></li>
         <li><strong>🏷️ Cerca le offerte</strong><span>In <b>Armadio</b> la barra delle offerte scorre da sola: puoi anche scorrerla con il dito. Oppure tocca <b>Offerte</b> in basso: trovi solo sconti veri, di almeno il <b>40%</b>. Tocca una scarpa per andare al negozio e comprarla.</span></li>
-        <li><strong>♥ Segna i preferiti</strong><span>Tocca il piccolo cuore sulla scheda di un'offerta; diventa rosso. La freccia accanto serve per condividerla. Se il prezzo scende, l'app te lo segnala quando la riapri.</span></li>
+        <li><strong>♥ Segna i preferiti</strong><span>Tocca il piccolo cuore sulla scheda di un'offerta; diventa rosso. La freccia accanto serve per condividerla. Se il prezzo scende, alla riapertura trovi il badge rosso sul tasto Offerte e l'elenco dei cali in cima alle Offerte.</span></li>
         <li><strong>📲 Installa l'app gratis</strong><span>Tocca “Installa l'app gratuita” in alto nella home: avrai l'icona sul telefono, come una vera app.</span></li>
-        <li><strong>🛡️ Salva una copia</strong><span>Le tue scarpe sono salvate solo su questo telefono. Ogni tanto tocca l’ingranaggio in alto a destra e salva una copia: così non le perdi se cambi telefono.</span></li>
+        <li><strong>🛡️ Salva una copia</strong><span>Le tue scarpe sono salvate solo su questo telefono: non c’è un account che le sincronizza. Ogni tanto tocca l’ingranaggio in alto a destra e salva una copia fuori dal telefono: così non le perdi se lo cambi o lo rompi.</span></li>
       </ol>
       <button type="button" class="simple-guide-ok" onclick="closeSimpleGuide()">Ho capito, grazie!</button>
-      <a class="simple-guide-pdf" href="./Guida-Archivio-Scarpe.pdf" target="_blank" rel="noopener">Vuoi saperne di più? Apri la guida completa (PDF)</a>
     </div>
   </div>
   <div id="offlineStatus" class="hidden fixed top-2 right-2 z-50 rounded-lg bg-amber-500 text-slate-950 px-3 py-1 text-xs font-bold" role="status">Offline · archivio locale disponibile</div>
@@ -802,7 +800,7 @@
     </button>
     <button type="button" onclick="switchTab('plus')" id="tab-plus" class="flex items-center justify-center transition" aria-label="Aggiungi o confronta">+</button>
     <button type="button" onclick="switchTab('promotions')" id="tab-promotions" class="min-h-14 flex flex-col items-center justify-center gap-1 rounded-xl text-slate-400 transition">
-      <i class="fa-solid fa-tags text-lg" aria-hidden="true"></i><span class="text-[11px] font-semibold">Offerte</span>
+      <span class="relative inline-flex"><i class="fa-solid fa-tags text-lg" aria-hidden="true"></i><span id="priceDropBadge" hidden aria-label="Preferiti con prezzo sceso" style="position:absolute;top:-7px;right:-14px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#c62828;color:#fff;font-size:11px;font-weight:900;line-height:20px;text-align:center"></span></span><span class="text-[11px] font-semibold">Offerte</span>
     </button>
   </nav>
 
@@ -812,10 +810,10 @@
   <script src="./assets/master-core.js?v=9"></script>
   <script src="./assets/camera.js?v=2"></script>
   <script src="./assets/archive-storage.js?v=1"></script>
-  <script src="./assets/wardrobe-app.js?v=12"></script>
+  <script src="./assets/wardrobe-app.js?v=13"></script>
   <script src="./assets/gemini-app.js?v=5"></script>
 
   <script src="./assets/footwear.js?v=2"></script>
-  <script src="./assets/promotions-app.js?v=38"></script>
+  <script src="./assets/promotions-app.js?v=39"></script>
 </body>
 </html>

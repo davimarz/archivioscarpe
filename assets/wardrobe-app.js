@@ -190,9 +190,9 @@
       if (!card) return;
       const last = readLastBackup();
       const dismissedAt = Number(localStorage.getItem(BACKUP_REMINDER_DISMISSED_KEY) || 0);
-      const stale = !last || Date.now() - last.at > 30 * 24 * 60 * 60 * 1000;
-      const snoozed = dismissedAt && Date.now() - dismissedAt < 14 * 24 * 60 * 60 * 1000;
-      card.hidden = !(shoes.length >= 3 && stale && !snoozed);
+      const stale = !last || Date.now() - last.at > 14 * 24 * 60 * 60 * 1000;
+      const snoozed = dismissedAt && Date.now() - dismissedAt < 3 * 24 * 60 * 60 * 1000;
+      card.hidden = !(shoes.length >= 1 && stale && !snoozed);
       const text = document.getElementById('backupReminderText');
       if (text && last) {
         text.textContent = 'Ultima copia salvata il ' + new Date(last.at).toLocaleDateString('it-IT') +

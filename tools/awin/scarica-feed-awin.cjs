@@ -81,14 +81,33 @@ function parseFeedList(text) {
 const isItalianLanguage = value => /^(it|ita|italiano|italian|it[-_ ]it)$/.test(normalize(value));
 const isItalianRegion = value => !value || /^(it|ita|italia|italy)$/.test(normalize(value));
 
+/*
+ * Listini esclusi stabilmente (zero calzature scontate all'ultimo controllo,
+ * tools/awin/listini-esclusi.json): non si scaricano ogni giorno. Dal giorno
+ * del ricontrollo mensile tornano inclusi per un giro completo, cosi' un
+ * listino che nel frattempo ha offerte rientra nel catalogo; dopo quel giro
+ * la lista va aggiornata a mano e la data spostata di un mese.
+ */
+function loadExcludedFeeds(now = new Date()) {
+  try {
+    const config = JSON.parse(fs.readFileSync(path.join(__dirname, 'listini-esclusi.json'), 'utf8'));
+    const recheckDue = String(config.prossimoRicontrollo || '') <= now.toISOString().slice(0, 10);
+    const names = new Set((config.listiniEsclusi || []).map(normalize));
+    return { names, recheckDue, nextRecheck: config.prossimoRicontrollo || null };
+  } catch { return { names: new Set(), recheckDue: false, nextRecheck: null }; }
+}
+
 /* Solo advertiser joined, feed in italiano e regione italiana (se dichiarata). */
-function selectFeeds(feeds, joinedIds) {
+function selectFeeds(feeds, joinedIds, excluded = loadExcludedFeeds()) {
   const selected = [], skipped = [];
   for (const feed of feeds) {
     let reason = null;
     if (!joinedIds.has(String(feed.advertiserId))) reason = 'non-joined';
     else if (!isItalianLanguage(feed.language)) reason = 'lingua-non-italiana';
     else if (!isItalianRegion(feed.region)) reason = 'regione-non-italiana';
+    else if (!excluded.recheckDue && excluded.names.has(normalize(feed.advertiserName))) {
+      reason = 'escluso-zero-calzature-scontate';
+    }
     if (reason) skipped.push({ ...feed, url: undefined, reason });
     else selected.push(feed);
   }
@@ -198,6 +217,11 @@ async function main() {
   const { selected, skipped } = selectFeeds(feeds, new Set(joined.keys()));
   const skippedByReason = {};
   for (const feed of skipped) skippedByReason[feed.reason] = (skippedByReason[feed.reason] ?? 0) + 1;
+  const excludedInfo = loadExcludedFeeds();
+  if (excludedInfo.recheckDue) {
+    console.log('RICONTROLLO MENSILE listini esclusi: oggi si scaricano anche i ' +
+      excludedInfo.names.size + ' listini a zero; dopo il giro aggiornare tools/awin/listini-esclusi.json.');
+  }
   console.log('Feed nella lista: ' + feeds.length + ' | selezionati joined/italiani: ' + selected.length +
     ' | scartati: ' + JSON.stringify(skippedByReason));
   if (!selected.length) throw new Error('Nessun feed joined in italiano da scaricare');
@@ -240,4 +264,4 @@ if (require.main === module) {
   main().catch(error => { console.error('Download Awin interrotto: ' + error.message); process.exitCode = 1; });
 }
 
-module.exports = { parseFeedList, selectFeeds, safeFileName, assertAwinUrl, isItalianLanguage };
+module.exports = { parseFeedList, selectFeeds, safeFileName, assertAwinUrl, isItalianLanguage, loadExcludedFeeds };
