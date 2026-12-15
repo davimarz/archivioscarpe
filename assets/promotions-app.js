@@ -275,10 +275,10 @@
         img.src = safeOfferUrl(product.image);
         img.referrerPolicy = 'no-referrer';
         img.alt = '';
-        img.loading = (!showAction || priorityIndex < 4) ? 'eager' : 'lazy';
+        img.loading = priorityIndex < 2 ? 'eager' : 'lazy';
         img.decoding = 'async';
-        img.width = 600; img.height = 600; img.fetchPriority = (!showAction || priorityIndex < 4) ? 'high' : 'low';
-        img.addEventListener('load', () => { void trimOfferPhoto(img, photoFrame); }, { once: true });
+        img.width = 600; img.height = 500; img.fetchPriority = priorityIndex < 2 ? 'high' : 'low';
+        img.addEventListener('load', () => { const run=()=>{void trimOfferPhoto(img, photoFrame)}; if('requestIdleCallback' in window)requestIdleCallback(run,{timeout:2500});else setTimeout(run,300); }, { once: true });
         img.addEventListener('error', () => {
           const placeholder = document.createElement('div');
           placeholder.className = 'h-full grid place-items-center p-2 text-center text-xs text-slate-600';
@@ -373,7 +373,7 @@
         const slide = index => {
           const group = document.createElement('div');
           group.className = 'banner-slide';
-          group.append(createCard(bannerProduct(index)));
+          group.append(createCard(bannerProduct(index), false, undefined, index === page ? 0 : 9));
           return group;
         };
         slot.replaceChildren(...Array.from({ length: pageCount === 1 ? 1 : 3 }, (_, offset) => slide(page + offset)));
@@ -638,9 +638,14 @@
       function announcePriceDrops(){
         const all=[...bands.low,...bands.mid,...bands.high];
         const drops=ArchivioMigliorie.priceDrops(readFavorites(),all);
+        const badge=document.getElementById('priceDropBadge');
+        if(badge){badge.hidden=!drops.length;badge.textContent=drops.length?String(drops.length):'';}
         const box=document.getElementById('favoritesAlert');if(!box)return;
         box.hidden=!drops.length;
-        if(drops.length)box.textContent='♥ Calo prezzo dopo il rinnovo delle 06:00: '+drops.map(d=>(d.brand+' '+d.name).trim()+' '+formatEuro(d.previousPrice)+' → '+formatEuro(d.currentPrice)).join(' · ');
+        const list=document.getElementById('favoritesAlertList');
+        if(list)list.replaceChildren(...drops.map(d=>{const li=document.createElement('li');
+          li.textContent=(d.brand+' '+d.name).trim()+' · '+d.merchant+': '+formatEuro(d.previousPrice)+' → '+formatEuro(d.currentPrice);
+          return li;}));
       }
       function promotionSizes(value) {
         if (sizeCache.has(value)) return sizeCache.get(value);
@@ -991,7 +996,7 @@
           if (!report?.updatedAt) return;
           const date = new Date(report.updatedAt);
           if (!Number.isNaN(date.getTime())) document.getElementById('promotionsUpdated').textContent =
-            'Listino aggiornato il ' + new Intl.DateTimeFormat('it-IT', { dateStyle: 'medium', timeZone: 'Europe/Rome' }).format(date) + ' · Prezzi rilevati nei listini';
+            'Catalogo aggiornato il ' + new Intl.DateTimeFormat('it-IT', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Rome' }).format(date) + ' · Prezzi rilevati nei listini dei rivenditori';
         }).catch(() => {});
       document.addEventListener('promotions-open', openPromotions);
       function openAddress() {

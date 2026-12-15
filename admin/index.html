@@ -505,6 +505,13 @@
 </section>
 <p class="metric-note" id="awinSplitNote"><strong>Totale ordini e commissioni</strong> = sito + diretto Awin, sempre distinti qui sopra.</p>
 <p class="metric-warn">I clic diretti non passano dal sito: Awin li registra con il tuo codice e il clickref del canale (es. whatsapp-20261214-1400-prodotto), ma la sua API non li restituisce divisi per clickref, quindi restano “—” senza inventare numeri. Ordini e commissioni diretti arrivano dal report transazioni Awin.</p>
+<section class="panel panel-wide" aria-labelledby="slotHeading" style="margin-top:12px">
+<h2 id="slotHeading">Confronto fasce orarie 07:35 · 14:00 · 20:00</h2>
+<p class="muted">Visite e clic dalle campagne registrate sul sito e dalla pagina-ponte dei link prodotto (dal 15/12/2026). I clic diretti storici, prima della pagina-ponte, non sono stati registrati: dove mancano resta «—», senza numeri inventati. Ordini: campagne dal sito più ordini diretti Awin per fascia quando la funzione Awin li espone.</p>
+<div id="slotTable" class="trend-scroll">Caricamento…</div>
+<h3>Dettaglio canale e prodotto</h3>
+<div id="slotDetail" class="trend-scroll">—</div>
+</section>
 <div class="dashboard-grid">
 <section class="panel panel-wide" aria-labelledby="awinHeading">
 <div class="panel-head"><div><h2 id="awinHeading">Ordini e commissioni Awin</h2></div></div>
@@ -547,6 +554,12 @@
 </section>
 <section class="panel panel-wide" aria-labelledby="catalogHeading">
 <h2 id="catalogHeading">3 · Situazione catalogo</h2><p id="catalogStatus" class="muted" role="status">Analisi del catalogo…</p><div id="catalogMetrics" class="catalog-grid"></div>
+<div id="catalogHealth" aria-live="polite"></div>
+<div class="export-actions" style="margin:10px 0">
+<a href="https://github.com/davimarz/archivioscarpe/actions/workflows/aggiorna-catalogo.yml" target="_blank" rel="noopener noreferrer"><button type="button">Aggiorna catalogo</button></a>
+<a href="https://github.com/davimarz/archivioscarpe/actions" target="_blank" rel="noopener noreferrer"><button type="button">Pubblica social (azioni)</button></a>
+</div>
+<p class="muted">«Aggiorna catalogo» apre GitHub Actions: scegli «Run workflow» e modalità «pubblica». La pubblicazione social resta guidata da Pengu con la tua approvazione per fascia; da qui non partono post automatici e non ci sono segreti nel browser.</p>
 <h3 id="feedListHeading">Per rivenditore Awin</h3>
 <div id="feedList" aria-live="polite">Caricamento dei listini…</div>
 
@@ -740,6 +753,7 @@ async function loadAwinStats(range,current){
   appendText(card,'p',formatNumber.format(row.orders)+(row.orders===1?' ordine':' ordini'));
   for(const commission of row.commissions)appendText(card,'p',commissionText(commission));campaignBox.append(card);}
  if(!(now.footwearCampaigns||[]).length)appendText(campaignBox,'p','Nessun ordine attribuito a un canale nel periodo.');
+ latestSlotAwin=now;renderSlotComparison();
  const exportButton=document.getElementById('exportAwin');
  exportButton.disabled=!exportData.awin.length;
  exportButton.title=exportData.awin.length?'Scarica il report Awin in formato CSV':'Nessun acquisto di calzature esportabile nel periodo';
@@ -788,7 +802,84 @@ async function loadTrend(range,current){
  }
  table.append(trendTable(data));status.textContent='';
 }
+
+let latestSlotReport=null,latestSlotAwin=null;
+const slotNames={'0735':'07:35 mattina','1400':'14:00 pomeriggio','2000':'20:00 sera'};
+function slotOf(name){const m=/-(0735|1400|2000)-/.exec(String(name||''));return m?m[1]:null;}
+function renderSlotComparison(){
+ const target=document.getElementById('slotTable'),detail=document.getElementById('slotDetail');
+ if(!target)return;
+ if(!latestSlotReport){target.textContent='Caricamento…';return;}
+ const slots={'0735':{visits:0,clicks:0,orders:0,directOrders:null},'1400':{visits:0,clicks:0,orders:0,directOrders:null},'2000':{visits:0,clicks:0,orders:0,directOrders:null}};
+ const channelRows=new Map();
+ for(const row of latestSlotReport.campaigns||[]){
+  const slot=slotOf(row.name);if(!slot)continue;
+  slots[slot].visits+=Number(row.visits||0);slots[slot].clicks+=Number(row.clicks||0);
+  const key=(row.source||'other')+'|'+slot;
+  if(!channelRows.has(key))channelRows.set(key,{channel:row.source||'other',slot,visits:0,clicks:0,orders:0});
+  const c=channelRows.get(key);c.visits+=Number(row.visits||0);c.clicks+=Number(row.clicks||0);
+ }
+ let directBySlot=null;
+ if(latestSlotAwin){
+  for(const row of latestSlotAwin.footwearCampaigns||[]){
+   const slot=slotOf(row.campaign);if(slot)slots[slot].orders+=Number(row.orders||0);
+  }
+  if(Array.isArray(latestSlotAwin.directFootwearCampaigns)){
+   directBySlot={};
+   for(const row of latestSlotAwin.directFootwearCampaigns){
+    if(!slots[row.slot])continue;
+    slots[row.slot].directOrders=(slots[row.slot].directOrders||0)+Number(row.orders||0);
+    const source=row.channel.startsWith('ig-')?'instagram':row.channel;
+    const key=source+'|'+row.slot;
+    if(!channelRows.has(key))channelRows.set(key,{channel:source,slot:row.slot,visits:0,clicks:0,orders:0});
+    channelRows.get(key).orders+=Number(row.orders||0);
+   }
+  }
+ }
+ const table=document.createElement('table');table.className='data-table';
+ const head=table.createTHead().insertRow();
+ for(const label of ['Fascia','Visite','Clic registrati','Ordini','Conversione ordini/clic'])appendText(head,'th',label).scope='col';
+ const body=table.createTBody();
+ for(const slot of ['0735','1400','2000']){
+  const s=slots[slot],line=body.insertRow();
+  appendText(line,'th',slotNames[slot]).scope='row';
+  appendText(line,'td',formatNumber.format(s.visits));
+  appendText(line,'td',s.clicks?formatNumber.format(s.clicks):'—');
+  const orders=s.orders+(s.directOrders||0);
+  appendText(line,'td',latestSlotAwin?formatNumber.format(orders)+(s.directOrders==null?' (solo sito)':''):'—');
+  appendText(line,'td',s.clicks&&latestSlotAwin?ratioFormat.format(100*orders/s.clicks)+'%':'—');
+ }
+ target.replaceChildren(labelReportCells(table));
+ const note=document.createElement('p');note.className='muted';
+ note.textContent=directBySlot?'Ordini diretti per fascia inclusi (funzione Awin aggiornata).':'Ordini diretti per fascia non ancora esposti dalla funzione Awin: in tabella solo ordini dalle campagne del sito.';
+ target.append(note);
+ // Dettaglio canale x fascia + prodotti piu cliccati dalla pagina-ponte/sito
+ detail.replaceChildren();
+ const rows=[...channelRows.values()].filter(r=>r.visits||r.clicks||r.orders)
+  .sort((a,b)=>a.slot.localeCompare(b.slot)||b.clicks-a.clicks);
+ if(rows.length){
+  const dt=document.createElement('table');dt.className='data-table';
+  const dh=dt.createTHead().insertRow();
+  for(const label of ['Canale · fascia','Visite','Clic','Ordini diretti'])appendText(dh,'th',label).scope='col';
+  const db=dt.createTBody();
+  for(const r of rows){const line=db.insertRow();
+   appendText(line,'th',(directChannelNames[r.channel]||r.channel)+' · '+slotNames[r.slot]).scope='row';
+   appendText(line,'td',formatNumber.format(r.visits));
+   appendText(line,'td',r.clicks?formatNumber.format(r.clicks):'—');
+   appendText(line,'td',directBySlot?formatNumber.format(r.orders):'—');}
+  detail.append(labelReportCells(dt));
+ }
+ const products=(latestSlotReport.products||[]).slice(0,10);
+ if(products.length){
+  appendText(detail,'h4','Prodotti più cliccati (sito e pagina-ponte)');
+  const ul=document.createElement('ul');
+  for(const p of products)ul.append(listRow(p.name+' · '+p.merchant,p.clicks));
+  detail.append(ul);
+ }
+ if(!rows.length&&!products.length)detail.textContent='Nessun dato per fascia nel periodo.';
+}
 function renderTraffic(currentReport,previousReport){
+ latestSlotReport=currentReport;renderSlotComparison();
  document.getElementById('statVisits').textContent=formatNumber.format(currentReport.visits);delta('deltaVisits',currentReport.visits,previousReport.visits);
  document.getElementById('statClicks').textContent=formatNumber.format(currentReport.clicks);delta('deltaClicks',currentReport.clicks,previousReport.clicks);
  const sections=document.getElementById('sectionCounts');sections.replaceChildren(...currentReport.sections.map(row=>listRow(sectionNames[row.name]||row.name,row.total)));
@@ -848,6 +939,25 @@ async function loadCatalogHealth(current){
   status.textContent='Ultimo aggiornamento listini: '+date+' · Sconto minimo '+(report.minimumDiscountPercent??40)+'%.';
   metrics.replaceChildren();
   renderFeedList(report.feeds);
+  const health=document.getElementById('catalogHealth');
+  if(health){
+   const ageHours=(Date.now()-Date.parse(report.updatedAt))/3600000;
+   const active=report.feeds.filter(feed=>Number(feed.published)>0).length;
+   const zero=report.feeds.filter(feed=>!(Number(feed.published)>0));
+   const errors=report.feeds.reduce((sum,feed)=>sum+Number(feed.skipped||0),0);
+   const state=!Number.isFinite(ageHours)||ageHours>48||!report.publishedOffers?'🔴 Da controllare'
+     :ageHours>30||zero.length>active?'🟠 Attenzione':'🟢 In salute';
+   health.replaceChildren();
+   const box=document.createElement('div');box.className='metric-note';
+   appendText(box,'strong','Salute catalogo: '+state);
+   appendText(box,'p','Aggiornato: '+date+' · Prodotti pubblicati: '+formatNumber.format(report.publishedOffers)+
+    ' · Rivenditori attivi: '+formatNumber.format(active)+' su '+formatNumber.format(report.feeds.length)+
+    ' · Listini a zero prodotti: '+formatNumber.format(zero.length)+
+    (zero.length?' ('+zero.slice(0,8).map(feed=>feed.merchant).join(', ')+(zero.length>8?', …':'')+')':'')+
+    ' · Record saltati/errori nei feed: '+formatNumber.format(errors)+
+    '. I listini a zero calzature scontate sono esclusi dal download giornaliero e ricontrollati una volta al mese (tools/awin/listini-esclusi.json).');
+   health.append(box);
+  }
   setInsight(metrics,'Prodotti pubblicati',formatNumber.format(report.publishedOffers));
   setInsight(metrics,'Listini/feed',formatNumber.format(report.feeds.length));
   setInsight(metrics,'Articoli nei feed',Number.isFinite(Number(report.sourceRows))?formatNumber.format(report.sourceRows):'non registrato');

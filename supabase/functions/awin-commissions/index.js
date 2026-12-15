@@ -102,6 +102,28 @@ function directChannel(row) {
   const match = directClickRef.exec(String(row.clickRefs?.clickRef || ''));
   return match && row.clickRefs?.clickRef6 !== 'archivioscarpe' ? match[1] : null;
 }
+// Ordini diretti divisi per canale e fascia (clickref canale-data-fascia-prodotto),
+// per il confronto 07:35/14:00/20:00 in admin. Solo ordini con calzature.
+function summarizeDirectFootwearCampaigns(sales, advertisers) {
+  const rows = new Map();
+  for (const sale of sales) {
+    if (!advertisers.has(String(sale.advertiserId))) continue;
+    const match = directClickRef.exec(String(sale.clickRefs?.clickRef || ''));
+    if (!match || sale.clickRefs?.clickRef6 === 'archivioscarpe') continue;
+    const basket = Array.isArray(sale.basketProducts) ? sale.basketProducts : [];
+    const kinds = basket.map(productKind);
+    if (!basket.some((_, index) => kinds[index] === 'footwear')) continue;
+    const key = match[1] + ':' + match[3];
+    if (!rows.has(key)) rows.set(key, { channel: match[1], slot: match[3], orders: 0, commissionRows: [] });
+    const row = rows.get(key);
+    row.orders++;
+    if (kinds.every(kind => kind === 'footwear')) row.commissionRows.push(sale);
+  }
+  return [...rows.values()].map(row => ({
+    channel: row.channel, slot: row.slot, orders: row.orders,
+    commissions: summarize(row.commissionRows).commissions,
+  })).sort((a, b) => a.slot.localeCompare(b.slot) || b.orders - a.orders);
+}
 function summarizeDirectChannels(transactions) {
   const channels = new Map();
   for (const row of transactions) {
@@ -215,6 +237,7 @@ Deno.serve(async req => {
         report.footwear = summarizeFootwear(site.filter(isSale), advertisers);
         report.directFootwear = summarizeFootwear(direct.filter(isSale), advertisers);
         report.footwearCampaigns = summarizeFootwearCampaigns(site.filter(isSale), advertisers);
+        report.directFootwearCampaigns = summarizeDirectFootwearCampaigns(direct.filter(isSale), advertisers);
       } catch {
         report.footwear = { unavailable: true };
         report.directFootwear = { unavailable: true };
