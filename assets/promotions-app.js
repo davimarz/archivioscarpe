@@ -986,7 +986,7 @@
           if (!report?.updatedAt) return;
           const date = new Date(report.updatedAt);
           if (!Number.isNaN(date.getTime())) document.getElementById('promotionsUpdated').textContent =
-            'Catalogo aggiornato il ' + new Intl.DateTimeFormat('it-IT', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Rome' }).format(date) + ' · Prezzi rilevati nei listini dei rivenditori';
+            'Catalogo aggiornato il ' + new Intl.DateTimeFormat('it-IT', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Rome' }).format(date);
         }).catch(() => {});
       document.addEventListener('promotions-open', openPromotions);
       function openAddress() {

@@ -23,7 +23,7 @@ test('Offerte all apertura: default tutti i prodotti, base sconto 40%', () => {
   assert.match(js, /function openPromotions\(\) \{\s+resetFilters\(\);/);
   assert.doesNotMatch(js, /personal-size-changed/);
   assert.doesNotMatch(js, /personalSize\(\)/);
-  assert.match(html, /di base già minimo 40%/);
+  assert.match(html, /\(di base già minimo 40%\)/);
   assert.match(html, /value="discount" selected>Sconto maggiore/);
 });
 
@@ -41,9 +41,11 @@ test('Offerte non mostra il totale parziale dei primi blocchi', () => {
 });
 
 test('Cache aggiornata per consegnare il reset filtri', () => {
-  assert.match(html, /promotions-app\.js\?v=41/);
+  assert.match(html, /promotions-app\.js\?v=42/);
+  assert.match(html, /guardaroba\.css\?v=21/);
   assert.match(html, /catalogo\.js\?v=11/);
-  assert.match(sw, /archivio-scarpe-shell-v99/);
-  assert.match(sw, /promotions-app\.js\?v=41/);
+  assert.match(sw, /archivio-scarpe-shell-v101/);
+  assert.match(sw, /promotions-app\.js\?v=42/);
+  assert.match(sw, /guardaroba\.css\?v=21/);
   assert.match(sw, /catalogo\.js\?v=11/);
 });

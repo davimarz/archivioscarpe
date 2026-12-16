@@ -305,7 +305,7 @@
     @media(min-width:640px){#promotionsFilterDialog{inset:0;margin:auto;border-radius:16px}}
 </style>
   <link rel="stylesheet" href="./assets/camera.css">
-  <link rel="stylesheet" href="./assets/guardaroba.css?v=20">
+  <link rel="stylesheet" href="./assets/guardaroba.css?v=21">
   <link rel="stylesheet" href="./assets/migliorie.css?v=6">
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans pb-32">
@@ -645,9 +645,8 @@
     </section>
 
     <section id="view-promotions" class="hidden space-y-4" aria-labelledby="promotionsHeading">
-      <div>
+      <div class="promotions-header">
         <h2 id="promotionsHeading" class="text-xl font-bold">Promozioni</h2>
-        <p class="text-sm text-slate-600">Verifica prezzo e disponibilità sul sito del venditore.</p>
         <p id="promotionsUpdated" class="text-xs text-slate-600" aria-live="polite"></p>
       </div>
       <div class="promotion-toolbar">
@@ -684,8 +683,7 @@
           <select id="promotionsBrand" hidden aria-hidden="true" tabindex="-1"><option value="">Tutte le marche</option></select>
         </div>
         <div class="promotion-discount-bands" role="group" aria-labelledby="promotionsDiscountQuestion">
-          <span id="promotionsDiscountQuestion" class="promotion-discount-question">Quanto sconto vuoi?</span>
-          <span class="promotion-discount-note">di base già minimo 40%</span>
+          <span id="promotionsDiscountQuestion" class="promotion-discount-question">Quanto sconto vuoi? <span class="promotion-discount-note">(di base già minimo 40%)</span></span>
           <label class="promotion-discount" for="promotionsDiscount50"><input id="promotionsDiscount50" type="checkbox" value="50"> 50%</label>
           <label class="promotion-discount" for="promotionsDiscount60"><input id="promotionsDiscount60" type="checkbox" value="60"> 60%</label>
           <label class="promotion-discount" for="promotionsDiscountOltre"><input id="promotionsDiscountOltre" type="checkbox" value="oltre"> Oltre</label>
@@ -814,6 +812,6 @@
   <script src="./assets/gemini-app.js?v=5"></script>
 
   <script src="./assets/footwear.js?v=2"></script>
-  <script src="./assets/promotions-app.js?v=41"></script>
+  <script src="./assets/promotions-app.js?v=42"></script>
 </body>
 </html>
