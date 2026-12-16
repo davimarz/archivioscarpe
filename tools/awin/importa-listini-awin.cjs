@@ -15,6 +15,51 @@ const sourceExtension = /\.(?:csv|tsv|jsonl|ndjson)(?:\.gz)?$|\.gz$/i;
 const isFootwear = require('../../assets/footwear.js');
 const MINIMUM_DISCOUNT_PERCENT = 40;
 
+/* Diagnostica prezzi per i rivenditori aggiunti il 2026-12-16: distingue
+   "nessuno sconto >=40% verificabile nel feed" da "campo prezzo precedente
+   presente ma non letto". Solo conteggi/distribuzioni nel report, nessuna
+   modifica ai filtri. */
+const DIAGNOSTIC_MERCHANTS = new Set(['foot-store it', 'drestige it', 'plusshop it', 'camden rimini it']);
+const priceDiagnostics = new Map();
+const emptyDiscountSource = () => ({ presente: 0, maxSconto: null, almeno40: 0,
+  distribuzione: { assente: 0, '0': 0, '0-10': 0, '10-20': 0, '20-30': 0, '30-40': 0, '>=40': 0 } });
+function priceDiagnostic(merchant) {
+  if (!DIAGNOSTIC_MERCHANTS.has(normalize(merchant))) return null;
+  if (!priceDiagnostics.has(merchant)) {
+    priceDiagnostics.set(merchant, { calzature: 0, utilizzabili: 0, campiPrezzoPresenti: {},
+      fonti: { esplicitoPrecedente: emptyDiscountSource(), oldPrice: emptyDiscountSource(),
+        rrp: emptyDiscountSource(), savingsPercent: emptyDiscountSource(),
+        saleVsPrice: emptyDiscountSource(), rrpCorroboratoDaSavingsPercent: emptyDiscountSource() },
+      migliaiaNonLetteDalParsingStretto: 0, incompleti: {}, esempiIncompleti: [],
+      categorieNonCalzature: new Map(), categorieCalzature: new Map() });
+  }
+  return priceDiagnostics.get(merchant);
+}
+function diagnosticDiscount(source, discount) {
+  const bucket = discount === null ? 'assente' : discount <= 0 ? '0' : discount < 10 ? '0-10'
+    : discount < 20 ? '10-20' : discount < 30 ? '20-30' : discount < 40 ? '30-40' : '>=40';
+  source.distribuzione[bucket]++;
+  if (discount === null) return;
+  source.presente++;
+  if (source.maxSconto === null || discount > source.maxSconto) source.maxSconto = discount;
+  if (discount >= MINIMUM_DISCOUNT_PERCENT) source.almeno40++;
+}
+function serializeDiagnostic(merchant) {
+  const diag = priceDiagnostics.get(merchant);
+  if (!diag) return undefined;
+  const top = map => [...map.entries()].sort((a, b) => b[1] - a[1]).slice(0, 12)
+    .map(([valore, conteggio]) => ({ valore: valore.slice(0, 120), conteggio }));
+  return { calzature: diag.calzature, utilizzabili: diag.utilizzabili,
+    campiPrezzoPresentiSuUtilizzabili: diag.campiPrezzoPresenti,
+    fonti: Object.fromEntries(Object.entries(diag.fonti).map(([key, source]) => [key,
+      { ...source, maxSconto: source.maxSconto === null ? null
+        : Math.round(source.maxSconto * 10) / 10 }])),
+    migliaiaNonLetteDalParsingStretto: diag.migliaiaNonLetteDalParsingStretto,
+    incompleti: diag.incompleti, esempiIncompleti: diag.esempiIncompleti,
+    categorieNonCalzature: top(diag.categorieNonCalzature),
+    categorieCalzature: top(diag.categorieCalzature) };
+}
+
 function* csvRows(text, separator) {
   let row = [];
   let start = 0;
@@ -121,9 +166,20 @@ function cents(value, currency) {
   const raw = typeof value === 'object' && value ? pick(value.amount, value.value) : clean(value);
   const unit = typeof value === 'object' && value ? pick(value.currency, value.currency_code, value.currencyCode, currency) : clean(currency);
   if (unit && !/^(EUR|€)$/i.test(unit)) return null;
-  const match = raw.match(/^(?:EUR\s*|€\s*)?(\d+(?:[.,]\d{1,2})?)\s*(?:EUR|€)?$/i);
-  if (!match || (!unit && !/EUR|€/i.test(raw))) return null;
-  const result = Math.round(Number(match[1].replace(',', '.')) * 100);
+  if (!unit && !/EUR|€/i.test(raw)) return null;
+  let text = raw.replace(/^(?:EUR\s*|€\s*)/i, '').replace(/\s*(?:EUR|€)$/i, '')
+    .replace(/[\s\u00a0]/g, '');
+  const hasDot = text.includes('.'), hasComma = text.includes(',');
+  if (hasDot && hasComma) {
+    const decimal = text.lastIndexOf('.') > text.lastIndexOf(',') ? '.' : ',';
+    text = text.split(decimal === '.' ? ',' : '.').join('').replace(decimal, '.');
+  } else if (hasComma) {
+    text = /^\d{1,3}(,\d{3})+$/.test(text) ? text.split(',').join('') : text.replace(',', '.');
+  } else if (hasDot && /^\d{1,3}(\.\d{3})+$/.test(text)) {
+    text = text.split('.').join('');
+  }
+  if (!/^\d+(?:\.\d{1,2})?$/.test(text)) return null;
+  const result = Math.round(Number(text) * 100);
   return Number.isSafeInteger(result) ? result : null;
 }
 
@@ -196,7 +252,18 @@ function offer(record, merchant, rejected) {
   const reject = reason => { if (rejected) rejected[reason] = (rejected[reason] ?? 0) + 1; return null; };
   const name = pick(record.product_name, record.title);
   const category = [record.merchant_category, record.merchant_product_category_path, record.category_name, record.product_type, record.google_product_category].map(clean).join(' ');
-  if (!isFootwear(name, category) && !isFootwear(name, record.google_product_category)) return reject('notFootwear');
+  const diag = priceDiagnostic(merchant);
+  const categoryLabel = pick(record.merchant_category, record.product_type,
+    record.google_product_category, record.category_name) || '(vuota)';
+  if (!isFootwear(name, category) && !isFootwear(name, record.google_product_category)) {
+    if (diag) diag.categorieNonCalzature.set(categoryLabel,
+      (diag.categorieNonCalzature.get(categoryLabel) ?? 0) + 1);
+    return reject('notFootwear');
+  }
+  if (diag) {
+    diag.calzature++;
+    diag.categorieCalzature.set(categoryLabel, (diag.categorieCalzature.get(categoryLabel) ?? 0) + 1);
+  }
   const availability = normalize(pick(record.availability, record.in_stock, record.stock_status));
   if (/^(?:0|no|false|out[ _-]?of[ _-]?stock|sold[ _-]?out|unavailable|esaurito|non disponibile|pre[ _-]?order)$/.test(availability)) return reject('unavailable');
   // Filtro italiano esplicito quando il feed dichiara lingua/paese: valori
@@ -213,13 +280,23 @@ function offer(record, merchant, rejected) {
     .map(value => cents(value, currency)).find(value => value > 0);
   const image = https(pick(record.merchant_image_url, record.aw_image_url, record.image_link));
   const url = trackingLink(record, merchant);
-  if (!name || !feedCurrent || !image || !url) return reject('incomplete');
+  if (!name || !feedCurrent || !image || !url) {
+    if (diag) {
+      const missing = [!name && 'nome', !feedCurrent && 'prezzo', !image && 'immagine', !url && 'url']
+        .filter(Boolean);
+      for (const reason of missing) diag.incompleti[reason] = (diag.incompleti[reason] ?? 0) + 1;
+      if (diag.esempiIncompleti.length < 8) diag.esempiIncompleti.push(
+        { nome: name.slice(0, 100), categoria: categoryLabel.slice(0, 100), manca: missing.join('+') });
+    }
+    return reject('incomplete');
+  }
   const storeUrl = pick(record.merchant_deep_link, record.merchant_product_url, record.link);
   const verified = verifiedStorePrices[merchant]?.[storeUrl]?.[feedCurrent];
   const current = verified?.current ?? feedCurrent;
   const rawGtin = pick(record.product_gtin, record.productgtin, record.ean, record.upc, record.gtin);
   const gtin = /^(?:\d{8}|\d{12,14})$/.test(rawGtin) && !/^0+$/.test(rawGtin) ? rawGtin.padStart(14, '0') : '';
-  const explicitOriginal = [record.product_price_old, record.original_price, record.originalprice, record.previous_price,
+  const explicitOriginal = [record.product_price_old, record.old_price, record.was_price,
+    record.original_price, record.originalprice, record.previous_price,
     record.price_before_discount,
     ...(cents(record.sale_price, currency) === current ? [record.price] : [])
   ].map(value => cents(value, currency)).find(value => value > current);
@@ -235,14 +312,15 @@ function offer(record, merchant, rejected) {
   let originalPrice = (verified?.previous ?? undefined) || explicitOriginal ||
     (normalize(merchant) === 'direct-volley - it' ? referencePrice : undefined) || verifiedStorePrice || verifiedManidaPrice;
   let originalPriceEstimated = false;
-  if (!originalPrice && ['4 elementos it', 'maxi sport it'].includes(normalize(merchant))) {
+  if (!originalPrice) {
     const rawPercent = clean(record.savings_percent);
     const percent = /^\d{1,2}(?:[.,]\d{1,2})?\s*%?$/.test(rawPercent)
       ? Number(rawPercent.replace('%', '').replace(',', '.')) : NaN;
     if (percent >= MINIMUM_DISCOUNT_PERCENT && percent <= 99) {
       if (referencePrice && Math.abs((referencePrice - current) * 100 / referencePrice - percent) < 1) {
         originalPrice = referencePrice;
-      } else if (!referenceValues.some(clean)) {
+      } else if (!referenceValues.some(clean) &&
+          ['4 elementos it', 'maxi sport it'].includes(normalize(merchant))) {
         const estimated = Math.round(current * 100 / (100 - percent));
         if (Number.isSafeInteger(estimated) && estimated > current) {
           originalPrice = estimated;
@@ -256,6 +334,43 @@ function offer(record, merchant, rejected) {
     record.colour || record.color, record['fashion:size'] || record.size].map(normalize);
   const key = gtin ? 'gtin:' + JSON.stringify([gtin, ...variant.slice(2)])
     : variant.every(Boolean) ? 'variant:' + JSON.stringify(variant) : 'offer:' + url;
+  if (diag) {
+    diag.utilizzabili++;
+    for (const field of ['product_price_old', 'old_price', 'was_price', 'original_price',
+        'previous_price', 'price_before_discount', 'rrp_price', 'rrp', 'savings_percent',
+        'saving', 'saving_amount', 'sale_price', 'search_price', 'store_price', 'price',
+        'display_price', 'base_price']) {
+      if (clean(record[field])) diag.campiPrezzoPresenti[field] =
+        (diag.campiPrezzoPresenti[field] ?? 0) + 1;
+    }
+    const discountOf = original => original > current ? (original - current) / original * 100 : null;
+    const explicitWithoutOld = [record.product_price_old, record.original_price,
+      record.originalprice, record.previous_price, record.price_before_discount]
+      .map(value => cents(value, currency)).find(value => value > current);
+    const oldPriceValue = [record.old_price, record.was_price]
+      .map(value => cents(value, currency)).find(value => value > current);
+    const rawPercent = clean(record.savings_percent);
+    const percent = /^\d{1,3}(?:[.,]\d{1,2})?\s*%?$/.test(rawPercent)
+      ? Number(rawPercent.replace('%', '').replace(',', '.')) : null;
+    const salePrice = cents(record.sale_price, currency);
+    const listPrice = cents(record.price, currency);
+    const rrpDiscount = discountOf(referencePrice);
+    diagnosticDiscount(diag.fonti.esplicitoPrecedente, discountOf(explicitWithoutOld));
+    diagnosticDiscount(diag.fonti.oldPrice, discountOf(oldPriceValue));
+    diagnosticDiscount(diag.fonti.rrp, rrpDiscount);
+    diagnosticDiscount(diag.fonti.savingsPercent,
+      percent !== null && percent <= 100 ? percent : null);
+    diagnosticDiscount(diag.fonti.saleVsPrice,
+      salePrice === current ? discountOf(listPrice) : null);
+    diagnosticDiscount(diag.fonti.rrpCorroboratoDaSavingsPercent,
+      rrpDiscount !== null && percent !== null && Math.abs(rrpDiscount - percent) < 1
+        ? rrpDiscount : null);
+    const strictPrice = /^(?:EUR\s*|€\s*)?\d+(?:[.,]\d{1,2})?\s*(?:EUR|€)?$/i;
+    if ([record.product_price_old, record.old_price, record.was_price, record.rrp_price]
+        .some(value => cents(value, currency) && !strictPrice.test(clean(value)))) {
+      diag.migliaiaNonLetteDalParsingStretto++;
+    }
+  }
   const shipping = cents(record.delivery_cost, currency);
   return { key, current, shipping, name, footwear: true, price: euro(current),
     image: image.href, url, merchant, ...catalogVariant(record, name),
@@ -386,6 +501,10 @@ function main() {
   for (const item of discountedOffers) {
     discountedByMerchant.set(item.merchant, (discountedByMerchant.get(item.merchant) ?? 0) + 1);
   }
+  for (const merchant of priceDiagnostics.keys()) {
+    console.log('::notice title=Diagnostica prezzi ' + merchant + '::' +
+      JSON.stringify(serializeDiagnostic(merchant)).replace(/%/g, '%25'));
+  }
   const cheapest = cheapestOffers(discountedOffers);
   const band = card => {
     const price = Number(card.price.replace(',', '.'));
@@ -446,7 +565,9 @@ function main() {
     }, new Map()).values()].map(feed => {
       const published = publishedByMerchant.get(feed.merchant) ?? 0;
       const discounted = discountedByMerchant.get(feed.merchant) ?? 0;
+      const diagnosticaPrezzi = serializeDiagnostic(feed.merchant);
       return { ...feed, discounted, published,
+        ...(diagnosticaPrezzi && { diagnosticaPrezzi }),
         rejected: { ...feed.rejected, duplicateOrHigherPrice: Math.max(0, discounted - published) } };
     }),
     sourceRows: feedStats.reduce((sum, feed) => sum + feed.rows, 0),
