@@ -5,6 +5,7 @@ const path = require('node:path');
 const root = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const js = fs.readFileSync(path.join(root, 'assets/promotions-app.js'), 'utf8');
+const css = fs.readFileSync(path.join(root, 'assets/guardaroba.css'), 'utf8');
 const promotions = html.slice(html.indexOf('id="view-promotions"'), html.indexOf('</main>'));
 const questions = promotions.slice(promotions.indexOf('class="promotion-questions"'), promotions.indexOf('id="promotionsQuestionDialog"'));
 
@@ -64,4 +65,11 @@ test('Cerca offerte resta, pulsante Filtri tolto, sconto di base minimo 40%', ()
   assert.match(promotions, /id="promotionsSearch"[^>]*placeholder="Cerca offerte…"/);
   assert.doesNotMatch(promotions, /id="promotionsFilterOpen"|>Filtri<\/button>/);
   assert.match(questions, /Quanto sconto vuoi\?[\s\S]*di base già minimo 40%/);
+});
+
+test('Selettori Offerte a tendina: due pulsanti per rigo, sconto a tutta larghezza', () => {
+  assert.match(css, /\.promotion-questions\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(css, /\.promotion-question\{display:block;min-width:0/);
+  assert.match(css, /grid-template-areas:'question arrow' 'value arrow'/);
+  assert.match(css, /\.promotion-questions \.promotion-discount-bands\{grid-column:1\/-1/);
 });
