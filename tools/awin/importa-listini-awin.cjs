@@ -282,8 +282,12 @@ function offer(record, merchant, rejected) {
   if (language && !/^(?:it|ita|italiano|italian|it[-_ ]it)$/.test(language)) return reject('nonItalian');
   const country = normalize(pick(record.country, record.country_code, record.feed_country, record.region));
   if (country && !/^(?:it|ita|italia|italy)$/.test(country)) return reject('nonItalian');
+  // Feed selezionati solo joined/italiano/regione Italia: se il feed non ha
+  // proprio la colonna valuta (es. Plusshop IT), il prezzo e' in EUR.
+  // Se la colonna esiste ma e' vuota o non EUR, resta scartato.
   const currency = pick(record.currency, record.currency_code) ||
-    (/^(?:EUR\s*|€\s*)\d|\d\s*(?:EUR|€)$/i.test(clean(record.product_price_old)) ? 'EUR' : '');
+    (!('currency' in record) && !('currency_code' in record) ? 'EUR' :
+      (/^(?:EUR\s*|€\s*)\d|\d\s*(?:EUR|€)$/i.test(clean(record.product_price_old)) ? 'EUR' : ''));
   const feedCurrent = [record.sale_price, record.search_price, record.store_price, record.price, record.display_price]
     .map(value => cents(value, currency)).find(value => value > 0);
   const image = https(pick(record.merchant_image_url, record.aw_image_url, record.image_link));
@@ -311,14 +315,19 @@ function offer(record, merchant, rejected) {
   const referenceValues = [record.rrp_price, record.rrp, record.recommended_retail_price];
   const referencePrice = referenceValues
     .map(value => cents(value, currency)).find(value => value > current);
-  // Direct-Volley usa il riferimento come base dello sconto nella scheda verificata.
+  // Direct-Volley, Foot-Store e Drestige usano il riferimento (rrp_price) come
+  // prezzo barrato: verificato il 2026-12-16 (Foot-Store scheda Uhlsport Float
+  // 80,00 EUR barrato -> 38,87 EUR -51%, rrp feed 80; Drestige prezzi feed pari
+  // a rrp scontato del 45-55% su esempi multipli). Per gli altri rivenditori
+  // rrp resta solo riferimento, policy previous-and-current invariata.
   // I prezzi raccolti dalla scheda valgono per il link esatto e il prezzo del feed verificato.
   const verifiedStorePrice = verified?.previous ?? verified;
   const verifiedManidaPrice = normalize(merchant) === 'manida it'
     ? manidaVerifiedPrices.get(clean(record.id))?.get(current)
     : undefined;
   let originalPrice = (verified?.previous ?? undefined) || explicitOriginal ||
-    (normalize(merchant) === 'direct-volley - it' ? referencePrice : undefined) || verifiedStorePrice || verifiedManidaPrice;
+    (['direct-volley - it', 'foot-store it', 'drestige it'].includes(normalize(merchant))
+      ? referencePrice : undefined) || verifiedStorePrice || verifiedManidaPrice;
   let originalPriceEstimated = false;
   if (!originalPrice) {
     const rawPercent = clean(record.savings_percent);
@@ -536,6 +545,15 @@ function main() {
     .sort((a, b) => a.band - b.band || a.rank.localeCompare(b.rank))
     .map(entry => entry.card);
   console.log('Catalogo: ' + cheapest.length + ' offerte dopo il confronto tra tutti gli advertiser.');
+  console.log('::notice title=Conteggi 4 rivenditori::' + JSON.stringify(Object.fromEntries(
+    [...DIAGNOSTIC_MERCHANTS].map(name => {
+      const feed = feedStats.find(entry => normalize(entry.merchant) === name);
+      const merchant = feed?.merchant ?? name;
+      return [merchant, { righe: feed?.rows ?? 0, utilizzabili: feed?.usable ?? 0,
+        scontate40: discountedByMerchant.get(merchant) ?? 0,
+        pubblicate: products.filter(product => product.merchant === merchant).length,
+        totaleCatalogo: products.length }];
+    }))).replace(/%/g, '%25'));
   if (audit) {
     printGroupingAudit(allOffers, products);
     return;
