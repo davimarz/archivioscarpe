@@ -144,12 +144,29 @@
           const offset = Math.floor(Math.random() * ordered.length);
           return [band, [...ordered.slice(offset), ...ordered.slice(0, offset)]];
         }));
-        return { size: index.size, etag, ranges, started: new Set() };
+        return { size: index.size, head: index.head, etag, ranges, started: new Set() };
       } catch {
         return null;
       }
     }
     return {
+      async complete() {
+        if (state === undefined) state = await setup();
+        const response = await fetchBlock(url, { cache: 'no-cache', signal: AbortSignal.timeout(30000) });
+        if (!response.ok) throw new Error('Catalogo temporaneamente non disponibile.');
+        const bytes = await response.arrayBuffer();
+        if (state && bytes.byteLength !== state.size) throw new Error('Catalogo cambiato o non disponibile. Ricarica la pagina.');
+        if (state && globalThis.crypto?.subtle) {
+          const fingerprint = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes.slice(0, Math.min(state.size, 1024))))]
+            .map(n => n.toString(16).padStart(2, '0')).join('');
+          if (fingerprint !== state.head) throw new Error('Catalogo cambiato o non disponibile. Ricarica la pagina.');
+        }
+        const rows = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+        if (!Array.isArray(rows)) throw new Error('Catalogo non valido');
+        state = { size: bytes.byteLength, head: state?.head, etag: state?.etag,
+          ranges: { low: [], mid: [], high: [] }, started: new Set(bands) };
+        return rows;
+      },
       ended(keys = bands) {
         return state ? keys.every(key => state.ranges[key].length === 0) : sequential.ended;
       },
