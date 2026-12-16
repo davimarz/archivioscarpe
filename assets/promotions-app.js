@@ -629,7 +629,10 @@
       let visiblePromotions = PROMOTIONS_PAGE_SIZE;
       let currentPromotionPage = 1;
       let promotionsReady = false;
-      const FILTERS_KEY='archivio-scarpe-filtri-offerte-v1', FAVORITES_KEY='archivio-scarpe-preferiti-v1';
+      const FAVORITES_KEY='archivio-scarpe-preferiti-v1';
+      // Davide 2026-12-16: a ogni apertura/ricarica Offerte parte senza filtri.
+      // Cancella solo il vecchio stato filtri salvato, mai archivio o preferiti.
+      try{localStorage.removeItem('archivio-scarpe-filtri-offerte-v1');sessionStorage.removeItem('promotion-state-v2');}catch{}
       let favoritesOnly=false;
       let deepOfferKey='';
       try{deepOfferKey=new URLSearchParams(location.search).get('offerta')||''}catch{}
@@ -836,21 +839,9 @@
           }
         }
       }
-      let previousPromotionState;
-      try { previousPromotionState = JSON.parse(sessionStorage.getItem('promotion-state-v2')); } catch {}
-      function rememberPromotions() {
-        try{localStorage.setItem(FILTERS_KEY,JSON.stringify({filters:[searchInput,brandSelect,sizeSelect,typeSelect,audienceSelect,sortSelect].map(i=>i.value),discountBands:selectedDiscountBands(),foreignSizes:foreignSizes.checked,favoritesOnly}))}catch{}
-        if (!promotionsReady || document.getElementById('view-promotions').classList.contains('hidden')) return;
-        try {
-          sessionStorage.setItem('promotion-state-v2', JSON.stringify({
-            hash: location.hash, filters: [searchInput, brandSelect, sizeSelect, typeSelect, audienceSelect, sortSelect].map(input => input.value),
-            discountBands: (draftSnapshot || readFilters())[6], foreignSizes: (draftSnapshot || readFilters())[7], visible: visiblePromotions, page: currentPromotionPage, scroll: window.scrollY
-          }));
-        } catch {}
-      }
-      window.addEventListener('pagehide', rememberPromotions);
-      grid.addEventListener('click', rememberPromotions);
-      grid.addEventListener('auxclick', rememberPromotions);
+      // I filtri scelti restano solo in memoria finche si naviga nella
+      // pagina; ricarica/riapertura riparte da tutti i prodotti.
+      function rememberPromotions() {}
       function renderPromotions(append = false) {
         const products = promotionPool();
         if (deepOfferKey) {
@@ -894,37 +885,25 @@
           const complete = catalog.ended();
           promotionsReady = true;
           if (complete) populatePromotionFilters();
-          const saved = previousPromotionState;
-          previousPromotionState = null;
-          const restore = saved?.hash === location.hash && Array.isArray(saved.filters);
-          if (restore) {
-            foreignSizes.checked = false;
-            renderSizeOptions();
-            [searchInput, brandSelect, sizeSelect, typeSelect, audienceSelect, sortSelect].forEach((input, index) => {
-              const value = saved.filters[index];
-              if (typeof value === 'string' && (!input.options || [...input.options].some(option => option.value === value))) input.value = value;
-            });
-            if (Array.isArray(saved.discountBands)) setDiscountBands(saved.discountBands);
-            visiblePromotions = Math.max(PROMOTIONS_PAGE_SIZE, Math.min(300, Number(saved.visible) || PROMOTIONS_PAGE_SIZE));
-            currentPromotionPage = Math.min(Math.ceil(visiblePromotions / PROMOTIONS_PAGE_SIZE), Math.max(1, Number(saved.page) || 1));
-          }
-          if (!restore) {
-            let hasSavedFilters=false;try{const savedFilters=JSON.parse(localStorage.getItem(FILTERS_KEY)||'null');hasSavedFilters=Boolean(savedFilters);
-              if(savedFilters){foreignSizes.checked=false;renderSizeOptions();
-                [searchInput,brandSelect,sizeSelect,typeSelect,audienceSelect,sortSelect].forEach((input,i)=>{const v=savedFilters.filters?.[i];
-                  if(typeof v==='string'&&(!input.options||[...input.options].some(o=>o.value===v)))input.value=v;});
-                setDiscountBands(savedFilters.discountBands);favoritesOnly=savedFilters.favoritesOnly===true;}
-            }catch{}
-            const mine=!hasSavedFilters&&typeof personalSize==='function'?personalSize():'';
-            if(mine){const wanted='EU '+mine.replace(',','.');
-              if([...sizeSelect.options].some(o=>o.value===wanted))sizeSelect.value=wanted;}
-            const fb=document.getElementById('favoritesOnly');if(fb)fb.setAttribute('aria-pressed',String(favoritesOnly));
-          }
+          // Default apertura: tutte taglie/marche/tipologie, per chi tutti,
+          // ricerca vuota, preferiti off, ordinamento sconto maggiore,
+          // sconto solo base catalogo >=40% (nessuna fascia 50/60/Oltre).
+          // La fascia prezzo da hash esplicito resta scelta di navigazione.
+          searchInput.value='';
+          sizeSelect.value='';
+          brandSelect.value='';
+          typeSelect.value='';
+          audienceSelect.value='';
+          sortSelect.value='discount';
+          setDiscountBands([]);
+          favoritesOnly=false;
+          const fb=document.getElementById('favoritesOnly');if(fb)fb.setAttribute('aria-pressed','false');
+          visiblePromotions=PROMOTIONS_PAGE_SIZE;
+          currentPromotionPage=1;
           if (deepOfferKey && ![...bands.low,...bands.mid,...bands.high].some(p=>ArchivioMigliorie.offerKey(p)===deepOfferKey) && complete)
             status.textContent='Questa offerta non è più nel catalogo di oggi.';
           announcePriceDrops();
           renderPromotions();
-          if (restore) requestAnimationFrame(() => window.scrollTo({ top: Number(saved.scroll) || 0, behavior: 'instant' }));
           if (!complete) {
             status.textContent += ' · Caricamento delle altre offerte…';
             await readUntil(ended => ended);
@@ -963,6 +942,9 @@
       [sizeSelect, audienceSelect, typeSelect, brandSelect, ...discountInputs].forEach(input =>
         input.addEventListener('change', () => { draftSnapshot = null; selectPromotionBand(); }));
       function resetFilters() {
+        searchInput.value='';
+        favoritesOnly=false;
+        const fb=document.getElementById('favoritesOnly');if(fb)fb.setAttribute('aria-pressed','false');
         restoreFilters(['', '', 'all', '', '', 'discount', []]);
         syncQuestionButtons();
       }
