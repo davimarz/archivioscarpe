@@ -102,3 +102,24 @@ test('the first page alternates products from distant blocks in the same band', 
   const result = await reader.next(['low']);
   assert.equal(new Set(result.slice(0, 6).map(offer => offer.price)).size, 2);
 });
+
+
+test('indexed catalog can load the complete catalogue in one request', async () => {
+  const { openIndexedAwinCatalog } = require('../assets/catalogo.js');
+  const { catalogIndex } = require('../tools/awin/indicizza-catalogo-awin.cjs');
+  const sample = ['49,50', '50,00', '150,00', '150,01'].map(price =>
+    ({ price, name: 'Città', filler: 'x'.repeat(2000) }));
+  const content = JSON.stringify(sample) + '\n';
+  const index = catalogIndex(sample, content);
+  const fetchRange = server(content);
+  let fullRequests = 0;
+  const reader = openIndexedAwinCatalog('/catalog', '/index', (url, options) => {
+    if (url === '/index') return Promise.resolve(Response.json(index));
+    if (!options?.headers?.Range) { fullRequests++; return Promise.resolve(new Response(content)); }
+    return fetchRange(url, options);
+  });
+  await reader.next(['low']);
+  assert.deepEqual(await reader.complete(), sample);
+  assert.equal(fullRequests, 1);
+  assert.ok(reader.ended());
+});
