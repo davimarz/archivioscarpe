@@ -115,9 +115,9 @@
       const randomOrder = new WeakMap();
       const discountedOffers = new WeakSet();
       let nextBlock;
-      function readNextBlock(keys) {
-        if (!nextBlock) {
-          nextBlock = catalog.next(keys).then(items => {
+      let catalogComplete = false;
+      let completeCatalogLoad;
+      function processCatalogRows(items) {
             const eligible = items.filter(product => {
               if (!product || typeof product.name !== 'string' || typeof product.merchant !== 'string' ||
                   !/^https:\/\//i.test(product.url) || !/^https:\/\//i.test(product.image) ||
@@ -137,9 +137,34 @@
               if (discountFor(product)) discountedOffers.add(product);
               bands[amount < 50 ? 'low' : amount <= 150 ? 'mid' : 'high'].push(product);
             }
-          }).finally(() => { nextBlock = null; });
+      }
+      function readNextBlock(keys) {
+        if (!nextBlock) {
+          nextBlock = catalog.next(keys).then(processCatalogRows)
+            .finally(() => { nextBlock = null; });
         }
         return nextBlock;
+      }
+      // Offerte deve mostrare subito il totale vero: il primo blocco indicizzato
+      // contiene solo circa 240 righe, quindi non va mai usato come denominatore.
+      // Il catalogo completo compresso e circa 600 KB: una sola richiesta.
+      function loadCompleteCatalog() {
+        if (catalogComplete) return Promise.resolve();
+        if (!completeCatalogLoad) {
+          completeCatalogLoad = (async () => {
+            if (nextBlock) await nextBlock.catch(() => {});
+            const rows = await catalog.complete();
+            bands.low.length = 0; bands.mid.length = 0; bands.high.length = 0;
+            seen.clear(); sizeOptions.clear();
+            for (let start = 0; start < rows.length; start += 1200) {
+              processCatalogRows(rows.slice(start, start + 1200));
+              if (start + 1200 < rows.length) await new Promise(resolve => setTimeout(resolve, 0));
+            }
+            catalogComplete = true;
+            discountedBannerPool = [...bands.low, ...bands.mid, ...bands.high].filter(discountFor);
+          })().finally(() => { completeCatalogLoad = null; });
+        }
+        return completeCatalogLoad;
       }
       async function readUntil(ready, keys) {
         while (!ready(catalog.ended(keys)) && !catalog.ended(keys)) await readNextBlock(keys);
@@ -879,40 +904,17 @@
         if(!grid.children.length)grid.replaceChildren(...Array.from({length:4},()=>{const d=document.createElement('div');d.className='offer-skeleton';return d}));
         more.disabled = true;
         try {
-          const loadedCount = () => bands.low.length + bands.mid.length + bands.high.length;
-          await readUntil(ended => ended || loadedCount() >= 72);
+          resetFilters();
+          await loadCompleteCatalog();
           if (current !== promotionLoad) return;
-          const complete = catalog.ended();
           promotionsReady = true;
-          if (complete) populatePromotionFilters();
-          // Default apertura: tutte taglie/marche/tipologie, per chi tutti,
-          // ricerca vuota, preferiti off, ordinamento sconto maggiore,
-          // sconto solo base catalogo >=40% (nessuna fascia 50/60/Oltre).
-          // La fascia prezzo da hash esplicito resta scelta di navigazione.
-          searchInput.value='';
-          sizeSelect.value='';
-          brandSelect.value='';
-          typeSelect.value='';
-          audienceSelect.value='';
-          sortSelect.value='discount';
-          setDiscountBands([]);
-          favoritesOnly=false;
-          const fb=document.getElementById('favoritesOnly');if(fb)fb.setAttribute('aria-pressed','false');
-          visiblePromotions=PROMOTIONS_PAGE_SIZE;
-          currentPromotionPage=1;
-          if (deepOfferKey && ![...bands.low,...bands.mid,...bands.high].some(p=>ArchivioMigliorie.offerKey(p)===deepOfferKey) && complete)
+          populatePromotionFilters();
+          resetFilters();
+          if (deepOfferKey && ![...bands.low,...bands.mid,...bands.high].some(p=>ArchivioMigliorie.offerKey(p)===deepOfferKey))
             status.textContent='Questa offerta non è più nel catalogo di oggi.';
           announcePriceDrops();
+          grid.replaceChildren();
           renderPromotions();
-          if (!complete) {
-            status.textContent += ' · Caricamento delle altre offerte…';
-            await readUntil(ended => ended);
-            if (current !== promotionLoad) return;
-            populatePromotionFilters();
-            announcePriceDrops();
-            grid.replaceChildren();
-            renderPromotions();
-          }
         } catch (error) {
           if (current !== promotionLoad) return;
           status.textContent = error.message.startsWith('Catalogo cambiato') ? error.message : 'Catalogo temporaneamente non disponibile.';
@@ -928,7 +930,8 @@
         else void preparePromotions();
       }
       function openPromotions() {
-        if (promotionsReady) renderPromotions();
+        resetFilters();
+        if (promotionsReady) { grid.replaceChildren(); renderPromotions(); }
         else void preparePromotions();
       }
       function changePromotionBand(band) {
@@ -942,10 +945,15 @@
       [sizeSelect, audienceSelect, typeSelect, brandSelect, ...discountInputs].forEach(input =>
         input.addEventListener('change', () => { draftSnapshot = null; selectPromotionBand(); }));
       function resetFilters() {
+        draftSnapshot = null;
         searchInput.value='';
         favoritesOnly=false;
         const fb=document.getElementById('favoritesOnly');if(fb)fb.setAttribute('aria-pressed','false');
         restoreFilters(['', '', 'all', '', '', 'discount', []]);
+        visiblePromotions=PROMOTIONS_PAGE_SIZE;
+        currentPromotionPage=1;
+        if (location.hash.startsWith('#promozioni') && location.hash !== '#promozioni')
+          history.replaceState(null, '', '#promozioni');
         syncQuestionButtons();
       }
       function applyFilters() {
@@ -995,9 +1003,8 @@
       if(favoritesButton)favoritesButton.addEventListener('click',()=>{
         favoritesOnly=!favoritesOnly;favoritesButton.setAttribute('aria-pressed',String(favoritesOnly));
         visiblePromotions=PROMOTIONS_PAGE_SIZE;currentPromotionPage=1;rememberPromotions();renderPromotions();});
-      document.addEventListener('personal-size-changed',e=>{
-        const wanted=e.detail.size?'EU '+e.detail.size.replace(',','.'):'';
-        if([...sizeSelect.options].some(o=>o.value===wanted))sizeSelect.value=wanted;syncQuestionButtons();});
+      // La taglia personale salvata non deve filtrare Offerte di nascosto:
+      // la misura la sceglie l'utente nella pagina Offerte.
       window.addEventListener('popstate', openAddress);
       window.addEventListener('hashchange', openAddress);
       openAddress();
