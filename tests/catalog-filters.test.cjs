@@ -35,15 +35,15 @@ test('publishes only available Italian footwear with image and at least 40% veri
   }
 });
 
-test('client and verifier enforce the 40% threshold and progressive promotions loading', () => {
+test('client and verifier enforce the 40% threshold and complete promotions loading', () => {
   const promotions = readFileSync('assets/promotions-app.js', 'utf8');
   const core = readFileSync('assets/master-core.js', 'utf8');
   const verifier = readFileSync('tools/awin/verifica-catalogo.cjs', 'utf8');
   assert.match(promotions, /exactPercent >= 40/);
   assert.match(core, /exactPercent >= 40/);
   assert.match(verifier, /sconto verificato di almeno il 40%/);
-  assert.match(promotions, /loadedCount\(\) >= 72/);
-  assert.match(promotions, /Caricamento delle altre offerte/);
+  assert.match(promotions, /await loadCompleteCatalog\(\);/);
+  assert.doesNotMatch(promotions, /loadedCount\(\) >= 72/);
 });
 
 test('a deliberate threshold raise does not trip the >30% drop guard', () => {
