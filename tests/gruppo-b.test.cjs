@@ -36,6 +36,8 @@ test('10 promemoria backup evidente, niente sincronizzazione account', () => {
 test('12 data e ora catalogo in Offerte', () => {
   assert.match(read('assets/promotions-app.js'), /Catalogo aggiornato il/);
   assert.match(read('assets/promotions-app.js'), /timeStyle: 'short'/);
+  assert.doesNotMatch(read('assets/promotions-app.js'), /Prezzi rilevati nei listini dei rivenditori/);
+  assert.doesNotMatch(read('index.html'), /Verifica prezzo e disponibilità sul sito del venditore/);
 });
 
 test('13 immagini lazy/async con dimensioni, 50 per pagina invariati', () => {

@@ -64,7 +64,15 @@ test('Niente flag 40%: il catalogo è già minimo 40%, restano 50/60/Oltre e 50 
 test('Cerca offerte resta, pulsante Filtri tolto, sconto di base minimo 40%', () => {
   assert.match(promotions, /id="promotionsSearch"[^>]*placeholder="Cerca offerte…"/);
   assert.doesNotMatch(promotions, /id="promotionsFilterOpen"|>Filtri<\/button>/);
-  assert.match(questions, /Quanto sconto vuoi\?[\s\S]*di base già minimo 40%/);
+  assert.match(questions, /Quanto sconto vuoi\? <span class=\"promotion-discount-note\">\(di base già minimo 40%\)<\/span>/);
+});
+
+test('Testata Offerte compatta: niente verifica venditore, solo catalogo aggiornato', () => {
+  assert.doesNotMatch(promotions, /Verifica prezzo e disponibilità sul sito del venditore/);
+  assert.doesNotMatch(js, /Prezzi rilevati nei listini dei rivenditori/);
+  assert.match(promotions, /class="promotions-header"[\s\S]*id="promotionsUpdated"/);
+  assert.match(css, /#view-promotions\.space-y-4>:not\(\[hidden\]\)~:not\(\[hidden\]\)\{margin-top:8px\}/);
+  assert.match(css, /#promotionsStatus\{font-size:13px/);
 });
 
 test('Selettori Offerte a tendina: due pulsanti per rigo, sconto a tutta larghezza', () => {
