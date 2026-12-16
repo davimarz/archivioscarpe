@@ -6,6 +6,7 @@ const root = path.join(__dirname, '..');
 const js = fs.readFileSync(path.join(root, 'assets/promotions-app.js'), 'utf8');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
+const catalogo = fs.readFileSync(path.join(root, 'assets/catalogo.js'), 'utf8');
 
 test('Offerte all apertura: nessun filtro ripristinato da localStorage/sessionStorage', () => {
   assert.match(js, /localStorage\.removeItem\('archivio-scarpe-filtri-offerte-v1'\)/);
@@ -16,9 +17,11 @@ test('Offerte all apertura: nessun filtro ripristinato da localStorage/sessionSt
 });
 
 test('Offerte all apertura: default tutti i prodotti, base sconto 40%', () => {
-  for (const line of ["searchInput.value=''", "sizeSelect.value=''", "brandSelect.value=''",
-    "typeSelect.value=''", "audienceSelect.value=''", "sortSelect.value='discount'",
-    'setDiscountBands([])', 'favoritesOnly=false']) assert.ok(js.includes(line), line);
+  assert.match(js, /restoreFilters\(\['', '', 'all', '', '', 'discount', \[\]\]\)/);
+  assert.match(js, /searchInput\.value=''/);
+  assert.match(js, /favoritesOnly=false/);
+  assert.match(js, /function openPromotions\(\) \{\s+resetFilters\(\);/);
+  assert.doesNotMatch(js, /personal-size-changed/);
   assert.doesNotMatch(js, /personalSize\(\)/);
   assert.match(html, /di base già minimo 40%/);
   assert.match(html, /value="discount" selected>Sconto maggiore/);
@@ -29,8 +32,18 @@ test('Reset filtri non cancella archivio ne preferiti salvati', () => {
   assert.doesNotMatch(js, /removeItem\(FAVORITES_KEY\)|removeItem\('kicks_archive/);
 });
 
+test('Offerte non mostra il totale parziale dei primi blocchi', () => {
+  assert.match(js, /await loadCompleteCatalog\(\);/);
+  assert.match(js, /const rows = await catalog\.complete\(\);/);
+  assert.doesNotMatch(js, /loadedCount\(\) >= 72/);
+  assert.doesNotMatch(js, /Caricamento delle altre offerte/);
+  assert.match(catalogo, /async complete\(\)/);
+});
+
 test('Cache aggiornata per consegnare il reset filtri', () => {
-  assert.match(html, /promotions-app\.js\?v=40/);
-  assert.match(sw, /archivio-scarpe-shell-v98/);
-  assert.match(sw, /promotions-app\.js\?v=40/);
+  assert.match(html, /promotions-app\.js\?v=41/);
+  assert.match(html, /catalogo\.js\?v=11/);
+  assert.match(sw, /archivio-scarpe-shell-v99/);
+  assert.match(sw, /promotions-app\.js\?v=41/);
+  assert.match(sw, /catalogo\.js\?v=11/);
 });
