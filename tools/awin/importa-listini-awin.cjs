@@ -29,7 +29,9 @@ function priceDiagnostic(merchant) {
     priceDiagnostics.set(merchant, { calzature: 0, utilizzabili: 0, campiPrezzoPresenti: {},
       fonti: { esplicitoPrecedente: emptyDiscountSource(), oldPrice: emptyDiscountSource(),
         rrp: emptyDiscountSource(), savingsPercent: emptyDiscountSource(),
-        saleVsPrice: emptyDiscountSource(), rrpCorroboratoDaSavingsPercent: emptyDiscountSource() },
+        saleVsPrice: emptyDiscountSource(), rrpCorroboratoDaSavingsPercent: emptyDiscountSource(),
+        basePrice: emptyDiscountSource(), storePrice: emptyDiscountSource() },
+      campiPresentiSuCalzature: {}, esempiScontoRrp: [], esempiBasePrice: [],
       migliaiaNonLetteDalParsingStretto: 0, incompleti: {}, esempiIncompleti: [],
       categorieNonCalzature: new Map(), categorieCalzature: new Map() });
   }
@@ -56,6 +58,8 @@ function serializeDiagnostic(merchant) {
         : Math.round(source.maxSconto * 10) / 10 }])),
     migliaiaNonLetteDalParsingStretto: diag.migliaiaNonLetteDalParsingStretto,
     incompleti: diag.incompleti, esempiIncompleti: diag.esempiIncompleti,
+    campiPresentiSuCalzature: diag.campiPresentiSuCalzature,
+    esempiScontoRrp: diag.esempiScontoRrp, esempiBasePrice: diag.esempiBasePrice,
     categorieNonCalzature: top(diag.categorieNonCalzature),
     categorieCalzature: top(diag.categorieCalzature) };
 }
@@ -262,6 +266,10 @@ function offer(record, merchant, rejected) {
   }
   if (diag) {
     diag.calzature++;
+    for (const [field, value] of Object.entries(record)) {
+      if (clean(value)) diag.campiPresentiSuCalzature[field] =
+        (diag.campiPresentiSuCalzature[field] ?? 0) + 1;
+    }
     diag.categorieCalzature.set(categoryLabel, (diag.categorieCalzature.get(categoryLabel) ?? 0) + 1);
   }
   const availability = normalize(pick(record.availability, record.in_stock, record.stock_status));
@@ -362,6 +370,19 @@ function offer(record, merchant, rejected) {
       percent !== null && percent <= 100 ? percent : null);
     diagnosticDiscount(diag.fonti.saleVsPrice,
       salePrice === current ? discountOf(listPrice) : null);
+    diagnosticDiscount(diag.fonti.basePrice, discountOf(cents(record.base_price, currency)));
+    diagnosticDiscount(diag.fonti.storePrice, discountOf(cents(record.store_price, currency)));
+    if (rrpDiscount >= MINIMUM_DISCOUNT_PERCENT && diag.esempiScontoRrp.length < 6) {
+      diag.esempiScontoRrp.push({ nome: name.slice(0, 90), prezzo: current / 100,
+        rrp: referencePrice / 100, sconto: Math.round(rrpDiscount * 10) / 10,
+        url: pick(record.merchant_deep_link, record.merchant_product_url, record.link) });
+    }
+    const basePriceValue = cents(record.base_price, currency);
+    if (basePriceValue > current && diag.esempiBasePrice.length < 6) {
+      diag.esempiBasePrice.push({ nome: name.slice(0, 90), prezzo: current / 100,
+        basePrice: basePriceValue / 100,
+        url: pick(record.merchant_deep_link, record.merchant_product_url, record.link) });
+    }
     diagnosticDiscount(diag.fonti.rrpCorroboratoDaSavingsPercent,
       rrpDiscount !== null && percent !== null && Math.abs(rrpDiscount - percent) < 1
         ? rrpDiscount : null);
