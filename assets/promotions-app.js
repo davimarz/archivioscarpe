@@ -547,8 +547,9 @@
       const priceSelect = { value: 'all' }; // fascia prezzo solo da hash, nessun pulsante Filtri
       const discountInputs = [...document.querySelectorAll('.promotion-discount-bands input[type="checkbox"]')];
       const selectedDiscountBands = () => discountInputs.filter(input => input.checked).map(input => input.value);
-      const setDiscountBands = bands => discountInputs.forEach(input => { input.checked = Array.isArray(bands) && bands.includes(input.value); });
-      const inDiscountBands = (product, bands) => { if (!bands?.length) return true; const percent = discountFor(product)?.percent; if (!percent) return false; return bands.some(band => band === 'oltre' ? percent >= 70 : percent >= Number(band) && percent < Number(band) + 10); };
+      const setDiscountBands = bands => { const selected = Array.isArray(bands) ? bands.find(band => discountInputs.some(input => input.value === band)) : null; discountInputs.forEach(input => { input.checked = input.value === selected; }); };
+      const discountThreshold = band => band === 'oltre' ? 70 : Number(band);
+      const inDiscountBands = (product, bands) => { if (!bands?.length) return true; const percent = discountFor(product)?.percent; if (!percent) return false; return percent >= Math.min(...bands.map(discountThreshold)); };
       // Domande iniziali: il click su taglia/per chi/tipologia/marca apre un
       // popup di selezione. Ogni scelta è facoltativa: la prima opzione
       // ("Tutte/Tutti") azzera la selezione, e chiudere senza scegliere
@@ -936,14 +937,19 @@
       }
       function changePromotionBand(band) {
         priceSelect.value = band === 'discounted' ? 'all' : band;
-        setDiscountBands(band === 'discounted' ? ['40','50','60','oltre'] : []);
+        setDiscountBands([]); // catalogo già minimo 40%: nessun flag sconto attivo
         promotionScroll = 0;
         if (!document.getElementById('view-promotions').classList.contains('hidden')) selectPromotionBand();
       }
       sortSelect.addEventListener('change', () => { draftSnapshot = null; selectPromotionBand(); });
       // Domande iniziali (misura, sesso, tipologia, marca, sconto): si applicano subito.
-      [sizeSelect, audienceSelect, typeSelect, brandSelect, ...discountInputs].forEach(input =>
+      [sizeSelect, audienceSelect, typeSelect, brandSelect].forEach(input =>
         input.addEventListener('change', () => { draftSnapshot = null; selectPromotionBand(); }));
+      // Flag sconto mutuamente esclusivi: 50% = almeno 50, 60% = almeno 60, Oltre = almeno 70.
+      discountInputs.forEach(input => input.addEventListener('change', () => {
+        if (input.checked) discountInputs.forEach(other => { if (other !== input) other.checked = false; });
+        draftSnapshot = null; selectPromotionBand();
+      }));
       function resetFilters() {
         draftSnapshot = null;
         searchInput.value='';

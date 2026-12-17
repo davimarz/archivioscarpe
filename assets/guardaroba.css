@@ -625,7 +625,7 @@ body > header .brand-mark{width:56px !important;height:56px !important}
 #view-promotions .promotion-question-option[aria-pressed="true"]{background:#3a9d73 !important;border-color:#3a9d73 !important;color:#fff !important;font-weight:700}
 .promotion-question-empty{width:100%;margin:6px 0;color:#5b6f64}
 .promotion-questions .promotion-discount{display:flex;align-items:center;gap:4px;min-height:36px;font-size:12px}.promotion-questions .promotion-discount input{width:16px;height:16px;margin:0}
-.promotion-questions .promotion-discount-bands{grid-column:1/-1;align-items:center;gap:3px 6px}.promotion-discount-question{font-size:13.5px;font-weight:600;color:#284b3c}
+.promotion-questions .promotion-discount-bands{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:2px 6px}.promotion-discount-question{grid-column:1/-1;font-size:13.5px;font-weight:600;color:#284b3c}.promotion-questions .promotion-discount{min-width:0;white-space:nowrap}
 .promotion-discount-note{font-size:11.5px;font-weight:500;color:#5b6f64;white-space:nowrap}
 /* Offerte: testata compatta (Davide 2026-12-16) */
 #view-promotions.space-y-4>:not([hidden])~:not([hidden]){margin-top:8px}
