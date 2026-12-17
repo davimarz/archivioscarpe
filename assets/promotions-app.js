@@ -1,4 +1,9 @@
     const lastAppEvent = new Map();
+    // Dichiarata qui e creata al primo uso: openAddress() gira dentro
+    // l'IIFE qui sotto, prima del resto dello script; se l'id fosse un
+    // const dichiarato dopo, switchTab esploderebbe (TDZ) e #promozioni
+    // resterebbe su Armadio.
+    let analyticsSessionId;
     (async () => { // data-awin-import
       const normalize = value => String(value || '').normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '').toLowerCase()
@@ -1027,13 +1032,13 @@
         return id;
       } catch { return crypto.randomUUID(); }
     }
-    const analyticsSessionId = appSessionId();
     function recordAppEvent(event_type, dimension, campaign = '', details = {}) {
       if (location.hostname.endsWith('.chatgpt.site') || navigator.doNotTrack === '1' || navigator.globalPrivacyControl === true) return;
       const key = event_type + ':' + dimension;
       const now = Date.now();
       if (now - (lastAppEvent.get(key) ?? 0) < 1200) return;
       lastAppEvent.set(key, now);
+      analyticsSessionId ??= appSessionId();
       fetch('https://psjnqiqobidvyljrzjuh.supabase.co/rest/v1/app_events', {
         method: 'POST',
         headers: { apikey: 'sb_publishable_GEV4zSghYUbUbpQeEpeySg__rbHWeZ5', 'Content-Type': 'application/json', Prefer: 'return=minimal' },
