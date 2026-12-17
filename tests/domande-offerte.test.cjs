@@ -22,7 +22,8 @@ test('Domande iniziali in ordine: misura, sesso, tipologia, marca, sconto', () =
 });
 
 test('Le domande iniziali si applicano subito, senza aprire i Filtri', () => {
-  assert.match(js, /\[sizeSelect, audienceSelect, typeSelect, brandSelect, \.\.\.discountInputs\]/);
+  assert.match(js, /\[sizeSelect, audienceSelect, typeSelect, brandSelect\]\.forEach/);
+  assert.match(js, /discountInputs\.forEach\(input => input\.addEventListener\('change'/);
 });
 
 test('Taglia, per chi, tipologia e marca aprono un popup di selezione facoltativo', () => {
@@ -80,4 +81,13 @@ test('Selettori Offerte a tendina: due pulsanti per rigo, sconto a tutta larghez
   assert.match(css, /\.promotion-question\{display:block;min-width:0/);
   assert.match(css, /grid-template-areas:'question arrow' 'value arrow'/);
   assert.match(css, /\.promotion-questions \.promotion-discount-bands\{grid-column:1\/-1/);
+});
+
+test('Sconto: 50/60/Oltre stesso rigo sotto la domanda, esclusivi e a soglia', () => {
+  assert.match(css, /\.promotion-questions \.promotion-discount-bands\{grid-column:1\/-1;display:grid;grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+  assert.match(css, /\.promotion-discount-question\{grid-column:1\/-1;/);
+  assert.match(js, /const discountThreshold = band => band === 'oltre' \? 70 : Number\(band\);/);
+  assert.match(js, /return percent >= Math\.min\(\.\.\.bands\.map\(discountThreshold\)\);/);
+  assert.doesNotMatch(js, /percent < Number\(band\) \+ 10/);
+  assert.match(js, /if \(input\.checked\) discountInputs\.forEach\(other => \{ if \(other !== input\) other\.checked = false; \}\);/);
 });
