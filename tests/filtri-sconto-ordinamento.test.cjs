@@ -14,7 +14,7 @@ test('Domande iniziali: niente Solo scontati, flag sconto 50/60/Oltre, catalogo 
   for (const id of ['promotionsDiscount50','promotionsDiscount60','promotionsDiscountOltre'])
     assert.match(dialog, new RegExp('id="' + id + '"'));
   assert.doesNotMatch(dialog, /promotionsDiscount40|> 40%</); assert.match(dialog, /> 50%</);
-  assert.match(dialog, /> 60%</); assert.match(dialog, /> Oltre</);
+  assert.match(dialog, /> 60%</); assert.match(dialog, /> Oltre 70%</);
   assert.match(js, /inDiscountBands/);
 });
 
