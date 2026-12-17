@@ -41,11 +41,11 @@ test('Offerte non mostra il totale parziale dei primi blocchi', () => {
 });
 
 test('Cache aggiornata per consegnare il reset filtri', () => {
-  assert.match(html, /promotions-app\.js\?v=43/);
+  assert.match(html, /promotions-app\.js\?v=44/);
   assert.match(html, /guardaroba\.css\?v=22/);
-  assert.match(html, /catalogo\.js\?v=11/);
-  assert.match(sw, /archivio-scarpe-shell-v102/);
-  assert.match(sw, /promotions-app\.js\?v=43/);
+  assert.match(html, /catalogo\.js\?v=12/);
+  assert.match(sw, /archivio-scarpe-shell-v103/);
+  assert.match(sw, /promotions-app\.js\?v=44/);
   assert.match(sw, /guardaroba\.css\?v=22/);
-  assert.match(sw, /catalogo\.js\?v=11/);
+  assert.match(sw, /catalogo\.js\?v=12/);
 });

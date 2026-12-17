@@ -64,3 +64,14 @@ test('service worker shell versions match the page asset versions', () => {
     assert.equal(inShell[1], inPage[1], asset + ' version aligned');
   }
 });
+
+test('#promozioni at startup: analytics session id exists before openAddress runs', () => {
+  const script = fs.readFileSync('assets/promotions-app.js', 'utf8');
+  // openAddress() gira dentro l'IIFE e switchTab chiama recordAppEvent
+  // prima di cambiare vista: un const dichiarato dopo l'IIFE esploderebbe
+  // in TDZ e la pagina resterebbe su Armadio.
+  assert.ok(script.indexOf('let analyticsSessionId;') >= 0);
+  assert.ok(script.indexOf('let analyticsSessionId;') < script.indexOf('(async () => { // data-awin-import'));
+  assert.doesNotMatch(script, /const analyticsSessionId/);
+  assert.match(script, /analyticsSessionId \?\?= appSessionId\(\)/);
+});

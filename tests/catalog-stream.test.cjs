@@ -123,3 +123,44 @@ test('indexed catalog can load the complete catalogue in one request', async () 
   assert.equal(fullRequests, 1);
   assert.ok(reader.ended());
 });
+
+test('complete catalogue retries once in silence when the catalogue changed after setup', async () => {
+  const { openIndexedAwinCatalog } = require('../assets/catalogo.js');
+  const { catalogIndex } = require('../tools/awin/indicizza-catalogo-awin.cjs');
+  const makeRevision = (name, filler) => {
+    const sample = [{ price: '49,50', name, filler: 'x'.repeat(filler) }];
+    const content = JSON.stringify(sample) + '\n';
+    return { sample, content, index: catalogIndex(sample, content) };
+  };
+  const first = makeRevision('Prima revisione', 2000);
+  const second = makeRevision('Seconda revisione', 2600);
+  let revision = first;
+  let fullRequests = 0;
+  const reader = openIndexedAwinCatalog('/catalog', '/index', (url, options) => {
+    if (url === '/index') return Promise.resolve(Response.json(revision.index));
+    if (options?.headers?.Range) return server(revision.content)(url, options);
+    fullRequests++;
+    // Il catalogo cambia tra setup (indice+prefisso) e scaricamento completo.
+    if (fullRequests === 1) { revision = second; return Promise.resolve(new Response(second.content)); }
+    return Promise.resolve(new Response(revision.content));
+  });
+  assert.deepEqual(await reader.complete(), second.sample);
+  assert.equal(fullRequests, 2);
+});
+
+test('complete catalogue gives up after one silent retry, without looping', async () => {
+  const { openIndexedAwinCatalog } = require('../assets/catalogo.js');
+  const { catalogIndex } = require('../tools/awin/indicizza-catalogo-awin.cjs');
+  const sample = [{ price: '49,50', name: 'Revisione indice', filler: 'x'.repeat(2000) }];
+  const content = JSON.stringify(sample) + '\n';
+  const other = JSON.stringify([{ price: '49,50', name: 'Altra revisione', filler: 'y'.repeat(2600) }]) + '\n';
+  let fullRequests = 0;
+  const reader = openIndexedAwinCatalog('/catalog', '/index', (url, options) => {
+    if (url === '/index') return Promise.resolve(Response.json(catalogIndex(sample, content)));
+    if (options?.headers?.Range) return server(content)(url, options);
+    fullRequests++;
+    return Promise.resolve(new Response(other));
+  });
+  await assert.rejects(() => reader.complete(), /Catalogo cambiato/);
+  assert.equal(fullRequests, 2);
+});
