@@ -10,16 +10,28 @@
   "lang": "it",
   "icons": [
     {
-      "src": "./assets/archivio-scarpe-lime.svg",
+      "src": "./assets/archivio-scarpe-blu.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
     },
     {
-      "src": "./assets/archivio-scarpe-lime.svg",
+      "src": "./assets/archivio-scarpe-blu-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/archivio-scarpe-blu.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "maskable"
+    },
+    {
+      "src": "./assets/archivio-scarpe-blu-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
     }
   ],
   "shortcuts": [
@@ -29,7 +41,7 @@
       "url": "./?tab=add",
       "icons": [
         {
-          "src": "./assets/archivio-scarpe-lime.svg",
+          "src": "./assets/archivio-scarpe-blu.svg",
           "sizes": "any",
           "type": "image/svg+xml"
         }
@@ -41,7 +53,7 @@
       "url": "./?tab=check",
       "icons": [
         {
-          "src": "./assets/archivio-scarpe-lime.svg",
+          "src": "./assets/archivio-scarpe-blu.svg",
           "sizes": "any",
           "type": "image/svg+xml"
         }
@@ -53,7 +65,7 @@
       "url": "./?tab=promotions",
       "icons": [
         {
-          "src": "./assets/archivio-scarpe-lime.svg",
+          "src": "./assets/archivio-scarpe-blu.svg",
           "sizes": "any",
           "type": "image/svg+xml"
         }
