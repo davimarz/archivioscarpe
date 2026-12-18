@@ -453,14 +453,70 @@
 .social-compact h3{font-size:.9rem;margin:0 0 6px}
 #tiktokPanel{border:0;padding:10px 0 0;margin-top:10px}
 @media(max-width:600px){.social-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Admin compatta (Davide 2026-12-18): solo titoli e dati, spazi ridotti. */
+body{padding:6px}
+main{border-radius:12px;padding:10px}
+main:has(#dashboard:not([hidden])){padding:6px}
+main>a{min-height:30px;padding:3px 9px;font-size:.85rem}
+.admin-header{padding:5px 0;margin-bottom:5px}
+.admin-header h1{font-size:1.15rem}
+.admin-header img{width:30px;height:30px;border-radius:8px}
+#dashboard{font-size:.86rem;line-height:1.22}
+#dashboard p{margin:2px 0}
+#dashboard h2{font-size:.96rem;margin:0 0 4px}
+#dashboard h3{font-size:.84rem;margin:5px 0 3px}
+#dashboard .dashboard-grid{gap:4px}
+#dashboard .panel{padding:6px;border-radius:10px;box-shadow:none}
+.metric-group{padding:6px;border-radius:10px;margin-top:5px}
+.metric-group>h3{margin:0 0 4px;font-size:.86rem}
+.metrics-grid{gap:4px}
+.metrics-grid>div{padding:5px 7px;border-radius:9px}
+.metrics-grid dt{font-size:.74rem;line-height:1.15}
+.metrics-grid dd{font-size:1.28rem;margin-top:1px}
+.delta{font-size:.7rem;margin-top:1px;min-height:0}
+.metric-note:empty{display:none}.metric-note{padding:5px 7px;margin-top:5px;border-radius:9px;font-size:.84rem}
+#dashboard :is(button,select,input){min-height:34px;padding:3px 9px;font-size:.86rem}
+#statsPeriod{min-width:0;padding:3px 28px 3px 9px;background-position:calc(100% - 17px) 14px,calc(100% - 11px) 14px}
+.period-tools{gap:4px}.period-tools label{font-size:.76rem;margin:0}
+#dashboard .social-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;margin:3px 0}
+#dashboard .social-tabs button{min-height:32px;padding:2px 1px;font-size:.76rem}
+.social-compact{padding:5px;border-radius:9px;margin-top:3px}
+.social-summary{gap:3px}
+.social-summary>div{padding:3px 1px}
+.social-summary dt{font-size:.68rem;line-height:1.1}
+.social-summary dd{font-size:1.08rem;margin-top:0}
+#tiktokPanel{padding-top:4px;margin-top:4px}
+#dashboard .report-block{margin-top:5px}
+#dashboard .data-table{font-size:.8rem}
+#dashboard .data-table :is(th,td),#dashboard .trend-table :is(th,td){padding:2px 3px;line-height:1.18}
+#socialOverview .data-table td{font-size:.86rem}
+#dashboard :is(.insight,.awin-store,.chart-card){padding:4px 6px;border-radius:9px}
+#dashboard :is(.insight-grid,.catalog-grid,.awin-store-list){gap:3px;margin-top:3px}
+.insight strong{font-size:1rem}
+.awin-store h3{font-size:.86rem;margin:0 0 2px}.awin-store p{margin:1px 0}
+#dashboard .chart-grid{gap:3px}
+#dashboard .chart-card svg{height:38px}
+.chart-card h3{font-size:.78rem;margin:0}
+.chart-card small{font-size:.68rem}
+.ranking-list li,#sectionCounts li{padding:1px 0}
+.export-actions{gap:4px}
+.quality-list{margin:2px 0;padding-left:16px}.quality-list li{margin:1px 0}
+#feedList th small{margin-top:0;font-size:.7rem;line-height:1.15}
+@media(max-width:680px){
+ .metrics-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .social-summary{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #dashboard .insight-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #dashboard .chart-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #dashboard .chart-card svg{height:32px}
+}
 </style>
 </head>
 <body><main>
 <a href="../">← Torna ad Archivio Scarpe</a>
 <div class="top admin-header"><h1>Amministrazione</h1><img src="../assets/archivio-scarpe-blu.svg" width="52" height="52" alt=""></div>
 <section id="login">
-<p>Accesso riservato all'amministratore. Accedi con l’email e la password dell’account amministratore.</p>
-<form id="loginForm"><label for="email">Email amministratore</label><input id="email" type="email" value="davimarz.app@gmail.com" autocomplete="email" required><label for="password">Password amministratore</label><input id="password" type="password" autocomplete="current-password"><p><button type="submit" id="passwordSignIn">Accedi con password</button></p><p><button type="button" id="recover">Password dimenticata?</button></p></form>
+<form id="loginForm"><label for="email">Email</label><input id="email" type="email" value="davimarz.app@gmail.com" autocomplete="email" required><label for="password">Password</label><input id="password" type="password" autocomplete="current-password"><p><button type="submit" id="passwordSignIn">Accedi</button></p><p><button type="button" id="recover">Password dimenticata?</button></p></form>
 </section>
 <form id="recoveryForm" hidden>
 <label for="newPassword">Nuova password</label><input id="newPassword" type="password" autocomplete="new-password" minlength="12" required>
@@ -485,36 +541,35 @@
 </form>
 <p id="statsStatus" role="status"></p>
 <section class="metric-group" aria-labelledby="siteMetricsHeading">
-<h3 id="siteMetricsHeading">Tramite Archivio Scarpe (il tuo sito)</h3>
+<h3 id="siteMetricsHeading">Sito</h3>
 <dl id="dashboardMetrics" class="metrics-grid">
 <div><dt>Visite al sito</dt><dd id="statVisits">—</dd><small class="delta" id="deltaVisits"></small></div>
 <div><dt>Clic Awin dal sito</dt><dd id="statClicks">—</dd><small class="delta" id="deltaClicks"></small></div>
 <div><dt>Ordini dal sito</dt><dd id="statOrders">—</dd><small class="delta" id="deltaOrders"></small></div>
-<div><dt>Commissioni approvate dal sito</dt><dd id="statCommission">—</dd><small class="delta" id="deltaCommission"></small></div>
+<div><dt>Commissioni sito</dt><dd id="statCommission">—</dd><small class="delta" id="deltaCommission"></small></div>
 </dl>
 </section>
 <section class="metric-group direct" aria-labelledby="directMetricsHeading">
-<h3 id="directMetricsHeading">Diretto Awin ai rivenditori (link social)</h3>
+<h3 id="directMetricsHeading">Diretto Awin · social</h3>
 <dl class="metrics-grid">
 <div><dt>Ordini diretti</dt><dd id="statDirectOrders">—</dd><small class="delta" id="deltaDirectOrders"></small></div>
-<div><dt>Commissioni approvate dirette</dt><dd id="statDirectCommission">—</dd><small class="delta" id="deltaDirectCommission"></small></div>
-<div><dt>Canali con ordini diretti</dt><dd id="statDirectChannels">—</dd><small class="delta" id="deltaDirectChannels">TikTok · Instagram · WhatsApp…</small></div>
+<div><dt>Commissioni dirette</dt><dd id="statDirectCommission">—</dd><small class="delta" id="deltaDirectCommission"></small></div>
+<div><dt>Canali diretti</dt><dd id="statDirectChannels">—</dd><small class="delta" id="deltaDirectChannels"></small></div>
 </dl>
 </section>
-<p class="metric-note" id="awinSplitNote"><strong>Totale ordini e commissioni</strong> = sito + diretto Awin, sempre distinti qui sopra.</p>
-<section class="panel panel-wide" aria-labelledby="slotHeading" style="margin-top:12px">
-<h2 id="slotHeading">Confronto fasce orarie 07:35 · 14:00 · 20:00</h2>
-<p class="muted">Visite, clic ponte e ordini registrati.</p>
+<p class="metric-note" id="awinSplitNote"></p>
+<section class="panel panel-wide" aria-labelledby="slotHeading" style="margin-top:5px">
+<h2 id="slotHeading">Fasce 07:35 · 14:00 · 20:00</h2>
 <div id="slotTable" class="trend-scroll">Caricamento…</div>
-<h3>Dettaglio canale e prodotto</h3>
+<h3>Canale · prodotto</h3>
 <div id="slotDetail" class="trend-scroll">—</div>
 </section>
 <div class="dashboard-grid">
 <section class="panel panel-wide" aria-labelledby="awinHeading">
 <div class="panel-head"><div><h2 id="awinHeading">Ordini e commissioni Awin</h2></div></div>
-<p id="awinStatus" role="status">Verifica del collegamento Awin…</p><div id="awinTotals"></div>
+<p id="awinStatus" role="status">Awin…</p><div id="awinTotals"></div>
 <div class="awin-store-list" id="footwearStores"></div><p class="muted" id="footwearNotes"></p>
-<h3>Ordini per canale e campagna</h3><div class="awin-store-list" id="awinCampaigns"></div>
+<h3>Canale · campagna</h3><div class="awin-store-list" id="awinCampaigns"></div>
 </section>
 <section class="panel panel-wide" id="socialOverview" aria-labelledby="socialHeading">
 <h2 id="socialHeading">2 · Traffico per social</h2>
@@ -529,36 +584,36 @@
 <div id="socialTable" tabindex="0" role="region" aria-label="Visite, clic e andamento del canale selezionato"></div>
 <p id="socialStatus" class="muted" role="status"></p>
 <section id="tiktokPanel" aria-labelledby="tiktokHeading">
-<h3 id="tiktokHeading">Organico e a pagamento</h3>
+<h3 id="tiktokHeading">TikTok organico / pagamento</h3>
 <p id="tiktokStatus" class="muted" role="status"></p>
 <div id="tiktokTable" class="trend-scroll"></div>
 </section>
 </div>
 </section>
 <section class="panel panel-wide" aria-labelledby="trendHeading">
-<div class="panel-head"><div><h2 id="trendHeading">Andamento del traffico</h2></div></div>
+<div class="panel-head"><div><h2 id="trendHeading">Andamento</h2></div></div>
 <p id="trendStatus" class="muted" role="status"></p>
 <div id="trendCharts" class="chart-grid"></div>
 <div id="trendTable" class="trend-scroll"></div>
 </section>
 <section class="panel panel-wide" aria-labelledby="rankingHeading">
-<h2 id="rankingHeading">Negozi e prodotti più cliccati</h2>
-<p id="rankingEmpty" class="muted" hidden>Nessun clic con negozio o prodotto identificato nel periodo.</p><div class="insight-grid"><div><h3>Negozi</h3><ol id="storeRanking" class="ranking-list"></ol></div><div><h3>Primi 10 prodotti</h3><ol id="productRanking" class="ranking-list"></ol></div></div>
+<h2 id="rankingHeading">Più cliccati</h2>
+<p id="rankingEmpty" class="muted" hidden>Nessun clic.</p><div class="insight-grid"><div><h3>Negozi</h3><ol id="storeRanking" class="ranking-list"></ol></div><div><h3>Prodotti</h3><ol id="productRanking" class="ranking-list"></ol></div></div>
 </section>
 <section class="panel panel-wide" aria-labelledby="catalogHeading">
-<h2 id="catalogHeading">3 · Situazione catalogo</h2><p id="catalogStatus" class="muted" role="status">Analisi del catalogo…</p><div id="catalogMetrics" class="catalog-grid"></div>
+<h2 id="catalogHeading">3 · Catalogo</h2><p id="catalogStatus" class="muted" role="status">Catalogo…</p><div id="catalogMetrics" class="catalog-grid"></div>
 <div id="catalogHealth" aria-live="polite"></div>
-<div class="export-actions" style="margin:10px 0">
+<div class="export-actions" style="margin:4px 0">
 <a href="https://github.com/davimarz/archivioscarpe/actions/workflows/aggiorna-catalogo.yml" target="_blank" rel="noopener noreferrer"><button type="button">Aggiorna catalogo</button></a>
 <a href="https://github.com/davimarz/archivioscarpe/actions" target="_blank" rel="noopener noreferrer"><button type="button">Pubblica social (azioni)</button></a>
 </div>
-<h3 id="feedListHeading">Per rivenditore Awin</h3>
-<div id="feedList" aria-live="polite">Caricamento dei listini…</div>
+<h3 id="feedListHeading">Rivenditori</h3>
+<div id="feedList" aria-live="polite">Listini…</div>
 
 </section>
-<section class="panel panel-wide" id="sectionsPanel" hidden><h2>Aperture per sezione</h2><ul id="sectionCounts"></ul></section>
+<section class="panel panel-wide" id="sectionsPanel" hidden><h2>Sezioni</h2><ul id="sectionCounts"></ul></section>
 <section class="panel panel-wide" aria-labelledby="exportsHeading">
-<h2 id="exportsHeading">Esportazioni CSV</h2>
+<h2 id="exportsHeading">CSV</h2>
 <div class="export-actions">
 <button type="button" id="exportSocial" disabled>Confronto social</button>
 <button type="button" id="exportTikTok" disabled>Dettaglio TikTok</button>
@@ -649,12 +704,12 @@ function periodBounds(value,now=new Date(),dates=selectedDates){
 function delta(id,value,previous,{money=false}={}){
  const node=document.getElementById(id);
  node.className='delta';
- if(!Number.isFinite(value)||!Number.isFinite(previous)){node.textContent='Confronto non disponibile';return;}
+ if(!Number.isFinite(value)||!Number.isFinite(previous)){node.textContent='';return;}
  const difference=value-previous;
  const sign=difference>0?'+':'';
  if(difference!==0)node.classList.add(difference>0?'positive':'negative');
- if(previous===0){node.textContent=(money?formatMoney('EUR',difference):sign+formatNumber.format(difference))+' sul periodo precedente';return;}
- node.textContent=sign+ratioFormat.format(100*difference/previous)+'% sul periodo precedente';
+ if(previous===0){node.textContent=(money?formatMoney('EUR',difference):sign+formatNumber.format(difference))+' vs prec.';return;}
+ node.textContent=sign+ratioFormat.format(100*difference/previous)+'% vs prec.';
 }
 const directChannelNames={tiktok:'TikTok','ig-reel':'Instagram Reel','ig-reel-prova':'Instagram Reel di prova','ig-storia':'Instagram Storia',threads:'Threads',facebook:'Facebook',whatsapp:'WhatsApp'};
 function footwearOrders(report){return report?.stores?.reduce((sum,row)=>sum+Number(row.orders||0),0)??NaN;}
@@ -673,13 +728,13 @@ function setInsight(parent,label,value){const box=document.createElement('div');
 function renderFootwear(report){
  const stores=document.getElementById('footwearStores'),notes=document.getElementById('footwearNotes');
  stores.replaceChildren();notes.textContent='';exportData.awin=[];
- if(!report||report.unavailable){notes.textContent='Il dettaglio dei prodotti non è condiviso da Awin in questo momento.';return;}
+ if(!report||report.unavailable){notes.textContent='Dettaglio Awin: —';return;}
  for(const store of report.stores){
   const card=document.createElement('article');card.className='awin-store';appendText(card,'h3',store.name);
   appendText(card,'p',formatNumber.format(store.orders)+(store.orders===1?' ordine':' ordini'));
-  appendText(card,'p','Valore calzature: '+(store.sales.map(row=>formatMoney(row.currency,row.amount)).join(' · ')||'dato non disponibile'));
+  appendText(card,'p','Valore: '+(store.sales.map(row=>formatMoney(row.currency,row.amount)).join(' · ')||'—'));
   for(const row of store.commissions)appendText(card,'p',commissionText(row));
-  if(!store.commissions.length)appendText(card,'p','Commissioni calzature: dato non disponibile');
+  if(!store.commissions.length)appendText(card,'p','Commissioni: —');
   stores.append(card);
   exportData.awin.push({negozio:store.name,ordini:store.orders,valore:store.sales.map(row=>formatMoney(row.currency,row.amount)).join(' | '),commissioni:store.commissions.map(commissionText).join(' | ')});
  }
@@ -692,7 +747,7 @@ async function fetchAwin(range){
 }
 async function loadAwinStats(range,current){
  const status=document.getElementById('awinStatus'),totals=document.getElementById('awinTotals');
- status.textContent='Caricamento degli acquisti e delle commissioni…';totals.replaceChildren();
+ status.textContent='Awin…';totals.replaceChildren();
  const [nowResult,previousResult]=await Promise.allSettled([fetchAwin(range),fetchAwin({since:range.previousSince,until:range.previousUntil})]);
  if(nowResult.status==='rejected')throw nowResult.reason;
  const now=nowResult.value,previous=previousResult.status==='fulfilled'?previousResult.value:null;
@@ -704,7 +759,7 @@ async function loadAwinStats(range,current){
  const commissions=approvedCommissions(report),previousCommissions=approvedCommissions(previousReport);
  document.getElementById('statCommission').textContent=moneyMapText(commissions);
  if(commissions.size===1&&commissions.has('EUR'))delta('deltaCommission',commissions.get('EUR'),previousCommissions.get('EUR')||0,{money:true});
- else document.getElementById('deltaCommission').textContent=commissions.size>1?'Importi in più valute':'Confronto non disponibile';
+ else document.getElementById('deltaCommission').textContent=commissions.size>1?'Più valute':'';
  // Diretto Awin: presente solo con la funzione awin-commissions aggiornata;
  // con la vecchia versione resta —, mai ricavato per differenza dal totale.
  const directReport=now.directFootwear,previousDirectReport=previous?.directFootwear;
@@ -716,21 +771,21 @@ async function loadAwinStats(range,current){
  document.getElementById('statDirectCommission').textContent=moneyMapText(directCommissions);
  if(!now.direct)document.getElementById('deltaDirectCommission').textContent='';
  else if(directCommissions.size===1&&directCommissions.has('EUR'))delta('deltaDirectCommission',directCommissions.get('EUR'),previousDirectCommissions.get('EUR')||0,{money:true});
- else document.getElementById('deltaDirectCommission').textContent=directCommissions.size>1?'Importi in più valute':'Confronto non disponibile';
+ else document.getElementById('deltaDirectCommission').textContent=directCommissions.size>1?'Più valute':'';
  const directChannels=(now.directChannels||[]).filter(row=>row.transactions>0);
  document.getElementById('statDirectChannels').textContent=now.direct?formatNumber.format(directChannels.length):'—';
  document.getElementById('deltaDirectChannels').textContent=directChannels.length
   ? directChannels.map(row=>directChannelNames[row.channel]||row.channel).join(' · ')
-  : (now.direct?'nessun ordine diretto nel periodo':'');
+  : '';
  const totalOrders=(Number.isFinite(orders)?orders:0)+(Number.isFinite(directOrders)?directOrders:0);
  const totalCommissions=new Map(commissions);
  for(const [currency,amount] of directCommissions)totalCommissions.set(currency,(totalCommissions.get(currency)||0)+amount);
  document.getElementById('awinSplitNote').textContent=(Number.isFinite(orders)||Number.isFinite(directOrders))
-  ? 'Totale ordini con calzature: '+formatNumber.format(totalOrders)+' (sito + diretto Awin) · Commissioni approvate totali: '+moneyMapText(totalCommissions)+'. Sito e diretto restano distinti qui sopra.'
-  : 'Totale ordini e commissioni = sito + diretto Awin, sempre distinti qui sopra.';
+  ? 'Totale: '+formatNumber.format(totalOrders)+' ordini · '+moneyMapText(totalCommissions)+' commissioni'
+  : '';
  status.textContent=(now.site.transactions||now.direct?.transactions)
-  ? formatNumber.format(now.site.transactions)+' transazioni attribuite al sito, '+formatNumber.format(now.direct?.transactions||0)+' dirette Awin dai link social'+(Number.isFinite(orders)?'; ordini con calzature verificate: '+formatNumber.format(orders)+' dal sito'+(Number.isFinite(directOrders)?', '+formatNumber.format(directOrders)+' diretti.':'.'):'. Il dettaglio delle calzature non è disponibile da Awin.')
-  : 'Nessuna transazione attribuita ad Archivio Scarpe o ai link diretti Awin nel periodo.';
+  ? 'Transazioni: '+formatNumber.format(now.site.transactions)+' sito · '+formatNumber.format(now.direct?.transactions||0)+' dirette'+(Number.isFinite(orders)?' · Ordini: '+formatNumber.format(orders)+' sito'+(Number.isFinite(directOrders)?' · '+formatNumber.format(directOrders)+' diretti':''):'')
+  : 'Transazioni: 0';
  for(const row of now.site.commissions)appendText(totals,'p',commissionText(row));
 
  renderFootwear(report);
@@ -739,7 +794,7 @@ async function loadAwinStats(range,current){
   appendText(card,'h3',row.source+' · '+row.campaign);
   appendText(card,'p',formatNumber.format(row.orders)+(row.orders===1?' ordine':' ordini'));
   for(const commission of row.commissions)appendText(card,'p',commissionText(commission));campaignBox.append(card);}
- if(!(now.footwearCampaigns||[]).length)appendText(campaignBox,'p','Nessun ordine attribuito a un canale nel periodo.');
+ if(!(now.footwearCampaigns||[]).length)appendText(campaignBox,'p','Nessun ordine.');
  latestSlotAwin=now;renderSlotComparison();
  const exportButton=document.getElementById('exportAwin');
  exportButton.disabled=!exportData.awin.length;
@@ -759,7 +814,7 @@ function renderChart(rows,key,title,color){
   const line=svgNode('polyline',{points:points.map(point=>point.join(',')).join(' '),stroke:color,class:'chart-line'});svg.append(line);
   for(const [x,y] of points)svg.append(svgNode('circle',{cx:x,cy:y,r:2.5,fill:color}));
  }
- card.append(svg);appendText(card,'small','Massimo del periodo: '+formatNumber.format(maximum));return card;
+ card.append(svg);appendText(card,'small','Max: '+formatNumber.format(maximum));return card;
 }
 function labelReportCells(table){
  const headings=Array.from(table.tHead.rows[0].cells,cell=>cell.textContent);
@@ -778,10 +833,10 @@ function trendTable(rows){
 }
 async function loadTrend(range,current){
  const status=document.getElementById('trendStatus'),charts=document.getElementById('trendCharts'),table=document.getElementById('trendTable');
- status.textContent='Caricamento dell’andamento…';charts.replaceChildren();table.replaceChildren();
+ status.textContent='Andamento…';charts.replaceChildren();table.replaceChildren();
  const {data,error}=await client.rpc('dashboard_event_trend',{since:range.since,until_at:range.until});
  if(!current())return;if(error)throw error;
- if(!data.length){status.textContent='Nessun dato nel periodo selezionato.';return;}
+ if(!data.length){status.textContent='Nessun dato.';return;}
  if(data.length>1){
   for(const [key,title,color] of [['visits','Visite','#3a9d73'],['clicks','Clic Awin','#2d7657']]){
    if(data.some(row=>Number(row[key])>0))charts.append(renderChart(data,key,title,color));
@@ -859,7 +914,7 @@ function renderSlotComparison(){
   for(const p of products)ul.append(listRow(p.name+' · '+p.merchant,p.clicks));
   detail.append(ul);
  }
- if(!rows.length&&!products.length)detail.textContent='Nessun dato per fascia nel periodo.';
+ if(!rows.length&&!products.length)detail.textContent='Nessun dato.';
 }
 function renderTraffic(currentReport,previousReport){
  latestSlotReport=currentReport;renderSlotComparison();
@@ -882,9 +937,9 @@ function rejectedText(feed){
 }
 function renderFeedList(feeds){
  const target=document.getElementById('feedList');
- if(!feeds.length){target.textContent='Nessun listino registrato nei metadati del catalogo.';return;}
+ if(!feeds.length){target.textContent='Nessun listino.';return;}
  const visibleFeeds=feeds.filter(feed=>Number(feed.published)>0);
- if(!visibleFeeds.length){target.textContent='Nessun rivenditore con articoli pubblicati dopo i filtri.';return;}
+ if(!visibleFeeds.length){target.textContent='Nessun rivenditore pubblicato.';return;}
  const table=document.createElement('table');
  table.className='data-table';
  const head=table.createTHead().insertRow();
@@ -905,7 +960,7 @@ async function loadCatalogHealth(current){
   const response=await fetch('../catalogo-awin-report.json',{cache:'no-store'});if(!response.ok)throw new Error();const report=await response.json();if(!current())return;
   const dateFormat=new Intl.DateTimeFormat('it-IT',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Rome'});
   const date=dateFormat.format(new Date(report.updatedAt));
-  status.textContent='Ultimo aggiornamento listini: '+date+' · Sconto minimo '+(report.minimumDiscountPercent??40)+'%.';
+  status.textContent='Aggiornato: '+date+' · Sconto min. '+(report.minimumDiscountPercent??40)+'%' ;
   metrics.replaceChildren();
   renderFeedList(report.feeds);
   const health=document.getElementById('catalogHealth');
@@ -918,12 +973,11 @@ async function loadCatalogHealth(current){
      :ageHours>30||zero.length>active?'🟠 Attenzione':'🟢 In salute';
    health.replaceChildren();
    const box=document.createElement('div');box.className='metric-note';
-   appendText(box,'strong','Salute catalogo: '+state);
-   appendText(box,'p','Aggiornato: '+date+' · Prodotti pubblicati: '+formatNumber.format(report.publishedOffers)+
-    ' · Rivenditori attivi: '+formatNumber.format(active)+' su '+formatNumber.format(report.feeds.length)+
-    ' · Listini a zero prodotti: '+formatNumber.format(zero.length)+
+   appendText(box,'strong',state);
+   appendText(box,'p',formatNumber.format(report.publishedOffers)+' prodotti · Rivenditori '+formatNumber.format(active)+'/'+formatNumber.format(report.feeds.length)+
+    ' · Zero: '+formatNumber.format(zero.length)+
     (zero.length?' ('+zero.slice(0,8).map(feed=>feed.merchant).join(', ')+(zero.length>8?', …':'')+')':'')+
-    ' · Record saltati/errori nei feed: '+formatNumber.format(errors)+'.');
+    ' · Errori feed: '+formatNumber.format(errors));
    health.append(box);
   }
   setInsight(metrics,'Prodotti pubblicati',formatNumber.format(report.publishedOffers));
@@ -931,8 +985,8 @@ async function loadCatalogHealth(current){
   setInsight(metrics,'Articoli nei feed',Number.isFinite(Number(report.sourceRows))?formatNumber.format(report.sourceRows):'non registrato');
   setInsight(metrics,'Rivenditori con pubblicati',formatNumber.format(report.feeds.filter(feed=>Number(feed.published)>0).length)+' su '+formatNumber.format(report.feeds.length));
  }catch{if(current()){
-  status.textContent='Controllo catalogo non disponibile.';
-  document.getElementById('feedList').textContent='Elenco listini non disponibile.';
+  status.textContent='Catalogo: —';
+  document.getElementById('feedList').textContent='Listini: —';
  }}
 }
 function csvCell(value){return '"'+String(value??'').replaceAll('"','""')+'"';}
@@ -959,7 +1013,7 @@ function renderSocialComparison(report,previous){
  const target=document.getElementById('socialTable'),status=document.getElementById('socialStatus'),
   exportButton=document.getElementById('exportSocial');
  target.replaceChildren();exportButton.disabled=!report;
- if(!report){socialRows=[];status.textContent='Caricamento del confronto…';return;}
+ if(!report){socialRows=[];status.textContent='Social…';return;}
  const total=Number(report.visits);
  const telegram=(data,key)=>data.campaigns.filter(row=>row.source==='other'&&row.name==='telegram')
   .reduce((sum,row)=>sum+Number(row[key]),0);
@@ -985,8 +1039,8 @@ function renderSocialComparison(report,previous){
   const delta=row.variazione_visite>0?'+'+formatNumber.format(row.variazione_visite):formatNumber.format(row.variazione_visite);
   for(const [label,value] of [['Visite',formatNumber.format(row.visite)],
    ['Clic Awin',formatNumber.format(row.clic_awin_tracciati||0)],
-   ['Quota visite',formatNumber.format(row.quota_percento||0)+'%'],
-   ['Andamento visite',delta]]){
+   ['Quota',formatNumber.format(row.quota_percento||0)+'%'],
+   ['Var. visite',delta]]){
    const box=document.createElement('div');appendText(box,'dt',label);appendText(box,'dd',value);summary.append(box);
   }
   target.append(summary);
@@ -995,11 +1049,11 @@ function renderSocialComparison(report,previous){
  const campaigns=report.campaigns.filter(row=>row.source===source);
  if(campaigns.length){
   const details=document.createElement('section');details.className='report-block';
-  appendText(details,'h3','Campagne e link');
+  appendText(details,'h3','Campagne');
   const campaignTable=document.createElement('table');
   campaignTable.className='data-table';
   const heading=campaignTable.createTHead().insertRow();
-  for(const label of ['Campagna','Visite','Clic Awin tracciati'])appendText(heading,'th',label).scope='col';
+  for(const label of ['Campagna','Visite','Clic Awin'])appendText(heading,'th',label).scope='col';
   const rows=campaignTable.createTBody();
   const names={'ig-storia':'Instagram · Storie','ig-storia-prova':'Instagram · Storia di prova','ig-reel':'Instagram · Reel','ig-reel-prova':'Instagram · Reel di prova','tt-organic-generale':'TikTok · organico','tt-paid-generale':'TikTok · a pagamento','telegram':'Telegram · link utm_source=telegram'};
   for(const campaign of campaigns){
@@ -1036,7 +1090,7 @@ async function loadTikTok(range,report,current){
  const tableWrap=document.getElementById('tiktokTable'),
   status=document.getElementById('tiktokStatus'),exportButton=document.getElementById('exportTikTok');
  tableWrap.replaceChildren();tiktokRows=[];exportButton.disabled=true;
- status.textContent='Caricamento del dettaglio per data…';
+ status.textContent='TikTok…';
  const start=new Date(range.since),end=new Date(range.until);
  const monthly=end-start>32*86400000;
  const periods=[];
@@ -1061,7 +1115,7 @@ async function loadTikTok(range,report,current){
  if(!current())return;
  const activeRows=rows.filter(row=>tiktokColumns.some(([key])=>row[key]>0));
  tiktokRows=rows;exportButton.disabled=!rows.length;
- if(!activeRows.length){status.textContent='Nessuna visita o clic TikTok tracciato nel periodo.';return;}
+ if(!activeRows.length){status.textContent='Nessun dato TikTok.';return;}
  const table=document.createElement('table');table.className='data-table';
  const head=table.createTHead().insertRow();
  for(const label of [monthly?'Mese':'Giorno',...tiktokColumns.map(([,label])=>label)])appendText(head,'th',label).scope='col';
@@ -1096,10 +1150,10 @@ async function loadStats(){
    document.getElementById('awinStatus').textContent=notConfigured
     ? 'Ordini e commissioni Awin non disponibili.'
     : 'Report Awin non disponibile.';
-   document.getElementById('deltaOrders').textContent='Confronto non disponibile';
-   document.getElementById('deltaCommission').textContent='Confronto non disponibile';
-   document.getElementById('deltaDirectOrders').textContent='Confronto non disponibile';
-   document.getElementById('deltaDirectCommission').textContent='Confronto non disponibile';
+   document.getElementById('deltaOrders').textContent='';
+   document.getElementById('deltaCommission').textContent='';
+   document.getElementById('deltaDirectOrders').textContent='';
+   document.getElementById('deltaDirectCommission').textContent='';
    document.getElementById('footwearStores').replaceChildren();
    document.getElementById('footwearNotes').textContent='';
    document.getElementById('exportAwin').disabled=true;
@@ -1108,15 +1162,15 @@ async function loadStats(){
   });
   renderSocialComparison(currentResult.data,previousResult.data);
   renderTraffic(currentResult.data,previousResult.data);
-  void loadTikTok(range,currentResult.data,current).catch(()=>{if(current())document.getElementById('tiktokStatus').textContent='Dettaglio per data non disponibile.';});
-  void loadTrend(range,current).catch(()=>{if(current())document.getElementById('trendStatus').textContent='Andamento non disponibile.';});
+  void loadTikTok(range,currentResult.data,current).catch(()=>{if(current())document.getElementById('tiktokStatus').textContent='TikTok: —';});
+  void loadTrend(range,current).catch(()=>{if(current())document.getElementById('trendStatus').textContent='Andamento: —';});
   const label=statsPeriod.value==='custom'
    ? [selectedDates.start,selectedDates.end].map(date=>trendDate.format(new Date(date))).join(' – ')
    : statsPeriod.options[statsPeriod.selectedIndex].text;
   const time=new Intl.DateTimeFormat('it-IT',{timeStyle:'medium',timeZone:'Europe/Rome'}).format(new Date());
   status.textContent=label+' · Dati del sito aggiornati alle '+time+(statsPeriod.value==='today'?automaticTrafficLabel():'.');
  }catch(error){
-  if(current()&&!socialRows.length)document.getElementById('socialStatus').textContent='Confronto social non disponibile.';
+  if(current()&&!socialRows.length)document.getElementById('socialStatus').textContent='Social: —';
   if(current())status.textContent=String(error?.message||'').includes('AWIN')?'Dati Awin non disponibili. Le statistiche del traffico saranno ricaricate al prossimo tentativo.':'Statistiche non disponibili. Premi Aggiorna per riprovare.';
  }finally{if(version===statsVersion)refreshStats.disabled=false;}
 }
@@ -1163,8 +1217,8 @@ async function refreshLiveTraffic(){
   if(now.error||previous.error||!current())return;
   renderSocialComparison(now.data,previous.data);
   renderTraffic(now.data,previous.data);
-  void loadTikTok(range,now.data,current).catch(()=>{if(current())document.getElementById('tiktokStatus').textContent='Dettaglio per data non disponibile.';});
-  void loadTrend(range,current).catch(()=>{if(current())document.getElementById('trendStatus').textContent='Andamento non disponibile.';});
+  void loadTikTok(range,now.data,current).catch(()=>{if(current())document.getElementById('tiktokStatus').textContent='TikTok: —';});
+  void loadTrend(range,current).catch(()=>{if(current())document.getElementById('trendStatus').textContent='Andamento: —';});
   const time=new Intl.DateTimeFormat('it-IT',{timeStyle:'medium',timeZone:'Europe/Rome'}).format(new Date());
   document.getElementById('statsStatus').textContent='Oggi · Dati del sito aggiornati alle '+time+automaticTrafficLabel();
  }finally{liveBusy=false;}
