@@ -42,14 +42,14 @@ test('admin priorities are ordered visits, social traffic, catalog', () => {
   const catalog = admin.indexOf('3 · Situazione catalogo');
   assert.ok(visits > -1 && visits < awin && awin < social && social < catalog);
   const tabs = [...admin.matchAll(/data-social="([^"]+)"/g)].map(match => match[1]);
-  assert.deepEqual(tabs, ['TikTok', 'Instagram', 'WhatsApp', 'Threads', 'Telegram', 'Facebook']);
+  assert.deepEqual(tabs, ['TikTok', 'Instagram', 'WhatsApp', 'Threads', 'Facebook']);
 });
 
-test('admin is honest about unconnected Awin, Telegram and missing channel clicks', () => {
-  assert.match(admin, /Ordini e commissioni: da collegare ad Awin/);
+test('admin keeps real Awin and channel click data without warnings', () => {
+  assert.match(admin, /Ordini e commissioni Awin non disponibili/);
   assert.match(admin, /AWIN_NOT_CONFIGURED/);
   assert.doesNotMatch(admin, /link tracciato Telegram ufficiale è da definire/);
-  assert.match(admin, /non raccolto per canale/);
+  assert.doesNotMatch(admin, /non raccolto per canale/);
   assert.match(admin, /clicksBySource/);
   const migration = fs.readFileSync('supabase/migrations/20261210160000_admin_clicks_by_social.sql', 'utf8');
   assert.match(migration, /'clicksBySource'/);
@@ -97,15 +97,12 @@ test('section 1 splits site traffic from direct Awin social links', () => {
   const direct = admin.indexOf('Diretto Awin ai rivenditori (link social)');
   assert.ok(site > -1 && direct > site);
   for (const label of ['Visite al sito', 'Clic Awin dal sito', 'Ordini dal sito', 'Commissioni approvate dal sito',
-    'Clic diretti ai rivenditori', 'Ordini diretti', 'Commissioni approvate dirette', 'Canali con ordini diretti']) {
+    'Ordini diretti', 'Commissioni approvate dirette', 'Canali con ordini diretti']) {
     assert.match(admin, new RegExp(label));
   }
-  // Direct clicks are not exposed by clickref: shown as —, never estimated.
-  assert.match(admin, /id="statDirectClicks">—</);
-  assert.match(admin, /clic per clickref non esposti dall'API Awin/);
-  assert.match(admin, /senza inventare numeri/);
+  // Direct clicks are not exposed by clickref: section removed, orders kept.
+  assert.doesNotMatch(admin, /statDirectClicks|clic per clickref|senza inventare numeri|funzione Awin da aggiornare|Copertura del tracciamento/);
   assert.match(admin, /now\.directFootwear/);
-  assert.match(admin, /funzione Awin da aggiornare/);
   assert.match(admin, /Totale ordini con calzature/);
   assert.match(admin, /\.metric-group\.direct\{border-color:#3a9d73/);
 });
