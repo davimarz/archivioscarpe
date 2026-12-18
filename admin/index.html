@@ -442,7 +442,6 @@
 .metrics-grid dt{color:var(--muted);font-weight:700}
 .metrics-grid dd{color:var(--ink);font-size:clamp(1.65rem,7vw,2.35rem);line-height:1.05;margin:4px 0 0;font-weight:700}
 .metric-note{background:#eef3e4;border-radius:14px;padding:12px;margin-top:12px}
-.metric-warn{background:#fdf3e3;border:1px solid #e8d5ae;border-radius:14px;padding:12px;margin-top:10px}
 @media(max-width:680px){.metrics-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #socialOverview .data-table td{font-size:1.15rem;font-weight:700}
 .social-compact{border:1px solid var(--line,#333);border-radius:16px;padding:12px;margin-top:8px}
@@ -497,17 +496,15 @@
 <section class="metric-group direct" aria-labelledby="directMetricsHeading">
 <h3 id="directMetricsHeading">Diretto Awin ai rivenditori (link social)</h3>
 <dl class="metrics-grid">
-<div><dt>Clic diretti ai rivenditori</dt><dd id="statDirectClicks">—</dd><small class="delta" id="deltaDirectClicks">clic per clickref non esposti dall'API Awin</small></div>
 <div><dt>Ordini diretti</dt><dd id="statDirectOrders">—</dd><small class="delta" id="deltaDirectOrders"></small></div>
 <div><dt>Commissioni approvate dirette</dt><dd id="statDirectCommission">—</dd><small class="delta" id="deltaDirectCommission"></small></div>
 <div><dt>Canali con ordini diretti</dt><dd id="statDirectChannels">—</dd><small class="delta" id="deltaDirectChannels">TikTok · Instagram · WhatsApp…</small></div>
 </dl>
 </section>
 <p class="metric-note" id="awinSplitNote"><strong>Totale ordini e commissioni</strong> = sito + diretto Awin, sempre distinti qui sopra.</p>
-<p class="metric-warn">I clic diretti non passano dal sito: Awin li registra con il tuo codice e il clickref del canale (es. whatsapp-20261214-1400-prodotto), ma la sua API non li restituisce divisi per clickref, quindi restano “—” senza inventare numeri. Ordini e commissioni diretti arrivano dal report transazioni Awin.</p>
 <section class="panel panel-wide" aria-labelledby="slotHeading" style="margin-top:12px">
 <h2 id="slotHeading">Confronto fasce orarie 07:35 · 14:00 · 20:00</h2>
-<p class="muted">Visite e clic dalle campagne registrate sul sito e dalla pagina-ponte dei link prodotto (dal 15/12/2026). I clic diretti storici, prima della pagina-ponte, non sono stati registrati: dove mancano resta «—», senza numeri inventati. Ordini: campagne dal sito più ordini diretti Awin per fascia quando la funzione Awin li espone.</p>
+<p class="muted">Visite, clic ponte e ordini registrati.</p>
 <div id="slotTable" class="trend-scroll">Caricamento…</div>
 <h3>Dettaglio canale e prodotto</h3>
 <div id="slotDetail" class="trend-scroll">—</div>
@@ -526,7 +523,6 @@
 <button type="button" data-social="Instagram" aria-pressed="false">Instagram</button>
 <button type="button" data-social="WhatsApp" aria-pressed="false">WhatsApp</button>
 <button type="button" data-social="Threads" aria-pressed="false">Threads</button>
-<button type="button" data-social="Telegram" aria-pressed="false">Telegram</button>
 <button type="button" data-social="Facebook" aria-pressed="false">Facebook</button>
 </div>
 <div class="social-compact">
@@ -549,9 +545,6 @@
 <h2 id="rankingHeading">Negozi e prodotti più cliccati</h2>
 <p id="rankingEmpty" class="muted" hidden>Nessun clic con negozio o prodotto identificato nel periodo.</p><div class="insight-grid"><div><h3>Negozi</h3><ol id="storeRanking" class="ranking-list"></ol></div><div><h3>Primi 10 prodotti</h3><ol id="productRanking" class="ranking-list"></ol></div></div>
 </section>
-<section class="panel panel-wide" id="qualityPanel" hidden><h2>Copertura del tracciamento</h2>
-<div id="trafficInsights" class="insight-grid"></div><ul id="qualityList" class="quality-list"></ul>
-</section>
 <section class="panel panel-wide" aria-labelledby="catalogHeading">
 <h2 id="catalogHeading">3 · Situazione catalogo</h2><p id="catalogStatus" class="muted" role="status">Analisi del catalogo…</p><div id="catalogMetrics" class="catalog-grid"></div>
 <div id="catalogHealth" aria-live="polite"></div>
@@ -559,7 +552,6 @@
 <a href="https://github.com/davimarz/archivioscarpe/actions/workflows/aggiorna-catalogo.yml" target="_blank" rel="noopener noreferrer"><button type="button">Aggiorna catalogo</button></a>
 <a href="https://github.com/davimarz/archivioscarpe/actions" target="_blank" rel="noopener noreferrer"><button type="button">Pubblica social (azioni)</button></a>
 </div>
-<p class="muted">«Aggiorna catalogo» apre GitHub Actions: scegli «Run workflow» e modalità «pubblica». La pubblicazione social resta guidata da Pengu con la tua approvazione per fascia; da qui non partono post automatici e non ci sono segreti nel browser.</p>
 <h3 id="feedListHeading">Per rivenditore Awin</h3>
 <div id="feedList" aria-live="polite">Caricamento dei listini…</div>
 
@@ -691,11 +683,7 @@ function renderFootwear(report){
   stores.append(card);
   exportData.awin.push({negozio:store.name,ordini:store.orders,valore:store.sales.map(row=>formatMoney(row.currency,row.amount)).join(' | '),commissioni:store.commissions.map(commissionText).join(' | ')});
  }
- const details=[];
- if(report.unknownOrders)details.push('Articoli non verificabili: '+formatNumber.format(report.unknownOrders));
- if(report.unpricedOrders)details.push('Ordini senza importo: '+formatNumber.format(report.unpricedOrders));
- if(report.ordersWithoutCommissionBreakdown)details.push('Ordini misti senza commissione separata: '+formatNumber.format(report.ordersWithoutCommissionBreakdown));
- notes.textContent=details.join(' · ');
+ notes.textContent='';
 }
 async function fetchAwin(range){
  const {data,error}=await client.functions.invoke('awin-commissions',{body:{since:range.since,until:range.until,includeFootwear:true}});
@@ -723,18 +711,17 @@ async function loadAwinStats(range,current){
  const directOrders=footwearOrders(directReport),previousDirectOrders=footwearOrders(previousDirectReport);
  document.getElementById('statDirectOrders').textContent=Number.isFinite(directOrders)?formatNumber.format(directOrders):'—';
  if(now.direct)delta('deltaDirectOrders',directOrders,previousDirectOrders);
- else document.getElementById('deltaDirectOrders').textContent='funzione Awin da aggiornare';
+ else document.getElementById('deltaDirectOrders').textContent='';
  const directCommissions=approvedCommissions(directReport),previousDirectCommissions=approvedCommissions(previousDirectReport);
  document.getElementById('statDirectCommission').textContent=moneyMapText(directCommissions);
- if(!now.direct)document.getElementById('deltaDirectCommission').textContent='funzione Awin da aggiornare';
+ if(!now.direct)document.getElementById('deltaDirectCommission').textContent='';
  else if(directCommissions.size===1&&directCommissions.has('EUR'))delta('deltaDirectCommission',directCommissions.get('EUR'),previousDirectCommissions.get('EUR')||0,{money:true});
  else document.getElementById('deltaDirectCommission').textContent=directCommissions.size>1?'Importi in più valute':'Confronto non disponibile';
  const directChannels=(now.directChannels||[]).filter(row=>row.transactions>0);
  document.getElementById('statDirectChannels').textContent=now.direct?formatNumber.format(directChannels.length):'—';
  document.getElementById('deltaDirectChannels').textContent=directChannels.length
   ? directChannels.map(row=>directChannelNames[row.channel]||row.channel).join(' · ')
-  : (now.direct?'nessun ordine diretto nel periodo':'funzione Awin da aggiornare');
- document.getElementById('statDirectClicks').textContent=Number.isFinite(now.directClicks)?formatNumber.format(now.directClicks):'—';
+  : (now.direct?'nessun ordine diretto nel periodo':'');
  const totalOrders=(Number.isFinite(orders)?orders:0)+(Number.isFinite(directOrders)?directOrders:0);
  const totalCommissions=new Map(commissions);
  for(const [currency,amount] of directCommissions)totalCommissions.set(currency,(totalCommissions.get(currency)||0)+amount);
@@ -844,15 +831,12 @@ function renderSlotComparison(){
   const s=slots[slot],line=body.insertRow();
   appendText(line,'th',slotNames[slot]).scope='row';
   appendText(line,'td',formatNumber.format(s.visits));
-  appendText(line,'td',s.clicks?formatNumber.format(s.clicks):'—');
+  appendText(line,'td',formatNumber.format(s.clicks));
   const orders=s.orders+(s.directOrders||0);
-  appendText(line,'td',latestSlotAwin?formatNumber.format(orders)+(s.directOrders==null?' (solo sito)':''):'—');
+  appendText(line,'td',latestSlotAwin?formatNumber.format(orders):'—');
   appendText(line,'td',s.clicks&&latestSlotAwin?ratioFormat.format(100*orders/s.clicks)+'%':'—');
  }
  target.replaceChildren(labelReportCells(table));
- const note=document.createElement('p');note.className='muted';
- note.textContent=directBySlot?'Ordini diretti per fascia inclusi (funzione Awin aggiornata).':'Ordini diretti per fascia non ancora esposti dalla funzione Awin: in tabella solo ordini dalle campagne del sito.';
- target.append(note);
  // Dettaglio canale x fascia + prodotti piu cliccati dalla pagina-ponte/sito
  detail.replaceChildren();
  const rows=[...channelRows.values()].filter(r=>r.visits||r.clicks||r.orders)
@@ -860,13 +844,12 @@ function renderSlotComparison(){
  if(rows.length){
   const dt=document.createElement('table');dt.className='data-table';
   const dh=dt.createTHead().insertRow();
-  for(const label of ['Canale · fascia','Visite','Clic','Ordini diretti'])appendText(dh,'th',label).scope='col';
+  for(const label of ['Canale · fascia','Visite','Clic ponte'])appendText(dh,'th',label).scope='col';
   const db=dt.createTBody();
   for(const r of rows){const line=db.insertRow();
    appendText(line,'th',(directChannelNames[r.channel]||r.channel)+' · '+slotNames[r.slot]).scope='row';
    appendText(line,'td',formatNumber.format(r.visits));
-   appendText(line,'td',r.clicks?formatNumber.format(r.clicks):'—');
-   appendText(line,'td',directBySlot?formatNumber.format(r.orders):'—');}
+   appendText(line,'td',formatNumber.format(r.clicks));}
   detail.append(labelReportCells(dt));
  }
  const products=(latestSlotReport.products||[]).slice(0,10);
@@ -884,26 +867,12 @@ function renderTraffic(currentReport,previousReport){
  document.getElementById('statClicks').textContent=formatNumber.format(currentReport.clicks);delta('deltaClicks',currentReport.clicks,previousReport.clicks);
  const sections=document.getElementById('sectionCounts');sections.replaceChildren(...currentReport.sections.map(row=>listRow(sectionNames[row.name]||row.name,row.total)));
  document.getElementById('sectionsPanel').hidden=!currentReport.sections.length;
- const insights=document.getElementById('trafficInsights');insights.replaceChildren();
- if(currentReport.clicks&&currentReport.visitSessions)setInsight(insights,'Sessioni con almeno un clic',ratioFormat.format(100*currentReport.clickSessions/currentReport.visitSessions)+'%');
  const storeList=document.getElementById('storeRanking'),productList=document.getElementById('productRanking');
  storeList.replaceChildren(...currentReport.stores.map(row=>listRow(row.name,row.clicks)));
  productList.replaceChildren(...currentReport.products.slice(0,10).map(row=>listRow(row.name+' · '+row.merchant,row.clicks)));
  storeList.parentElement.hidden=!currentReport.stores.length;
  productList.parentElement.hidden=!currentReport.products.length;
  document.getElementById('rankingEmpty').hidden=Boolean(currentReport.stores.length||currentReport.products.length);
-}
-function renderQuality(report){
- const list=document.getElementById('qualityList');
- const social=['instagram','facebook','tiktok','threads','whatsapp'].reduce((sum,key)=>sum+Number(report[key]||0),0);
- const tagged=report.campaigns.filter(row=>row.source!=='other').reduce((sum,row)=>sum+Number(row.visits),0);
- const covered=report.stores.reduce((sum,row)=>sum+Number(row.clicks),0);
- const entries=[];
- if(tagged<social)entries.push('Visite social con campagna identificata: '+formatNumber.format(tagged)+' su '+formatNumber.format(social));
- if(covered<report.clicks)entries.push('Clic con negozio identificato: '+formatNumber.format(covered)+' su '+formatNumber.format(report.clicks));
- if(report.legacyVisits)entries.push('Visite senza dettaglio di sessione: '+formatNumber.format(report.legacyVisits));
- list.replaceChildren(...entries.map(value=>{const item=document.createElement('li');item.textContent=value;return item;}));
- document.getElementById('qualityPanel').hidden=!entries.length&&!(report.clicks&&report.visitSessions);
 }
 function rejectedText(feed){
  const labels={notFootwear:'non calzature',unavailable:'non disponibili',nonItalian:'non italiani',incomplete:'senza prezzo/immagine/link',belowMinimumDiscount:'sconto sotto il 40%',duplicateOrHigherPrice:'duplicati o prezzo più alto',invalidRecord:'record non validi'};
@@ -954,8 +923,7 @@ async function loadCatalogHealth(current){
     ' · Rivenditori attivi: '+formatNumber.format(active)+' su '+formatNumber.format(report.feeds.length)+
     ' · Listini a zero prodotti: '+formatNumber.format(zero.length)+
     (zero.length?' ('+zero.slice(0,8).map(feed=>feed.merchant).join(', ')+(zero.length>8?', …':'')+')':'')+
-    ' · Record saltati/errori nei feed: '+formatNumber.format(errors)+
-    '. I listini a zero calzature scontate sono esclusi dal download giornaliero e ricontrollati una volta al mese (tools/awin/listini-esclusi.json).');
+    ' · Record saltati/errori nei feed: '+formatNumber.format(errors)+'.');
    health.append(box);
   }
   setInsight(metrics,'Prodotti pubblicati',formatNumber.format(report.publishedOffers));
@@ -1016,8 +984,8 @@ function renderSocialComparison(report,previous){
   const summary=document.createElement('dl');summary.className='social-summary';
   const delta=row.variazione_visite>0?'+'+formatNumber.format(row.variazione_visite):formatNumber.format(row.variazione_visite);
   for(const [label,value] of [['Visite',formatNumber.format(row.visite)],
-   ['Clic Awin',row.clic_awin_tracciati==null?'non raccolto per canale':formatNumber.format(row.clic_awin_tracciati)],
-   ['Quota visite',row.quota_percento==null?'—':formatNumber.format(row.quota_percento)+'%'],
+   ['Clic Awin',formatNumber.format(row.clic_awin_tracciati||0)],
+   ['Quota visite',formatNumber.format(row.quota_percento||0)+'%'],
    ['Andamento visite',delta]]){
    const box=document.createElement('div');appendText(box,'dt',label);appendText(box,'dd',value);summary.append(box);
   }
@@ -1110,9 +1078,8 @@ async function loadStats(){
  if(statsPeriod.value==='custom'&&!selectedDates){periodStart.focus();return;}
  const version=++statsVersion,authVersion=checkVersion,current=()=>version===statsVersion&&authVersion===checkVersion&&!dashboard.hidden;
  const status=document.getElementById('statsStatus'),range=periodBounds(statsPeriod.value);
- for(const id of ['statVisits','statClicks','statOrders','statCommission','statDirectClicks','statDirectOrders','statDirectCommission','statDirectChannels'])document.getElementById(id).textContent='—';
+ for(const id of ['statVisits','statClicks','statOrders','statCommission','statDirectOrders','statDirectCommission','statDirectChannels'])document.getElementById(id).textContent='—';
  for(const id of ['deltaVisits','deltaClicks','deltaOrders','deltaCommission','deltaDirectOrders','deltaDirectCommission','deltaDirectChannels'])document.getElementById(id).textContent='';
- document.getElementById('deltaDirectClicks').textContent="clic per clickref non esposti dall'API Awin";
  renderSocialComparison(null);
  for(const id of ['exportTikTok','exportAwin'])document.getElementById(id).disabled=true;
  refreshStats.disabled=true;status.textContent='Aggiornamento del pannello per '+statsPeriod.options[statsPeriod.selectedIndex].text.toLowerCase()+'…';
@@ -1127,12 +1094,12 @@ async function loadStats(){
    if(!awinResult||awinResult.awinError){
    const notConfigured=['AWIN_NOT_CONFIGURED','AWIN_AUTH'].includes(awinResult?.awinError);
    document.getElementById('awinStatus').textContent=notConfigured
-    ? 'Ordini e commissioni: da collegare ad Awin. Serve configurare il token Awin lato server; nessun numero viene inventato.'
-    : 'Awin non ha restituito il report. Le statistiche del sito restano disponibili; premi Aggiorna per riprovare.';
-   document.getElementById('deltaOrders').textContent=notConfigured?'Da collegare ad Awin':'Confronto non disponibile';
-   document.getElementById('deltaCommission').textContent=notConfigured?'Da collegare ad Awin':'Confronto non disponibile';
-   document.getElementById('deltaDirectOrders').textContent=notConfigured?'Da collegare ad Awin':'Confronto non disponibile';
-   document.getElementById('deltaDirectCommission').textContent=notConfigured?'Da collegare ad Awin':'Confronto non disponibile';
+    ? 'Ordini e commissioni Awin non disponibili.'
+    : 'Report Awin non disponibile.';
+   document.getElementById('deltaOrders').textContent='Confronto non disponibile';
+   document.getElementById('deltaCommission').textContent='Confronto non disponibile';
+   document.getElementById('deltaDirectOrders').textContent='Confronto non disponibile';
+   document.getElementById('deltaDirectCommission').textContent='Confronto non disponibile';
    document.getElementById('footwearStores').replaceChildren();
    document.getElementById('footwearNotes').textContent='';
    document.getElementById('exportAwin').disabled=true;
@@ -1140,7 +1107,7 @@ async function loadStats(){
    void loadCatalogHealth(current);
   });
   renderSocialComparison(currentResult.data,previousResult.data);
-  renderTraffic(currentResult.data,previousResult.data);renderQuality(currentResult.data);
+  renderTraffic(currentResult.data,previousResult.data);
   void loadTikTok(range,currentResult.data,current).catch(()=>{if(current())document.getElementById('tiktokStatus').textContent='Dettaglio per data non disponibile.';});
   void loadTrend(range,current).catch(()=>{if(current())document.getElementById('trendStatus').textContent='Andamento non disponibile.';});
   const label=statsPeriod.value==='custom'
@@ -1195,7 +1162,7 @@ async function refreshLiveTraffic(){
   ]);
   if(now.error||previous.error||!current())return;
   renderSocialComparison(now.data,previous.data);
-  renderTraffic(now.data,previous.data);renderQuality(now.data);
+  renderTraffic(now.data,previous.data);
   void loadTikTok(range,now.data,current).catch(()=>{if(current())document.getElementById('tiktokStatus').textContent='Dettaglio per data non disponibile.';});
   void loadTrend(range,current).catch(()=>{if(current())document.getElementById('trendStatus').textContent='Andamento non disponibile.';});
   const time=new Intl.DateTimeFormat('it-IT',{timeStyle:'medium',timeZone:'Europe/Rome'}).format(new Date());
