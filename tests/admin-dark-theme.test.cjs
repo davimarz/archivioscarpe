@@ -39,7 +39,7 @@ test('admin priorities are ordered visits, social traffic, catalog', () => {
   const visits = admin.indexOf('1 · Visite e click Awin');
   const awin = admin.indexOf('Ordini e commissioni Awin');
   const social = admin.indexOf('2 · Traffico per social');
-  const catalog = admin.indexOf('3 · Situazione catalogo');
+  const catalog = admin.indexOf('3 · Catalogo');
   assert.ok(visits > -1 && visits < awin && awin < social && social < catalog);
   const tabs = [...admin.matchAll(/data-social="([^"]+)"/g)].map(match => match[1]);
   assert.deepEqual(tabs, ['TikTok', 'Instagram', 'WhatsApp', 'Threads', 'Facebook']);
@@ -64,7 +64,7 @@ test('catalog lists only retailers with published offers, keeping overall totals
   assert.doesNotMatch(admin, /Sono inclusi anche i rivenditori con 0 pubblicati/);
   assert.match(admin, /const visibleFeeds=feeds\.filter\(feed=>Number\(feed\.published\)>0\)/);
   assert.match(admin, /const sorted=\[\.\.\.visibleFeeds\]\.sort/);
-  assert.match(admin, /Nessun rivenditore con articoli pubblicati dopo i filtri/);
+  assert.match(admin, /Nessun rivenditore pubblicato/);
   // I totali restano calcolati su tutti i feed, non solo su quelli mostrati.
   assert.match(admin, /setInsight\(metrics,'Listini\/feed',formatNumber\.format\(report\.feeds\.length\)\)/);
   assert.match(admin, /report\.feeds\.filter\(feed=>Number\(feed\.published\)>0\)\.length\)\+' su '\+formatNumber\.format\(report\.feeds\.length\)/);
@@ -86,23 +86,34 @@ test('social and catalog sections have no explanatory notes, data unchanged', ()
   for (const note of [/zero fuorviante/, /Telegram è riconosciuto solo/, /tracciamento separato di Threads/, /Scegli un canale:/, /Articoli presenti nel feed, offerte pubblicate/, /Filtri: solo disponibili/, /Visite e click Awin reali attribuiti/, /Periodo selezionato sopra/, /segreto AWIN_API_TOKEN/, /'Scartati'/, /Quota sul sito/]) {
     assert.doesNotMatch(admin, note);
   }
-  assert.match(admin, /Ultimo aggiornamento listini: '/);
-  assert.match(admin, /Sconto minimo '/);
+  assert.match(admin, /Aggiornato: '/);
+  assert.match(admin, /Sconto min\. '/);
   assert.match(admin, /data-social="TikTok"/);
   assert.match(admin, /data-social="Facebook"/);
 });
 
 test('section 1 splits site traffic from direct Awin social links', () => {
-  const site = admin.indexOf('Tramite Archivio Scarpe (il tuo sito)');
-  const direct = admin.indexOf('Diretto Awin ai rivenditori (link social)');
+  const site = admin.indexOf('>Sito</h3>');
+  const direct = admin.indexOf('Diretto Awin · social');
   assert.ok(site > -1 && direct > site);
-  for (const label of ['Visite al sito', 'Clic Awin dal sito', 'Ordini dal sito', 'Commissioni approvate dal sito',
-    'Ordini diretti', 'Commissioni approvate dirette', 'Canali con ordini diretti']) {
+  for (const label of ['Visite al sito', 'Clic Awin dal sito', 'Ordini dal sito', 'Commissioni sito',
+    'Ordini diretti', 'Commissioni dirette', 'Canali diretti']) {
     assert.match(admin, new RegExp(label));
   }
   // Direct clicks are not exposed by clickref: section removed, orders kept.
   assert.doesNotMatch(admin, /statDirectClicks|clic per clickref|senza inventare numeri|funzione Awin da aggiornare|Copertura del tracciamento/);
   assert.match(admin, /now\.directFootwear/);
-  assert.match(admin, /Totale ordini con calzature/);
+  assert.match(admin, /Totale: '/);
   assert.match(admin, /\.metric-group\.direct\{border-color:#3a9d73/);
+});
+
+test('admin compact: no descriptions, tight social and panels', () => {
+  for (const note of [/Accesso riservato/, /Visite, clic ponte e ordini registrati/, /sempre distinti qui sopra/, /Confronto non disponibile/, /sul periodo precedente/, /Massimo del periodo/, /Dettaglio canale e prodotto/]) {
+    assert.doesNotMatch(admin, note);
+  }
+  assert.match(admin, /Admin compatta/);
+  assert.match(admin, /#dashboard \.panel\{padding:6px/);
+  assert.match(admin, /grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
+  assert.match(admin, /\.social-summary dd\{font-size:1\.08rem/);
+  assert.match(admin, /2 · Traffico per social/);
 });
