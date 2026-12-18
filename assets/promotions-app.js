@@ -410,9 +410,27 @@
       };
       let touchStart;
       let rotationPaused = false;
+      let interactionPaused = false;
+      let resumeTimer = null;
       let slideAnimation = null;
-      const canRotate = () => !rotationPaused && pageCount > 1 && !document.hidden &&
-        slot.getClientRects().length;
+      const canRotate = () => !rotationPaused && !interactionPaused && pageCount > 1 &&
+        !document.hidden && slot.getClientRects().length;
+      // Scorrimento automatico tipo pubblicita: parte da solo appena il
+      // banner e pronto, si ferma mentre l'utente lo tocca, ci passa sopra
+      // o lo raggiunge con la tastiera, poi riparte da solo. Il clic sul
+      // prodotto non viene mai intercettato.
+      const pauseRotation = () => {
+        interactionPaused = true;
+        clearTimeout(resumeTimer);
+        slideAnimation?.pause();
+      };
+      const resumeRotation = (delay = 3000) => {
+        clearTimeout(resumeTimer);
+        resumeTimer = setTimeout(() => {
+          interactionPaused = false;
+          scheduleRotation();
+        }, delay);
+      };
       const scheduleRotation = () => {
         if (!canRotate()) {
           slideAnimation?.pause();
@@ -446,19 +464,26 @@
       slot.addEventListener('keydown', event => {
         if (event.target !== slot || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
         event.preventDefault();
+        pauseRotation();
         moveBanner(event.key === 'ArrowRight' ? 1 : -1);
+        resumeRotation();
       });
+      slot.addEventListener('pointerdown', pauseRotation, { passive: true });
+      slot.addEventListener('pointerup', () => resumeRotation(), { passive: true });
+      slot.addEventListener('pointercancel', () => resumeRotation(1500), { passive: true });
+      slot.addEventListener('mouseenter', pauseRotation);
+      slot.addEventListener('mouseleave', () => resumeRotation(800));
       slot.addEventListener('touchstart', event => {
         touchStart = event.touches.length === 1 ? event.touches[0] : null;
-        scheduleRotation();
+        pauseRotation();
       }, { passive: true });
-      slot.addEventListener('touchcancel', () => { touchStart = null; scheduleRotation(); });
+      slot.addEventListener('touchcancel', () => { touchStart = null; resumeRotation(1500); });
       slot.addEventListener('touchend', event => {
         const start = touchStart;
         touchStart = null;
         const end = event.changedTouches[0];
         if (!start || !end || start.identifier !== end.identifier || event.touches.length) {
-          scheduleRotation();
+          resumeRotation();
           return;
         }
         const dx = end.clientX - start.clientX;
@@ -466,10 +491,11 @@
         if (Math.abs(dx) >= 45 && Math.abs(dx) > Math.abs(dy) * 1.4) {
           event.preventDefault();
           moveBanner(dx < 0 ? 1 : -1);
-        } else scheduleRotation();
+        }
+        resumeRotation();
       }, { passive: false });
-      slot.addEventListener('focusin', scheduleRotation);
-      slot.addEventListener('focusout', () => requestAnimationFrame(scheduleRotation));
+      slot.addEventListener('focusin', pauseRotation);
+      slot.addEventListener('focusout', () => resumeRotation(800));
       document.addEventListener('visibilitychange', scheduleRotation);
       document.addEventListener('archive-open', refreshBanner);
       let bannerShown = false;
@@ -488,7 +514,8 @@
         page = 0;
         render();
         slot.closest('aside').classList.remove('hidden');
-        if (rotationButton) rotationButton.hidden = pageCount < 2;
+        interactionPaused = false;
+        clearTimeout(resumeTimer);
         scheduleRotation();
       }
       // Banner home: bastano poche offerte scontate, non tutto il catalogo.

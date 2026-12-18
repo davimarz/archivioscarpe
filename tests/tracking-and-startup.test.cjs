@@ -75,3 +75,19 @@ test('#promozioni at startup: analytics session id exists before openAddress run
   assert.doesNotMatch(script, /const analyticsSessionId/);
   assert.match(script, /analyticsSessionId \?\?= appSessionId\(\)/);
 });
+
+test('home banner auto-scrolls without waiting for a user click', () => {
+  const script = fs.readFileSync('assets/promotions-app.js', 'utf8');
+  // Regressione: il pulsante di rotazione non esiste piu nella home, ma
+  // refreshBanner lo referenziava prima di scheduleRotation(): scattava un
+  // ReferenceError e lo scorrimento partiva solo dopo un tocco dell'utente.
+  assert.doesNotMatch(script, /rotationButton/);
+  assert.match(script, /slot\.closest\('aside'\)\.classList\.remove\('hidden'\);\s+interactionPaused = false;\s+clearTimeout\(resumeTimer\);\s+scheduleRotation\(\);/);
+  // Pausa su interazione, ripresa automatica, clic prodotto non intercettato.
+  assert.match(script, /slot\.addEventListener\('pointerdown', pauseRotation, \{ passive: true \}\)/);
+  assert.match(script, /slot\.addEventListener\('touchstart'[\s\S]*?pauseRotation\(\);/);
+  assert.match(script, /slot\.addEventListener\('mouseenter', pauseRotation\)/);
+  assert.match(script, /slot\.addEventListener\('focusin', pauseRotation\)/);
+  assert.match(script, /const resumeRotation = \(delay = 3000\)/);
+  assert.doesNotMatch(script, /slot\.addEventListener\('click'/);
+});
