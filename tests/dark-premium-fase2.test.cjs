@@ -70,7 +70,7 @@ test('navigation has central + and five destinations', () => {
 });
 
 test('cache and asset versions are aligned for the new release', () => {
-  assert.match(sw, /archivio-scarpe-shell-v84/);
+  assert.match(sw, /archivio-scarpe-shell-v104/);
   for (const asset of ['guardaroba.css', 'wardrobe-app.js', 'manifest.webmanifest']) {
     const inPage = new RegExp(asset.replace('.', '\\.') + '\\?v=(\\d+)').exec(html);
     const inShell = new RegExp(asset.replace('.', '\\.') + '\\?v=(\\d+)').exec(sw);
@@ -80,13 +80,12 @@ test('cache and asset versions are aligned for the new release', () => {
   assert.match(wardrobe, /sw\.js\?v=31/);
 });
 
-test('lime icon coherent with dark premium theme', () => {
-  const icon = fs.readFileSync('assets/archivio-scarpe-lime.svg', 'utf8');
-  assert.match(icon, /fill="#c8f31d"/);
-  assert.match(icon, /fill="#141414"/);
-  assert.match(icon, />ARCHIVIO</);
-  assert.match(icon, />SCARPE</);
-  assert.ok(manifest.icons.every(i => i.src.includes('archivio-scarpe-lime.svg')));
-  assert.match(html, /rel="icon" type="image\/svg\+xml" href="\.\/assets\/archivio-scarpe-lime\.svg"/);
-  assert.match(sw, /archivio-scarpe-lime\.svg/);
+test('logo blu nuovo in tutta la web app', () => {
+  const icon = fs.readFileSync('assets/archivio-scarpe-blu.svg', 'utf8');
+  assert.match(icon, /data:image\/webp;base64,/);
+  assert.ok(manifest.icons.every(i => i.src.includes('archivio-scarpe-blu')));
+  assert.match(html, /rel="icon" type="image\/svg\+xml" href="\.\/assets\/archivio-scarpe-blu\.svg"/);
+  assert.match(html, /<img src="\.\/assets\/archivio-scarpe-blu\.svg"[^>]*class="brand-mark/);
+  assert.doesNotMatch(html, /archivio-scarpe-lime\.svg/);
+  assert.match(sw, /archivio-scarpe-blu\.svg/);
 });
