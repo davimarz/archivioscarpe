@@ -39,7 +39,7 @@
   var CANALI = {
     'tiktok': 'tiktok', 'ig-reel': 'instagram', 'ig-reel-prova': 'instagram',
     'ig-storia': 'instagram', 'threads': 'threads', 'facebook': 'facebook',
-    'whatsapp': 'whatsapp'
+    'whatsapp': 'whatsapp', 'telegram': 'telegram'
   };
   var params = new URLSearchParams(location.search);
   var canale = (params.get('canale') || '').trim().toLowerCase();
@@ -61,7 +61,7 @@
     continua.removeAttribute('rel');
   }
 
-  if (!CANALI[canale] || !/^(0735|1400|2000)$/.test(fascia) || !/^20\d{6}$/.test(data)) {
+  if (!CANALI[canale] || !/^(0735|1400|1830|2000)$/.test(fascia) || !/^20\d{6}$/.test(data)) {
     rifiuta(); return;
   }
   var destinazione;
