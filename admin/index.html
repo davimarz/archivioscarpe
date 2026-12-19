@@ -116,14 +116,12 @@
   }
   #dashboardMetrics dt { color: var(--muted); font-size: .82rem; }
   #dashboardMetrics dd { font-size: 1.5rem; margin: 4px 0 0; }
-  #sectionCounts { padding: 0; list-style: none; }
-  #sectionCounts li { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; }
   #message:empty { margin: 0; }
 .awin-store-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:12px}
 .awin-store{border:1px solid #d9e3ee;border-radius:14px;padding:14px;min-width:0;overflow-wrap:anywhere}
 .awin-store h3{margin:0 0 8px;font-size:1rem}
 .awin-store p{margin:5px 0}
-#footwearNotes:empty,#footwearStores:empty{display:none}
+#footwearStores:empty{display:none}
   #socialOverview table { width: 100%; }
   #socialOverview td { font-variant-numeric: tabular-nums; }
   .social-share { display: flex; align-items: center; gap: .6rem; }
@@ -158,7 +156,6 @@
   .chart-card svg { height:65px; }
   .insight-grid, .catalog-grid { gap:4px; margin-top:5px; }
   .insight, .awin-store { padding:6px; }
-  .ranking-list li, #sectionCounts li { padding:3px 0; }
   .period-tools { gap:4px; }
   .period-tools > div { min-width:0; }
   .period-tools label { margin-bottom:1px; }
@@ -403,7 +400,6 @@
   .data-table tbody tr:nth-child(even), .trend-table tbody tr:nth-child(even) {
     background: rgba(58,157,115,.05);
   }
-  .ranking-list li, #sectionCounts li { border-bottom-color: var(--line); }
   .social-share meter {
     overflow: hidden;
     border: 1px solid var(--line);
@@ -451,7 +447,6 @@
 .social-summary dd{margin:2px 0 0;font-size:1.35rem;font-weight:800;font-variant-numeric:tabular-nums}
 .social-compact .report-block{margin-top:10px}
 .social-compact h3{font-size:.9rem;margin:0 0 6px}
-#tiktokPanel{border:0;padding:10px 0 0;margin-top:10px}
 @media(max-width:600px){.social-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* Admin compatta (Davide 2026-12-18): solo titoli e dati, spazi ridotti. */
@@ -486,7 +481,6 @@ main>a{min-height:30px;padding:3px 9px;font-size:.85rem}
 .social-summary>div{padding:3px 1px}
 .social-summary dt{font-size:.68rem;line-height:1.1}
 .social-summary dd{font-size:1.08rem;margin-top:0}
-#tiktokPanel{padding-top:4px;margin-top:4px}
 #dashboard .report-block{margin-top:5px}
 #dashboard .data-table{font-size:.8rem}
 #dashboard .data-table :is(th,td),#dashboard .trend-table :is(th,td){padding:2px 3px;line-height:1.18}
@@ -499,15 +493,16 @@ main>a{min-height:30px;padding:3px 9px;font-size:.85rem}
 #dashboard .chart-card svg{height:38px}
 .chart-card h3{font-size:.78rem;margin:0}
 .chart-card small{font-size:.68rem}
-.ranking-list li,#sectionCounts li{padding:1px 0}
 .export-actions{gap:4px}
 .quality-list{margin:2px 0;padding-left:16px}.quality-list li{margin:1px 0}
 #feedList th small{margin-top:0;font-size:.7rem;line-height:1.15}
 @media(max-width:680px){
  .metrics-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
- .social-summary{grid-template-columns:repeat(4,minmax(0,1fr))}
- #dashboard .insight-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
- #dashboard .chart-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .social-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #dashboard .insight-grid{grid-template-columns:1fr}
+ #dashboard .chart-grid{grid-template-columns:1fr}
+ .social-tabs{flex-wrap:wrap}
+ .data-table th:first-child{overflow-wrap:anywhere}
  #dashboard .chart-card svg{height:32px}
 }
 </style>
@@ -526,7 +521,7 @@ main>a{min-height:30px;padding:3px 9px;font-size:.85rem}
 </form>
 <section id="dashboard" hidden>
 <div class="top"><p id="identity"></p><button id="signout">Esci</button></div>
-<div class="stats-actions"><h2>1 · Visite e click Awin</h2><div class="period-tools"><div>
+<div class="stats-actions"><h2>1 · Riepilogo</h2><div class="period-tools"><div>
 <label for="statsPeriod">Periodo</label>
 <select id="statsPeriod">
 <option value="today" selected>Oggi</option>
@@ -541,68 +536,53 @@ main>a{min-height:30px;padding:3px 9px;font-size:.85rem}
 <button type="submit">Applica date</button>
 </form>
 <p id="statsStatus" role="status"></p>
-<section class="metric-group" aria-labelledby="siteMetricsHeading">
-<h3 id="siteMetricsHeading">Sito</h3>
 <dl id="dashboardMetrics" class="metrics-grid">
-<div><dt>Visite al sito</dt><dd id="statVisits">—</dd><small class="delta" id="deltaVisits"></small></div>
-<div><dt>Clic Awin dal sito</dt><dd id="statClicks">—</dd><small class="delta" id="deltaClicks"></small></div>
-<div><dt>Ordini dal sito</dt><dd id="statOrders">—</dd><small class="delta" id="deltaOrders"></small></div>
+<div><dt>Visite sito</dt><dd id="statVisits">—</dd><small class="delta" id="deltaVisits"></small></div>
+<div><dt>Clic Awin sito</dt><dd id="statClicks">—</dd><small class="delta" id="deltaClicks"></small></div>
+<div><dt>Ordini sito</dt><dd id="statOrders">—</dd><small class="delta" id="deltaOrders"></small></div>
 <div><dt>Commissioni sito</dt><dd id="statCommission">—</dd><small class="delta" id="deltaCommission"></small></div>
+<div><dt>Ordini diretti social</dt><dd id="statDirectOrders">—</dd><small class="delta" id="deltaDirectOrders"></small></div>
+<div><dt>Commissioni dirette social</dt><dd id="statDirectCommission">—</dd><small class="delta" id="deltaDirectCommission"></small></div>
 </dl>
-</section>
-<section class="metric-group direct" aria-labelledby="directMetricsHeading">
-<h3 id="directMetricsHeading">Diretto Awin · social</h3>
-<dl class="metrics-grid">
-<div><dt>Ordini diretti</dt><dd id="statDirectOrders">—</dd><small class="delta" id="deltaDirectOrders"></small></div>
-<div><dt>Commissioni dirette</dt><dd id="statDirectCommission">—</dd><small class="delta" id="deltaDirectCommission"></small></div>
-<div><dt>Canali diretti</dt><dd id="statDirectChannels">—</dd><small class="delta" id="deltaDirectChannels"></small></div>
-</dl>
-</section>
-<p class="metric-note" id="awinSplitNote"></p>
 <section class="panel panel-wide" aria-labelledby="slotHeading" style="margin-top:5px">
-<h2 id="slotHeading">Fasce 07:35 · 14:00 · 20:00</h2>
+<h2 id="slotHeading">2 · Fasce 07:35 · 14:00 · 18:30</h2>
 <div id="slotTable" class="trend-scroll">Caricamento…</div>
-<h3>Canale · prodotto</h3>
-<div id="slotDetail" class="trend-scroll">—</div>
 </section>
 <div class="dashboard-grid">
 <section class="panel panel-wide" aria-labelledby="awinHeading">
-<div class="panel-head"><div><h2 id="awinHeading">Ordini e commissioni Awin</h2></div></div>
-<p id="awinStatus" role="status">Awin…</p><div id="awinTotals"></div>
-<div class="awin-store-list" id="footwearStores"></div><p class="muted" id="footwearNotes"></p>
+<div class="panel-head"><div><h2 id="awinHeading">3 · Ordini e commissioni Awin</h2></div></div>
+<p id="awinStatus" role="status">Awin…</p>
+<h3>Negozi</h3><div class="awin-store-list" id="footwearStores"></div>
 <h3>Canale · campagna</h3><div class="awin-store-list" id="awinCampaigns"></div>
 </section>
 <section class="panel panel-wide" id="socialOverview" aria-labelledby="socialHeading">
-<h2 id="socialHeading">2 · Traffico per social</h2>
+<h2 id="socialHeading">4 · Traffico per social</h2>
 <div class="social-tabs" role="group" aria-label="Scegli il social">
 <button type="button" data-social="TikTok" aria-pressed="true">TikTok</button>
 <button type="button" data-social="Instagram" aria-pressed="false">Instagram</button>
 <button type="button" data-social="WhatsApp" aria-pressed="false">WhatsApp</button>
 <button type="button" data-social="Threads" aria-pressed="false">Threads</button>
 <button type="button" data-social="Facebook" aria-pressed="false">Facebook</button>
+<button type="button" data-social="Telegram" aria-pressed="false">Telegram</button>
+<button type="button" data-social="YouTube" aria-pressed="false">YouTube</button>
+<button type="button" data-social="Pinterest" aria-pressed="false">Pinterest</button>
 </div>
 <div class="social-compact">
 <div id="socialTable" tabindex="0" role="region" aria-label="Visite, clic e andamento del canale selezionato"></div>
 <p id="socialStatus" class="muted" role="status"></p>
-<section id="tiktokPanel" aria-labelledby="tiktokHeading">
-<h3 id="tiktokHeading">TikTok organico / pagamento</h3>
-<p id="tiktokStatus" class="muted" role="status"></p>
-<div id="tiktokTable" class="trend-scroll"></div>
-</section>
 </div>
 </section>
 <section class="panel panel-wide" aria-labelledby="trendHeading">
-<div class="panel-head"><div><h2 id="trendHeading">Andamento</h2></div></div>
+<div class="panel-head"><div><h2 id="trendHeading">5 · Andamento</h2></div></div>
 <p id="trendStatus" class="muted" role="status"></p>
 <div id="trendCharts" class="chart-grid"></div>
-<div id="trendTable" class="trend-scroll"></div>
 </section>
 <section class="panel panel-wide" aria-labelledby="rankingHeading">
-<h2 id="rankingHeading">Più cliccati</h2>
-<p id="rankingEmpty" class="muted" hidden>Nessun clic.</p><div class="insight-grid"><div><h3>Negozi</h3><ol id="storeRanking" class="ranking-list"></ol></div><div><h3>Prodotti</h3><ol id="productRanking" class="ranking-list"></ol></div></div>
+<h2 id="rankingHeading">6 · Prodotti più cliccati</h2>
+<p id="rankingEmpty" class="muted" hidden>Nessun clic.</p><ol id="productRanking" class="ranking-list"></ol>
 </section>
 <section class="panel panel-wide" aria-labelledby="catalogHeading">
-<h2 id="catalogHeading">3 · Catalogo</h2><p id="catalogStatus" class="muted" role="status">Catalogo…</p><div id="catalogMetrics" class="catalog-grid"></div>
+<h2 id="catalogHeading">7 · Catalogo</h2><p id="catalogStatus" class="muted" role="status">Catalogo…</p>
 <div id="catalogHealth" aria-live="polite"></div>
 <div class="export-actions" style="margin:4px 0">
 <a href="https://github.com/davimarz/archivioscarpe/actions/workflows/aggiorna-catalogo.yml" target="_blank" rel="noopener noreferrer"><button type="button">Aggiorna catalogo</button></a>
@@ -612,12 +592,10 @@ main>a{min-height:30px;padding:3px 9px;font-size:.85rem}
 <div id="feedList" aria-live="polite">Listini…</div>
 
 </section>
-<section class="panel panel-wide" id="sectionsPanel" hidden><h2>Sezioni</h2><ul id="sectionCounts"></ul></section>
 <section class="panel panel-wide" aria-labelledby="exportsHeading">
 <h2 id="exportsHeading">CSV</h2>
 <div class="export-actions">
 <button type="button" id="exportSocial" disabled>Confronto social</button>
-<button type="button" id="exportTikTok" disabled>Dettaglio TikTok</button>
 <button type="button" id="exportAwin" disabled>Risultati Awin</button>
 </div>
 </section>
@@ -712,7 +690,7 @@ function delta(id,value,previous,{money=false}={}){
  if(previous===0){node.textContent=(money?formatMoney('EUR',difference):sign+formatNumber.format(difference))+' vs prec.';return;}
  node.textContent=sign+ratioFormat.format(100*difference/previous)+'% vs prec.';
 }
-const directChannelNames={tiktok:'TikTok','ig-reel':'Instagram Reel','ig-reel-prova':'Instagram Reel di prova','ig-storia':'Instagram Storia',threads:'Threads',facebook:'Facebook',whatsapp:'WhatsApp'};
+const directChannelNames={tiktok:'TikTok','ig-reel':'Instagram Reel','ig-reel-prova':'Instagram Reel di prova','ig-storia':'Instagram Storia',threads:'Threads',facebook:'Facebook',whatsapp:'WhatsApp',telegram:'Telegram',youtube:'YouTube',pinterest:'Pinterest'};
 function footwearOrders(report){return report?.stores?.reduce((sum,row)=>sum+Number(row.orders||0),0)??NaN;}
 function approvedCommissions(report){
  const values=new Map();
@@ -727,9 +705,9 @@ function listRow(name,total){
 }
 function setInsight(parent,label,value){const box=document.createElement('div');box.className='insight';appendText(box,'strong',value);appendText(box,'span',label);parent.append(box);}
 function renderFootwear(report){
- const stores=document.getElementById('footwearStores'),notes=document.getElementById('footwearNotes');
- stores.replaceChildren();notes.textContent='';exportData.awin=[];
- if(!report||report.unavailable){notes.textContent='Dettaglio Awin: —';return;}
+ const stores=document.getElementById('footwearStores');
+ stores.replaceChildren();exportData.awin=[];
+ if(!report||report.unavailable){stores.textContent='Dettaglio Awin: —';return;}
  for(const store of report.stores){
   const card=document.createElement('article');card.className='awin-store';appendText(card,'h3',store.name);
   appendText(card,'p',formatNumber.format(store.orders)+(store.orders===1?' ordine':' ordini'));
@@ -739,7 +717,6 @@ function renderFootwear(report){
   stores.append(card);
   exportData.awin.push({negozio:store.name,ordini:store.orders,valore:store.sales.map(row=>formatMoney(row.currency,row.amount)).join(' | '),commissioni:store.commissions.map(commissionText).join(' | ')});
  }
- notes.textContent='';
 }
 async function fetchAwin(range){
  const {data,error}=await client.functions.invoke('awin-commissions',{body:{since:range.since,until:range.until,includeFootwear:true}});
@@ -747,8 +724,8 @@ async function fetchAwin(range){
  return data;
 }
 async function loadAwinStats(range,current){
- const status=document.getElementById('awinStatus'),totals=document.getElementById('awinTotals');
- status.textContent='Awin…';totals.replaceChildren();
+ const status=document.getElementById('awinStatus');
+ status.textContent='Awin…';
  const [nowResult,previousResult]=await Promise.allSettled([fetchAwin(range),fetchAwin({since:range.previousSince,until:range.previousUntil})]);
  if(nowResult.status==='rejected')throw nowResult.reason;
  const now=nowResult.value,previous=previousResult.status==='fulfilled'?previousResult.value:null;
@@ -773,21 +750,9 @@ async function loadAwinStats(range,current){
  if(!now.direct)document.getElementById('deltaDirectCommission').textContent='';
  else if(directCommissions.size===1&&directCommissions.has('EUR'))delta('deltaDirectCommission',directCommissions.get('EUR'),previousDirectCommissions.get('EUR')||0,{money:true});
  else document.getElementById('deltaDirectCommission').textContent=directCommissions.size>1?'Più valute':'';
- const directChannels=(now.directChannels||[]).filter(row=>row.transactions>0);
- document.getElementById('statDirectChannels').textContent=now.direct?formatNumber.format(directChannels.length):'—';
- document.getElementById('deltaDirectChannels').textContent=directChannels.length
-  ? directChannels.map(row=>directChannelNames[row.channel]||row.channel).join(' · ')
-  : '';
- const totalOrders=(Number.isFinite(orders)?orders:0)+(Number.isFinite(directOrders)?directOrders:0);
- const totalCommissions=new Map(commissions);
- for(const [currency,amount] of directCommissions)totalCommissions.set(currency,(totalCommissions.get(currency)||0)+amount);
- document.getElementById('awinSplitNote').textContent=(Number.isFinite(orders)||Number.isFinite(directOrders))
-  ? 'Totale: '+formatNumber.format(totalOrders)+' ordini · '+moneyMapText(totalCommissions)+' commissioni'
-  : '';
  status.textContent=(now.site.transactions||now.direct?.transactions)
   ? 'Transazioni: '+formatNumber.format(now.site.transactions)+' sito · '+formatNumber.format(now.direct?.transactions||0)+' dirette'+(Number.isFinite(orders)?' · Ordini: '+formatNumber.format(orders)+' sito'+(Number.isFinite(directOrders)?' · '+formatNumber.format(directOrders)+' diretti':''):'')
   : 'Transazioni: 0';
- for(const row of now.site.commissions)appendText(totals,'p',commissionText(row));
 
  renderFootwear(report);
  const campaignBox=document.getElementById('awinCampaigns');campaignBox.replaceChildren();
@@ -826,15 +791,9 @@ function labelReportCells(table){
  }
  return table;
 }
-function trendTable(rows){
- const monthly=rows[0]?.bucket.length===7,table=document.createElement('table');table.className='data-table';
- const head=table.createTHead().insertRow();for(const label of [monthly?'Mese':'Giorno','Visite','Instagram','Facebook','TikTok','Altre sorgenti','Clic Awin'])appendText(head,'th',label).scope='col';
- const body=table.createTBody();for(const row of rows){const line=body.insertRow(),date=new Date(monthly?row.bucket+'-01':row.bucket);appendText(line,'th',(monthly?trendMonth:trendDate).format(date)).scope='row';for(const key of ['visits','instagram','facebook','tiktok','other','clicks'])appendText(line,'td',formatNumber.format(row[key]||0));}
- return labelReportCells(table);
-}
 async function loadTrend(range,current){
- const status=document.getElementById('trendStatus'),charts=document.getElementById('trendCharts'),table=document.getElementById('trendTable');
- status.textContent='Andamento…';charts.replaceChildren();table.replaceChildren();
+ const status=document.getElementById('trendStatus'),charts=document.getElementById('trendCharts');
+ status.textContent='Andamento…';charts.replaceChildren();
  const {data,error}=await client.rpc('dashboard_event_trend',{since:range.since,until_at:range.until});
  if(!current())return;if(error)throw error;
  if(!data.length){status.textContent='Nessun dato.';return;}
@@ -843,24 +802,20 @@ async function loadTrend(range,current){
    if(data.some(row=>Number(row[key])>0))charts.append(renderChart(data,key,title,color));
   }
  }
- table.append(trendTable(data));status.textContent='';
+ status.textContent=data.length>1?'':'Un solo giorno nel periodo: grafico non disponibile.';
 }
 
 let latestSlotReport=null,latestSlotAwin=null;
-const slotNames={'0735':'07:35 mattina','1400':'14:00 pomeriggio','2000':'20:00 sera'};
-function slotOf(name){const m=/-(0735|1400|2000)-/.exec(String(name||''));return m?m[1]:null;}
+const slotNames={'0735':'07:35 mattina','1400':'14:00 pomeriggio','1830':'18:30 sera','2000':'20:00 (vecchia fascia)'};
+function slotOf(name){const m=/-(0735|1400|1830|2000)-/.exec(String(name||''));return m?m[1]:null;}
 function renderSlotComparison(){
- const target=document.getElementById('slotTable'),detail=document.getElementById('slotDetail');
+ const target=document.getElementById('slotTable');
  if(!target)return;
  if(!latestSlotReport){target.textContent='Caricamento…';return;}
- const slots={'0735':{visits:0,clicks:0,orders:0,directOrders:null},'1400':{visits:0,clicks:0,orders:0,directOrders:null},'2000':{visits:0,clicks:0,orders:0,directOrders:null}};
- const channelRows=new Map();
+ const slots={'0735':{visits:0,clicks:0,orders:0,directOrders:null},'1400':{visits:0,clicks:0,orders:0,directOrders:null},'1830':{visits:0,clicks:0,orders:0,directOrders:null},'2000':{visits:0,clicks:0,orders:0,directOrders:null}};
  for(const row of latestSlotReport.campaigns||[]){
   const slot=slotOf(row.name);if(!slot)continue;
   slots[slot].visits+=Number(row.visits||0);slots[slot].clicks+=Number(row.clicks||0);
-  const key=(row.source||'other')+'|'+slot;
-  if(!channelRows.has(key))channelRows.set(key,{channel:row.source||'other',slot,visits:0,clicks:0,orders:0});
-  const c=channelRows.get(key);c.visits+=Number(row.visits||0);c.clicks+=Number(row.clicks||0);
  }
  let directBySlot=null;
  if(latestSlotAwin){
@@ -872,10 +827,6 @@ function renderSlotComparison(){
    for(const row of latestSlotAwin.directFootwearCampaigns){
     if(!slots[row.slot])continue;
     slots[row.slot].directOrders=(slots[row.slot].directOrders||0)+Number(row.orders||0);
-    const source=row.channel.startsWith('ig-')?'instagram':row.channel;
-    const key=source+'|'+row.slot;
-    if(!channelRows.has(key))channelRows.set(key,{channel:source,slot:row.slot,visits:0,clicks:0,orders:0});
-    channelRows.get(key).orders+=Number(row.orders||0);
    }
   }
  }
@@ -883,7 +834,7 @@ function renderSlotComparison(){
  const head=table.createTHead().insertRow();
  for(const label of ['Fascia','Visite','Clic registrati','Ordini','Conversione ordini/clic'])appendText(head,'th',label).scope='col';
  const body=table.createTBody();
- for(const slot of ['0735','1400','2000']){
+ for(const slot of ['0735','1400','1830','2000'].filter(slot=>slot!=='2000'||slots[slot].visits||slots[slot].clicks||slots[slot].orders)){
   const s=slots[slot],line=body.insertRow();
   appendText(line,'th',slotNames[slot]).scope='row';
   appendText(line,'td',formatNumber.format(s.visits));
@@ -893,42 +844,14 @@ function renderSlotComparison(){
   appendText(line,'td',s.clicks&&latestSlotAwin?ratioFormat.format(100*orders/s.clicks)+'%':'—');
  }
  target.replaceChildren(labelReportCells(table));
- // Dettaglio canale x fascia + prodotti piu cliccati dalla pagina-ponte/sito
- detail.replaceChildren();
- const rows=[...channelRows.values()].filter(r=>r.visits||r.clicks||r.orders)
-  .sort((a,b)=>a.slot.localeCompare(b.slot)||b.clicks-a.clicks);
- if(rows.length){
-  const dt=document.createElement('table');dt.className='data-table';
-  const dh=dt.createTHead().insertRow();
-  for(const label of ['Canale · fascia','Visite','Clic ponte'])appendText(dh,'th',label).scope='col';
-  const db=dt.createTBody();
-  for(const r of rows){const line=db.insertRow();
-   appendText(line,'th',(directChannelNames[r.channel]||r.channel)+' · '+slotNames[r.slot]).scope='row';
-   appendText(line,'td',formatNumber.format(r.visits));
-   appendText(line,'td',formatNumber.format(r.clicks));}
-  detail.append(labelReportCells(dt));
- }
- const products=(latestSlotReport.products||[]).slice(0,10);
- if(products.length){
-  appendText(detail,'h4','Prodotti più cliccati (sito e pagina-ponte)');
-  const ul=document.createElement('ul');
-  for(const p of products)ul.append(listRow(p.name+' · '+p.merchant,p.clicks));
-  detail.append(ul);
- }
- if(!rows.length&&!products.length)detail.textContent='Nessun dato.';
 }
 function renderTraffic(currentReport,previousReport){
  latestSlotReport=currentReport;renderSlotComparison();
  document.getElementById('statVisits').textContent=formatNumber.format(currentReport.visits);delta('deltaVisits',currentReport.visits,previousReport.visits);
  document.getElementById('statClicks').textContent=formatNumber.format(currentReport.clicks);delta('deltaClicks',currentReport.clicks,previousReport.clicks);
- const sections=document.getElementById('sectionCounts');sections.replaceChildren(...currentReport.sections.map(row=>listRow(sectionNames[row.name]||row.name,row.total)));
- document.getElementById('sectionsPanel').hidden=!currentReport.sections.length;
- const storeList=document.getElementById('storeRanking'),productList=document.getElementById('productRanking');
- storeList.replaceChildren(...currentReport.stores.map(row=>listRow(row.name,row.clicks)));
- productList.replaceChildren(...currentReport.products.slice(0,10).map(row=>listRow(row.name+' · '+row.merchant,row.clicks)));
- storeList.parentElement.hidden=!currentReport.stores.length;
- productList.parentElement.hidden=!currentReport.products.length;
- document.getElementById('rankingEmpty').hidden=Boolean(currentReport.stores.length||currentReport.products.length);
+ const productList=document.getElementById('productRanking');
+ productList.replaceChildren(...currentReport.products.slice(0,5).map(row=>listRow(row.name+' · '+row.merchant,row.clicks)));
+ document.getElementById('rankingEmpty').hidden=Boolean(currentReport.products.length);
 }
 function rejectedText(feed){
  const labels={notFootwear:'non calzature',unavailable:'non disponibili',nonItalian:'non italiani',incomplete:'senza prezzo/immagine/link',belowMinimumDiscount:'sconto sotto il 40%',duplicateOrHigherPrice:'duplicati o prezzo più alto',invalidRecord:'record non validi'};
@@ -944,25 +867,23 @@ function renderFeedList(feeds){
  const table=document.createElement('table');
  table.className='data-table';
  const head=table.createTHead().insertRow();
- for(const label of ['Rivenditore','Articoli nel feed','Pubblicati dopo i filtri'])appendText(head,'th',label).scope='col';
+ for(const label of ['Rivenditore','Pubblicati'])appendText(head,'th',label).scope='col';
  const body=table.createTBody();
  const sorted=[...visibleFeeds].sort((a,b)=>(Number(b.published)||0)-(Number(a.published)||0)||a.merchant.localeCompare(b.merchant,'it'));
  for(const feed of sorted){
   const row=body.insertRow();
   const merchant=appendText(row,'th',feed.merchant);merchant.scope='row';
-  appendText(row,'td',Number.isFinite(Number(feed.rows))&&feed.rows!=null?formatNumber.format(feed.rows):'nel feed: non registrato');
   appendText(row,'td',Number.isInteger(feed.published)?formatNumber.format(feed.published):'—');
  }
  target.replaceChildren(labelReportCells(table));
 }
 async function loadCatalogHealth(current){
- const status=document.getElementById('catalogStatus'),metrics=document.getElementById('catalogMetrics');
+ const status=document.getElementById('catalogStatus');
  try{
   const response=await fetch('../catalogo-awin-report.json',{cache:'no-store'});if(!response.ok)throw new Error();const report=await response.json();if(!current())return;
   const dateFormat=new Intl.DateTimeFormat('it-IT',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Rome'});
   const date=dateFormat.format(new Date(report.updatedAt));
   status.textContent='Aggiornato: '+date+' · Sconto min. '+(report.minimumDiscountPercent??40)+'%' ;
-  metrics.replaceChildren();
   renderFeedList(report.feeds);
   const health=document.getElementById('catalogHealth');
   if(health){
@@ -981,10 +902,6 @@ async function loadCatalogHealth(current){
     ' · Errori feed: '+formatNumber.format(errors));
    health.append(box);
   }
-  setInsight(metrics,'Prodotti pubblicati',formatNumber.format(report.publishedOffers));
-  setInsight(metrics,'Listini/feed',formatNumber.format(report.feeds.length));
-  setInsight(metrics,'Articoli nei feed',Number.isFinite(Number(report.sourceRows))?formatNumber.format(report.sourceRows):'non registrato');
-  setInsight(metrics,'Rivenditori con pubblicati',formatNumber.format(report.feeds.filter(feed=>Number(feed.published)>0).length)+' su '+formatNumber.format(report.feeds.length));
  }catch{if(current()){
   status.textContent='Catalogo: —';
   document.getElementById('feedList').textContent='Listini: —';
@@ -996,7 +913,7 @@ function downloadCsv(name,rows){
  const columns=Object.keys(rows[0]),content='\uFEFF'+[columns.join(';'),...rows.map(row=>columns.map(column=>csvCell(row[column])).join(';'))].join('\n');
  const url=URL.createObjectURL(new Blob([content],{type:'text/csv;charset=utf-8'})),link=document.createElement('a');link.href=url;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
-const socialChannels=[['tiktok','TikTok'],['instagram','Instagram'],['whatsapp','WhatsApp'],['threads','Threads'],['telegram','Telegram'],['facebook','Facebook'],['other','Dirette, ricerca e altre sorgenti']];
+const socialChannels=[['tiktok','TikTok'],['instagram','Instagram'],['whatsapp','WhatsApp'],['threads','Threads'],['facebook','Facebook'],['telegram','Telegram'],['youtube','YouTube'],['pinterest','Pinterest'],['other','Dirette, ricerca e altre sorgenti']];
 let socialRows=[];
 let activeSocial='TikTok', latestSocialReport, latestSocialComparison;
 for(const button of document.querySelectorAll('[data-social]')){
@@ -1010,7 +927,6 @@ document.getElementById('exportSocial').addEventListener('click',()=>downloadCsv
 function renderSocialComparison(report,previous){
  latestSocialReport=report;
  latestSocialComparison=previous;
- document.getElementById('tiktokPanel').hidden=activeSocial!=='TikTok';
  const target=document.getElementById('socialTable'),status=document.getElementById('socialStatus'),
   exportButton=document.getElementById('exportSocial');
  target.replaceChildren();exportButton.disabled=!report;
@@ -1018,16 +934,18 @@ function renderSocialComparison(report,previous){
  const total=Number(report.visits);
  const telegram=(data,key)=>data.campaigns.filter(row=>row.source==='other'&&row.name==='telegram')
   .reduce((sum,row)=>sum+Number(row[key]),0);
+ const campaignVisits=(data,source)=>data.campaigns.filter(row=>row.source===source)
+  .reduce((sum,row)=>sum+Number(row.visits),0);
  socialRows=socialChannels.map(([source,canale])=>{
   const visite=source==='telegram'?telegram(report,'visits'):source==='other'
-   ? Math.max(0,total-Number(report.instagram||0)-Number(report.facebook||0)-Number(report.tiktok||0)-Number(report.threads||0)-Number(report.whatsapp||0)-telegram(report,'visits'))
-   : Number(report[source]||0);
+   ? Math.max(0,total-Number(report.instagram||0)-Number(report.facebook||0)-Number(report.tiktok||0)-Number(report.threads||0)-Number(report.whatsapp||0)-telegram(report,'visits')-campaignVisits(report,'youtube')-campaignVisits(report,'pinterest'))
+   : report[source]!=null?Number(report[source]):campaignVisits(report,source);
   const campaignClicks=source==='telegram'?telegram(report,'clicks')
    : report.campaigns.filter(row=>row.source===source&&!(source==='other'&&row.name==='telegram')).reduce((sum,row)=>sum+Number(row.clicks),0);
   const hasCampaign=report.campaigns.some(row=>row.source===source||(source==='telegram'&&row.source==='other'&&row.name==='telegram'));
   const sourceClicks=report.clicksBySource?.[source];
   return {canale,visite,quota_percento:total?Number((100*visite/total).toFixed(1)):null,
-   variazione_visite:visite-(source==='telegram'?telegram(previous,'visits'):source==='other'?0:Number(previous[source]||0)),
+   variazione_visite:visite-(source==='telegram'?telegram(previous,'visits'):source==='other'?0:previous[source]!=null?Number(previous[source]):campaignVisits(previous,source)),
    clic_awin_tracciati:Number.isFinite(Number(sourceClicks))&&sourceClicks!=null?Number(sourceClicks):hasCampaign?campaignClicks:null};
  });
  if(activeSocial==='Threads'&&report.threads==null){
@@ -1068,75 +986,14 @@ function renderSocialComparison(report,previous){
  }
  status.textContent='';
 }
-function tiktokBreakdown(report){
- const totals={organico:0,pagamento:0,non_classificato:Number(report.tiktok),
-  clic_organici:0,clic_pagamento:0,clic_non_classificati:0};
- for(const row of report.campaigns.filter(row=>row.source==='tiktok')){
-  if(row.name.startsWith('tt-organic-')){
-   totals.organico+=Number(row.visits);totals.clic_organici+=Number(row.clicks);
-  }else if(row.name.startsWith('tt-paid-')){
-   totals.pagamento+=Number(row.visits);totals.clic_pagamento+=Number(row.clicks);
-  }else totals.clic_non_classificati+=Number(row.clicks);
- }
- totals.non_classificato=Math.max(0,totals.non_classificato-totals.organico-totals.pagamento);
- return totals;
-}
-const tiktokColumns=[
- ['organico','Visite organiche'],['pagamento','Visite a pagamento'],['non_classificato','Visite senza distinzione'],
- ['clic_organici','Clic Awin organici'],['clic_pagamento','Clic Awin a pagamento'],['clic_non_classificati','Clic Awin senza distinzione']
-];
-let tiktokRows=[];
-document.getElementById('exportTikTok').addEventListener('click',()=>downloadCsv('report-tiktok.csv',tiktokRows));
-async function loadTikTok(range,report,current){
- const tableWrap=document.getElementById('tiktokTable'),
-  status=document.getElementById('tiktokStatus'),exportButton=document.getElementById('exportTikTok');
- tableWrap.replaceChildren();tiktokRows=[];exportButton.disabled=true;
- status.textContent='TikTok…';
- const start=new Date(range.since),end=new Date(range.until);
- const monthly=end-start>32*86400000;
- const periods=[];
- let cursor=start;
- while(cursor<end){
-  const {year,month,day}=dateParts(romeDateFormat,cursor);
-  const next=monthly?moveCalendarDay(year,month+1,1,0):moveCalendarDay(year,month,day,1);
-  const boundary=new Date(Math.min(end,romeMidnight(next.year,next.month,next.day)));
-  const label=romeDateFormat.format(cursor);
-  periods.push({since:cursor.toISOString(),until_at:boundary.toISOString(),label:monthly?label.slice(0,7):label});
-  cursor=boundary;
- }
- const rows=[];
- for(let offset=0;offset<periods.length;offset+=4){
-  if(!current())return;
-  rows.push(...await Promise.all(periods.slice(offset,offset+4).map(async ({label,...period})=>{
-   const {data,error}=periods.length===1?{data:report}:await client.rpc('dashboard_admin_report',period);
-   if(error)throw error;
-   return {periodo:label,...tiktokBreakdown(data)};
-  })));
- }
- if(!current())return;
- const activeRows=rows.filter(row=>tiktokColumns.some(([key])=>row[key]>0));
- tiktokRows=rows;exportButton.disabled=!rows.length;
- if(!activeRows.length){status.textContent='Nessun dato TikTok.';return;}
- const table=document.createElement('table');table.className='data-table';
- const head=table.createTHead().insertRow();
- for(const label of [monthly?'Mese':'Giorno',...tiktokColumns.map(([,label])=>label)])appendText(head,'th',label).scope='col';
- const body=table.createTBody();
- for(const row of activeRows){
-  const line=body.insertRow();
-  appendText(line,'th',row.periodo).scope='row';
-  for(const [key] of tiktokColumns)appendText(line,'td',formatNumber.format(row[key]));
- }
- tableWrap.append(labelReportCells(table));
- status.textContent='';
-}
 async function loadStats(){
  if(statsPeriod.value==='custom'&&!selectedDates){periodStart.focus();return;}
  const version=++statsVersion,authVersion=checkVersion,current=()=>version===statsVersion&&authVersion===checkVersion&&!dashboard.hidden;
  const status=document.getElementById('statsStatus'),range=periodBounds(statsPeriod.value);
- for(const id of ['statVisits','statClicks','statOrders','statCommission','statDirectOrders','statDirectCommission','statDirectChannels'])document.getElementById(id).textContent='—';
- for(const id of ['deltaVisits','deltaClicks','deltaOrders','deltaCommission','deltaDirectOrders','deltaDirectCommission','deltaDirectChannels'])document.getElementById(id).textContent='';
+ for(const id of ['statVisits','statClicks','statOrders','statCommission','statDirectOrders','statDirectCommission'])document.getElementById(id).textContent='—';
+ for(const id of ['deltaVisits','deltaClicks','deltaOrders','deltaCommission','deltaDirectOrders','deltaDirectCommission'])document.getElementById(id).textContent='';
  renderSocialComparison(null);
- for(const id of ['exportTikTok','exportAwin'])document.getElementById(id).disabled=true;
+ for(const id of ['exportAwin'])document.getElementById(id).disabled=true;
  refreshStats.disabled=true;status.textContent='Aggiornamento del pannello per '+statsPeriod.options[statsPeriod.selectedIndex].text.toLowerCase()+'…';
  try{
   const currentRequest=client.rpc('dashboard_admin_report',{since:range.since,until_at:range.until});
@@ -1156,14 +1013,12 @@ async function loadStats(){
    document.getElementById('deltaDirectOrders').textContent='';
    document.getElementById('deltaDirectCommission').textContent='';
    document.getElementById('footwearStores').replaceChildren();
-   document.getElementById('footwearNotes').textContent='';
    document.getElementById('exportAwin').disabled=true;
    }
    void loadCatalogHealth(current);
   });
   renderSocialComparison(currentResult.data,previousResult.data);
   renderTraffic(currentResult.data,previousResult.data);
-  void loadTikTok(range,currentResult.data,current).catch(()=>{if(current())document.getElementById('tiktokStatus').textContent='TikTok: —';});
   void loadTrend(range,current).catch(()=>{if(current())document.getElementById('trendStatus').textContent='Andamento: —';});
   const label=statsPeriod.value==='custom'
    ? [selectedDates.start,selectedDates.end].map(date=>trendDate.format(new Date(date))).join(' – ')
@@ -1218,7 +1073,6 @@ async function refreshLiveTraffic(){
   if(now.error||previous.error||!current())return;
   renderSocialComparison(now.data,previous.data);
   renderTraffic(now.data,previous.data);
-  void loadTikTok(range,now.data,current).catch(()=>{if(current())document.getElementById('tiktokStatus').textContent='TikTok: —';});
   void loadTrend(range,current).catch(()=>{if(current())document.getElementById('trendStatus').textContent='Andamento: —';});
   const time=new Intl.DateTimeFormat('it-IT',{timeStyle:'medium',timeZone:'Europe/Rome'}).format(new Date());
   document.getElementById('statsStatus').textContent='Oggi · Dati del sito aggiornati alle '+time+automaticTrafficLabel();
