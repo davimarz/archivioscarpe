@@ -7,7 +7,7 @@
   "background_color": "#fcfbf4",
   "theme_color": "#fcfbf4",
   "description": "App gratuita: fotografa e archivia le tue scarpe, confrontale per non comprare doppioni e trova le offerte.",
-  "lang": "it",
+  "lang": "it-IT",
   "icons": [
     {
       "src": "./assets/archivio-scarpe-blu.svg",
@@ -31,7 +31,7 @@
       "src": "./assets/archivio-scarpe-blu-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any"
+      "purpose": "any maskable"
     }
   ],
   "shortcuts": [
@@ -71,5 +71,13 @@
         }
       ]
     }
-  ]
+  ],
+  "id": "./",
+  "dir": "ltr",
+  "categories": [
+    "shopping",
+    "lifestyle",
+    "utilities"
+  ],
+  "prefer_related_applications": false
 }

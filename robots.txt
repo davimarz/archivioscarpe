@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
-Disallow: /admin/
+Disallow: /archivioscarpe/admin/
+Disallow: /archivioscarpe/vai.html
 Sitemap: https://davimarz.github.io/archivioscarpe/sitemap.xml
