@@ -505,11 +505,15 @@ main>a{min-height:30px;padding:3px 9px;font-size:.85rem}
  .data-table th:first-child{overflow-wrap:anywhere}
  #dashboard .chart-card svg{height:32px}
 }
+
+  .social-profile-links { display:flex; flex-wrap:wrap; gap:4px; margin-top:6px; }
+  .social-profile-links a { display:inline-flex; align-items:center; min-height:32px; padding:3px 9px; border:1px solid var(--rule,#d8d2bd); border-radius:999px; background:var(--surface,#fff); color:var(--ink); font-size:.82rem; font-weight:700; line-height:1.2; text-decoration:none; white-space:nowrap; }
+  .social-profile-links a:hover, .social-profile-links a:focus-visible { border-color:var(--ink); outline:none; }
 </style>
 </head>
 <body><main>
-<a href="../">← Torna ad Archivio Scarpe</a> · <a href="https://www.instagram.com/archivioscarpe.it/" target="_blank" rel="noopener noreferrer">Instagram @archivioscarpe.it</a>
-<nav aria-label="Profili social Archivio Scarpe" style="display:flex;flex-wrap:wrap;gap:.35rem .75rem;margin-top:.35rem"><a href="https://www.threads.com/@archivioscarpe.it" target="_blank" rel="noopener noreferrer">Threads @archivioscarpe.it</a><a href="https://www.tiktok.com/@archivioscarpe" target="_blank" rel="noopener noreferrer">TikTok @archivioscarpe</a><a href="https://www.facebook.com/profile.php?id=61597884833494" target="_blank" rel="noopener noreferrer">Facebook Archivio Scarpe</a><a href="https://t.me/archivioscarpe" target="_blank" rel="noopener noreferrer">Telegram @archivioscarpe</a><a href="https://www.youtube.com/@archivioscarpe" target="_blank" rel="noopener noreferrer">YouTube @archivioscarpe</a><a href="https://it.pinterest.com/archivioscarpe/" target="_blank" rel="noopener noreferrer">Pinterest @archivioscarpe</a></nav>
+<a href="../">← Torna ad Archivio Scarpe</a>
+<nav class="social-profile-links" aria-label="Profili social Archivio Scarpe"><a href="https://www.instagram.com/archivioscarpe.it/" target="_blank" rel="noopener noreferrer" title="Instagram @archivioscarpe.it">Instagram</a><a href="https://www.threads.com/@archivioscarpe.it" target="_blank" rel="noopener noreferrer" title="Threads @archivioscarpe.it">Threads</a><a href="https://www.tiktok.com/@archivioscarpe" target="_blank" rel="noopener noreferrer" title="TikTok @archivioscarpe">TikTok</a><a href="https://www.facebook.com/profile.php?id=61597884833494" target="_blank" rel="noopener noreferrer" title="Facebook Archivio Scarpe">Facebook</a><a href="https://t.me/archivioscarpe" target="_blank" rel="noopener noreferrer" title="Telegram @archivioscarpe">Telegram</a><a href="https://www.youtube.com/@archivioscarpe" target="_blank" rel="noopener noreferrer" title="YouTube @archivioscarpe">YouTube</a><a href="https://it.pinterest.com/archivioscarpe/" target="_blank" rel="noopener noreferrer" title="Pinterest @archivioscarpe">Pinterest</a></nav>
 <div class="top admin-header"><h1>Amministrazione</h1><img src="../assets/archivio-scarpe-blu.svg" width="52" height="52" alt=""></div>
 <section id="login">
 <form id="loginForm"><label for="email">Email</label><input id="email" type="email" value="davimarz.app@gmail.com" autocomplete="email" required><label for="password">Password</label><input id="password" type="password" autocomplete="current-password"><p><button type="submit" id="passwordSignIn">Accedi</button></p><p><button type="button" id="recover">Password dimenticata?</button></p></form>
