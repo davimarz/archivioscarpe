@@ -1,0 +1,297 @@
+'use strict';
+/*
+ * Conteggi catalogo scaladeiturchi.it — tutte le categorie, solo rivenditori
+ * Awin joined (la selezione joined/italiano avviene in scarica-feed-awin.cjs).
+ * Streaming: legge i feed .csv.gz riga per riga, applica gli stessi filtri
+ * Archivio Scarpe senza il filtro calzature (disponibile, lingua/paese IT se
+ * dichiarati, EUR, immagine https, nome/prezzo/link tracciato, sconto da
+ * prezzo precedente esplicito con le stesse policy rrp/savings_percent),
+ * deduplica tenendo l'offerta col totale piu' basso e produce solo conteggi:
+ * per rivenditore, per categoria e soglie sconto Oltre 5%-90% step 5.
+ * Uso: node scaladeiturchi-conteggi.cjs <cartella-listini> <manifest.json> <report.json> [publisher]
+ */
+const fs = require('node:fs');
+const path = require('node:path');
+const zlib = require('node:zlib');
+
+const [dir, manifestPath, reportPath, publisherArg] = process.argv.slice(2);
+const publisher = publisherArg || '3150312';
+const MIN_DISCOUNT = 40;
+const THRESHOLDS = [];
+for (let t = 5; t <= 90; t += 5) THRESHOLDS.push(t);
+
+const CATEGORY_BY_MERCHANT = {
+  '4 elementos it': 'Moda e calzature', 'allpowers it': 'Elettronica, energia e fai-da-te',
+  'afrodite profumeria it': 'Bellezza e profumeria', 'avilia home': 'Casa e arredo',
+  'bazta it': 'Generalisti e marketplace', 'bontempo profumi it': 'Bellezza e profumeria',
+  'camden rimini it': 'Moda e calzature', 'celebre store': 'Bellezza e profumeria',
+  'cisalfa sport it': 'Sport e outdoor', 'clubfarma it': 'Salute, farmacia e ottica',
+  'ditano profumeria it': 'Bellezza e profumeria', 'doctorquality': 'Salute, farmacia e ottica',
+  'drestige it': 'Moda e calzature', 'esseeffe it': 'Bellezza e profumeria',
+  'eusphera': 'Bellezza e profumeria', 'foot-store it': 'Sport e outdoor',
+  'foreo it': 'Bellezza e profumeria', 'formadore it': 'Salute, farmacia e ottica',
+  'guenda': 'Moda e calzature', 'heimwerkertools it': 'Elettronica, energia e fai-da-te',
+  'imou it': 'Elettronica, energia e fai-da-te', 'kasanova it': 'Casa e arredo',
+  "l'erboristeria monreale (it)": 'Bellezza e profumeria', 'manida it': 'Moda e calzature',
+  'marco cerullo': 'Moda e calzature', 'maxi sport it': 'Sport e outdoor',
+  'moda mare positano it': 'Moda e calzature', 'mood it': 'Moda e calzature',
+  'natugea it': 'Altro da classificare', 'nicchia luxury it': 'Moda e calzature',
+  'onestreet': 'Moda e calzature', 'perletti - ombrelli per passione it': 'Casa e arredo',
+  'plusshop it': 'Generalisti e marketplace', 'sensation profumerie it': 'Bellezza e profumeria',
+  'sportland it': 'Sport e outdoor', 'stylevana it': 'Bellezza e profumeria',
+  'thun it': 'Casa e arredo', 'trotec - it': 'Elettronica, energia e fai-da-te',
+  'velo store - it': 'Sport e outdoor', 'vevor it': 'Elettronica, energia e fai-da-te',
+  'vista expert it': 'Salute, farmacia e ottica', 'voghion global': 'Generalisti e marketplace',
+  'wau': 'Generalisti e marketplace', 'yesshop': 'Generalisti e marketplace',
+};
+
+const clean = v => (typeof v === 'string' || typeof v === 'number') ? String(v).trim() : '';
+const pick = (...vs) => vs.map(clean).find(Boolean) || '';
+const normalize = v => clean(v).toLowerCase().replace(/\s+/g, ' ');
+
+function cents(value, currency) {
+  const raw = clean(value);
+  const unit = clean(currency);
+  if (unit && !/^(EUR|€)$/i.test(unit)) return null;
+  if (!unit && !/EUR|€/i.test(raw)) return null;
+  let text = raw.replace(/^(?:EUR\s*|€\s*)/i, '').replace(/\s*(?:EUR|€)$/i, '').replace(/[\s ]/g, '');
+  const hasDot = text.includes('.'), hasComma = text.includes(',');
+  if (hasDot && hasComma) {
+    const decimal = text.lastIndexOf('.') > text.lastIndexOf(',') ? '.' : ',';
+    text = text.split(decimal === '.' ? ',' : '.').join('').replace(decimal, '.');
+  } else if (hasComma) {
+    text = /^\d{1,3}(,\d{3})+$/.test(text) ? text.split(',').join('') : text.replace(',', '.');
+  } else if (hasDot && /^\d{1,3}(\.\d{3})+$/.test(text)) {
+    text = text.split('.').join('');
+  }
+  if (!/^\d+(?:\.\d{1,2})?$/.test(text)) return null;
+  const result = Math.round(Number(text) * 100);
+  return Number.isSafeInteger(result) ? result : null;
+}
+
+function httpsUrl(value) {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && !url.username && !url.password ? url : null;
+  } catch { return null; }
+}
+
+function trackingLink(record, merchant) {
+  for (const value of [record.aw_deep_link, record.awin_deep_link, record.awin_link, record.affiliate_link, record.link]) {
+    const url = httpsUrl(value);
+    if (url && /^(?:www\.)?awin1\.com$/i.test(url.hostname) &&
+        (url.searchParams.get('a') === publisher || url.searchParams.get('awinaffid') === publisher)) return url.href;
+  }
+  const known = { OneStreet: '128805', 'Voghion Global': '44635' };
+  const merchantId = pick(record.merchant_id, record.advertiser_id, known[merchant]);
+  const destination = httpsUrl(pick(record.merchant_deep_link, record.link));
+  if (!/^\d+$/.test(merchantId) || !destination || /^(?:www\.)?awin1\.com$/i.test(destination.hostname)) return '';
+  const link = new URL('https://www.awin1.com/cread.php');
+  link.search = new URLSearchParams({ awinmid: merchantId, awinaffid: publisher, ued: destination.href });
+  return link.href;
+}
+
+/* Separator detection: peek first line raw. */
+async function detectSeparator(file) {
+  const input = fs.createReadStream(file);
+  const stream = /\.gz$/i.test(file) ? input.pipe(zlib.createGunzip()) : input;
+  stream.setEncoding('utf8');
+  let buf = '';
+  for await (const chunk of stream) {
+    buf += chunk;
+    const nl = buf.indexOf('\n');
+    if (nl >= 0 || buf.length > 65536) { buf = buf.slice(0, nl >= 0 ? nl : buf.length); break; }
+  }
+  stream.destroy(); input.destroy();
+  const header = buf.replace(/^﻿/, '').replace(/^sep=([,;|\t])\r?$/, '$1');
+  if (/^sep=[,;|\t]/.test(buf.replace(/^﻿/, ''))) return buf.replace(/^﻿/, '')[4];
+  let best = ',', bestCount = -1;
+  for (const sep of [',', ';', '|', '\t']) {
+    const count = header.split(sep).length;
+    const fields = header.split(sep).map(f => f.trim().toLowerCase().replace(/^"|"$/g, ''));
+    const ok = fields.some(f => f === 'product_name' || f === 'title') &&
+      fields.some(f => ['search_price', 'store_price', 'price', 'display_price', 'sale_price'].includes(f));
+    if (ok && count > bestCount) { best = sep; bestCount = count; }
+  }
+  return best;
+}
+
+function evaluate(record, merchant) {
+  const name = pick(record.product_name, record.title);
+  const availability = normalize(pick(record.availability, record.in_stock, record.stock_status));
+  if (/^(?:0|no|false|out[ _-]?of[ _-]?stock|sold[ _-]?out|unavailable|esaurito|non disponibile|pre[ _-]?order)$/.test(availability)) return { reject: 'unavailable' };
+  const language = normalize(pick(record.language, record.language_code, record.product_language, record.locale, record.feed_language));
+  if (language && !/^(?:it|ita|italiano|italian|it[-_ ]it)$/.test(language)) return { reject: 'nonItalian' };
+  const country = normalize(pick(record.country, record.country_code, record.feed_country, record.region));
+  if (country && !/^(?:it|ita|italia|italy)$/.test(country)) return { reject: 'nonItalian' };
+  const currency = pick(record.currency, record.currency_code) ||
+    (!('currency' in record) && !('currency_code' in record) ? 'EUR' :
+      (/^(?:EUR\s*|€\s*)\d|\d\s*(?:EUR|€)$/i.test(clean(record.product_price_old)) ? 'EUR' : ''));
+  const current = [record.sale_price, record.search_price, record.store_price, record.price, record.display_price]
+    .map(v => cents(v, currency)).find(v => v > 0);
+  const image = httpsUrl(pick(record.merchant_image_url, record.aw_image_url, record.image_link));
+  const url = trackingLink(record, merchant);
+  if (!name || !current || !image || !url) return { reject: 'incomplete' };
+  const explicitOriginal = [record.product_price_old, record.old_price, record.was_price,
+    record.original_price, record.originalprice, record.previous_price, record.price_before_discount,
+    ...(cents(record.sale_price, currency) === current ? [record.price] : [])]
+    .map(v => cents(v, currency)).find(v => v > current);
+  const referenceValues = [record.rrp_price, record.rrp, record.recommended_retail_price];
+  const referencePrice = referenceValues.map(v => cents(v, currency)).find(v => v > current);
+  let original = explicitOriginal ||
+    (['direct-volley - it', 'foot-store it', 'drestige it'].includes(normalize(merchant)) ? referencePrice : undefined);
+  if (!original) {
+    const rawPercent = clean(record.savings_percent);
+    const percent = /^\d{1,2}(?:[.,]\d{1,2})?\s*%?$/.test(rawPercent)
+      ? Number(rawPercent.replace('%', '').replace(',', '.')) : NaN;
+    if (percent >= 5 && percent <= 99) {
+      if (referencePrice && Math.abs((referencePrice - current) * 100 / referencePrice - percent) < 1) {
+        original = referencePrice;
+      } else if (!referenceValues.some(clean) && ['4 elementos it', 'maxi sport it'].includes(normalize(merchant))) {
+        const estimated = Math.round(current * 100 / (100 - percent));
+        if (Number.isSafeInteger(estimated) && estimated > current) original = estimated;
+      }
+    }
+  }
+  const discount = original > current ? (original - current) / original * 100 : null;
+  const rawGtin = pick(record.product_gtin, record.productgtin, record.ean, record.upc, record.gtin);
+  const gtin = /^(?:\d{8}|\d{12,14})$/.test(rawGtin) && !/^0+$/.test(rawGtin) ? rawGtin.padStart(14, '0') : '';
+  const variant = [record.brand_name || record.brand, record.mpn || record.model_number,
+    record.colour || record.color, record['fashion:size'] || record.size].map(normalize);
+  const brand = variant[0], model = variant[1];
+  const key = brand && model ? JSON.stringify(['model', brand, model, variant[2], variant[3]])
+    : brand && gtin ? JSON.stringify(['gtin', brand, gtin, variant[2], variant[3]])
+    : JSON.stringify(['seller', normalize(merchant), url]);
+  const shipping = cents(record.delivery_cost, currency) || 0;
+  return { key, merchant, discount, total: current + shipping, current };
+}
+
+async function main() {
+  if (!dir || !manifestPath || !reportPath) throw new Error('Uso: node scaladeiturchi-conteggi.cjs <listini> <manifest> <report> [publisher]');
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+  const downloaded = manifest.downloaded || [];
+  const failed = manifest.failed || [];
+  const best = new Map(); // dedupe key -> {merchant, discount, total, current}
+  const merchants = new Map();
+  const stat = name => {
+    if (!merchants.has(name)) merchants.set(name, {
+      merchant: name, category: CATEGORY_BY_MERCHANT[normalize(name)] || 'Altro da classificare',
+      feed: true, rows: 0, invalid: 0, usable: 0, rejected: {},
+    });
+    return merchants.get(name);
+  };
+  for (const feed of downloaded) {
+    const s = stat(feed.advertiserName);
+    const file = path.join(dir, feed.file);
+    const separator = await detectSeparator(file);
+    // monkey-patch separator via closure variable used in csvRecords: re-implement inline
+    let headers = null;
+    for await (const record of csvRecordsWithSeparator(file, separator)) {
+      if (record.__headers) { headers = record.__headers; continue; }
+      s.rows++;
+      if (record.__invalid) { s.invalid++; s.rejected.invalidRecord = (s.rejected.invalidRecord || 0) + 1; continue; }
+      const item = evaluate(record, feed.advertiserName);
+      if (item.reject) { s.rejected[item.reject] = (s.rejected[item.reject] || 0) + 1; continue; }
+      s.usable++;
+      if (item.discount === null || item.discount < 5 || item.discount > 99) {
+        s.rejected.belowMinimumDiscount = (s.rejected.belowMinimumDiscount || 0) + 1;
+        continue;
+      }
+      const prev = best.get(item.key);
+      if (!prev || item.total < prev.total || (item.total === prev.total && item.current < prev.current)) {
+        best.set(item.key, { merchant: item.merchant, discount: item.discount, total: item.total, current: item.current });
+      }
+    }
+    console.log(feed.advertiserName + ' | righe ' + s.rows + ' | utilizzabili ' + s.usable);
+  }
+  for (const feed of failed) {
+    const s = stat(feed.advertiserName);
+    s.feed = false; s.feedError = feed.error || 'download fallito';
+  }
+  const deduped = [...best.values()];
+  const thresholds = {};
+  for (const t of THRESHOLDS) thresholds['oltre' + t] = deduped.filter(d => d.discount >= t - 1e-9).length;
+  const byMerchant40 = new Map();
+  for (const d of deduped) if (d.discount >= MIN_DISCOUNT - 1e-9) byMerchant40.set(d.merchant, (byMerchant40.get(d.merchant) || 0) + 1);
+  const merchantList = [...merchants.values()].map(s => ({
+    ...s, productsAfterFilters: byMerchant40.get(s.merchant) || 0,
+  })).sort((a, b) => a.category.localeCompare(b.category, 'it') || a.merchant.localeCompare(b.merchant, 'it'));
+  const categories = {};
+  for (const s of merchantList) {
+    const c = categories[s.category] ||= { category: s.category, merchants: 0, feeds: 0, rows: 0, productsAfterFilters: 0 };
+    c.merchants++; if (s.feed) c.feeds++; c.rows += s.rows; c.productsAfterFilters += s.productsAfterFilters;
+  }
+  const report = {
+    updatedAt: new Date().toISOString(),
+    minimumDiscountPercent: MIN_DISCOUNT,
+    joinedAdvertisers: manifest.joinedAdvertisers ?? null,
+    feedsInList: manifest.feedsInList ?? null,
+    feedsDownloaded: downloaded.length,
+    feedsFailed: failed.length,
+    skippedByReason: manifest.skippedByReason || {},
+    sourceRows: merchantList.reduce((sum, s) => sum + s.rows, 0),
+    usableOffers: merchantList.reduce((sum, s) => sum + s.usable, 0),
+    dedupedOffersDiscount5Plus: deduped.length,
+    totalProductsAfterFilters: thresholds['oltre' + MIN_DISCOUNT],
+    thresholds,
+    categories: Object.values(categories).sort((a, b) => b.productsAfterFilters - a.productsAfterFilters),
+    merchants: merchantList,
+  };
+  fs.writeFileSync(reportPath, JSON.stringify(report, null, 2) + '\n');
+  console.log('TOTALE dopo filtri (>=40%, deduplicati): ' + report.totalProductsAfterFilters +
+    ' | righe ' + report.sourceRows + ' | feed ' + downloaded.length + '/' + (downloaded.length + failed.length));
+  console.log('Soglie: ' + JSON.stringify(thresholds));
+}
+
+async function* csvRecordsWithSeparator(file, separator) {
+  const input = fs.createReadStream(file);
+  const stream = /\.gz$/i.test(file) ? input.pipe(zlib.createGunzip()) : input;
+  stream.setEncoding('utf8');
+  let headers = null;
+  let field = '', row = [], quoted = false, fieldStart = true, pendingQuote = false, firstChunk = true;
+  const rows = [];
+  const flushRow = () => { row.push(field); field = ''; fieldStart = true; if (row.some(Boolean)) rows.push(row); row = []; };
+  for await (const chunkRaw of stream) {
+    let text = chunkRaw;
+    if (firstChunk) { text = text.replace(/^﻿/, '').replace(/^sep=[,;|\t]\r?\n/i, ''); firstChunk = false; }
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (pendingQuote) {
+        pendingQuote = false;
+        if (c === '"') { field += '"'; continue; }
+        quoted = false;
+      }
+      if (quoted) {
+        if (c === '"') pendingQuote = true;
+        else field += c;
+        continue;
+      }
+      if (c === '"' && fieldStart) { quoted = true; fieldStart = false; continue; }
+      if (c === separator) { row.push(field); field = ''; fieldStart = true; continue; }
+      if (c === '\n' || c === '\r') {
+        if (c === '\r' && text[i + 1] === '\n') i++;
+        flushRow();
+        continue;
+      }
+      field += c; fieldStart = false;
+    }
+    while (rows.length) {
+      const r = rows.shift();
+      if (headers === null) {
+        headers = r.map(h => h.trim().toLowerCase());
+        if (headers.length < 2) throw new Error(file + ': intestazione CSV non riconosciuta');
+        yield { __headers: headers };
+      } else if (r.length !== headers.length) yield { __invalid: true };
+      else yield Object.fromEntries(headers.map((h, idx) => [h, r[idx]]));
+    }
+  }
+  if (field !== '' || row.length) flushRow();
+  while (rows.length) {
+    const r = rows.shift();
+    if (headers === null) continue;
+    if (r.length !== headers.length) yield { __invalid: true };
+    else yield Object.fromEntries(headers.map((h, idx) => [h, r[idx]]));
+  }
+}
+
+main().catch(error => { console.error('Conteggi interrotti: ' + error.message); process.exitCode = 1; });
