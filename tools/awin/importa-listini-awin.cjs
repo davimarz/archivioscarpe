@@ -48,8 +48,11 @@ const notice = {
   feedsDownloaded: report.feedsDownloaded,
   feedsFailed: report.feedsFailed,
   sourceRows: report.sourceRows,
+  usableOffers: report.usableOffers,
+  dedupedOffersDiscount5Plus: report.dedupedOffersDiscount5Plus,
   totalProductsAfterFilters: report.totalProductsAfterFilters,
   thresholds: report.thresholds,
+  verification: report.verification,
   categories: report.categories,
 };
 console.log('::notice title=Scaladeiturchi conteggi::' +
@@ -58,6 +61,7 @@ for (const m of report.merchants) {
   console.log('SCALA-MERCHANT ' + JSON.stringify({
     merchant: m.merchant, category: m.category, feed: m.feed,
     rows: m.rows, productsAfterFilters: m.productsAfterFilters,
+    thresholds: m.thresholds,
   }));
 }
 /* Annotazioni a blocchi (max 8 merchant per notice) e job summary: il
@@ -67,6 +71,7 @@ for (const m of report.merchants) {
 const merchantRows = report.merchants.map(m => ({
   merchant: m.merchant, category: m.category, feed: m.feed,
   rows: m.rows, productsAfterFilters: m.productsAfterFilters,
+  thresholds: m.thresholds,
 }));
 for (let i = 0; i < merchantRows.length; i += 8) {
   console.log('::notice title=Scaladeiturchi merchant ' + (i / 8 + 1) + '::' +
@@ -92,10 +97,28 @@ if (process.env.GITHUB_STEP_SUMMARY) {
     ...report.categories.map(c => '| ' + c.category + ' | ' + c.merchants +
       ' | ' + c.feeds + ' | ' + c.rows + ' | ' + c.productsAfterFilters + ' |'),
     '',
-    '### Soglie sconto',
+    '### Soglie sconto globali (Oltre 5-90 step 5)',
     '',
     '```json',
     JSON.stringify(report.thresholds),
+    '```',
+    '',
+    '### Soglie sconto per categoria',
+    '',
+    '```json',
+    JSON.stringify(report.categories.map(c => ({ category: c.category, thresholds: c.thresholds }))),
+    '```',
+    '',
+    '### Soglie sconto per rivenditore',
+    '',
+    '```json',
+    JSON.stringify(merchantRows.map(m => ({ merchant: m.merchant, category: m.category, thresholds: m.thresholds }))),
+    '```',
+    '',
+    '### Verifica somme soglie',
+    '',
+    '```json',
+    JSON.stringify(report.verification),
     '```',
     '',
   ];

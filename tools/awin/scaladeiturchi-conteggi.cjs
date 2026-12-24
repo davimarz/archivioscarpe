@@ -7,7 +7,11 @@
  * dichiarati, EUR, immagine https, nome/prezzo/link tracciato, sconto da
  * prezzo precedente esplicito con le stesse policy rrp/savings_percent),
  * deduplica tenendo l'offerta col totale piu' basso e produce solo conteggi:
- * per rivenditore, per categoria e soglie sconto Oltre 5%-90% step 5.
+ * per rivenditore, per categoria e soglie sconto Oltre 5%-90% step 5,
+ * calcolate globali, per categoria e per rivenditore (sconto percentuale
+ * differente per categoria nello Space scaladeiturchi-it), con verifica
+ * che le somme per categoria eguaglino le soglie globali e che le somme
+ * dei rivenditori eguaglino le soglie della loro categoria.
  * Uso: node scaladeiturchi-conteggi.cjs <cartella-listini> <manifest.json> <report.json> [publisher]
  */
 const fs = require('node:fs');
@@ -209,17 +213,64 @@ async function main() {
     s.feed = false; s.feedError = feed.error || 'download fallito';
   }
   const deduped = [...best.values()];
-  const thresholds = {};
-  for (const t of THRESHOLDS) thresholds['oltre' + t] = deduped.filter(d => d.discount >= t - 1e-9).length;
-  const byMerchant40 = new Map();
-  for (const d of deduped) if (d.discount >= MIN_DISCOUNT - 1e-9) byMerchant40.set(d.merchant, (byMerchant40.get(d.merchant) || 0) + 1);
-  const merchantList = [...merchants.values()].map(s => ({
-    ...s, productsAfterFilters: byMerchant40.get(s.merchant) || 0,
-  })).sort((a, b) => a.category.localeCompare(b.category, 'it') || a.merchant.localeCompare(b.merchant, 'it'));
+  /* Soglie Oltre 5-90 step 5: globali, per categoria e per rivenditore.
+     Ogni offerta deduplicata conta nel rivenditore vincente (totale piu'
+     basso) e nella categoria di quel rivenditore. */
+  const emptyThresholds = () => Object.fromEntries(THRESHOLDS.map(t => ['oltre' + t, 0]));
+  const thresholds = emptyThresholds();
+  const thresholdsByMerchant = new Map();
+  const thresholdsByCategory = new Map();
+  for (const d of deduped) {
+    const category = merchants.get(d.merchant)?.category ||
+      CATEGORY_BY_MERCHANT[normalize(d.merchant)] || 'Altro da classificare';
+    if (!thresholdsByMerchant.has(d.merchant)) thresholdsByMerchant.set(d.merchant, emptyThresholds());
+    if (!thresholdsByCategory.has(category)) thresholdsByCategory.set(category, emptyThresholds());
+    for (const t of THRESHOLDS) {
+      if (d.discount >= t - 1e-9) {
+        thresholds['oltre' + t]++;
+        thresholdsByMerchant.get(d.merchant)['oltre' + t]++;
+        thresholdsByCategory.get(category)['oltre' + t]++;
+      }
+    }
+  }
+  const merchantList = [...merchants.values()].map(s => {
+    const merchantThresholds = thresholdsByMerchant.get(s.merchant) || emptyThresholds();
+    return {
+      ...s,
+      productsAfterFilters: merchantThresholds['oltre' + MIN_DISCOUNT],
+      thresholds: merchantThresholds,
+    };
+  }).sort((a, b) => a.category.localeCompare(b.category, 'it') || a.merchant.localeCompare(b.merchant, 'it'));
   const categories = {};
   for (const s of merchantList) {
-    const c = categories[s.category] ||= { category: s.category, merchants: 0, feeds: 0, rows: 0, productsAfterFilters: 0 };
+    const c = categories[s.category] ||= {
+      category: s.category, merchants: 0, feeds: 0, rows: 0, productsAfterFilters: 0,
+      thresholds: thresholdsByCategory.get(s.category) || emptyThresholds(),
+    };
     c.merchants++; if (s.feed) c.feeds++; c.rows += s.rows; c.productsAfterFilters += s.productsAfterFilters;
+  }
+  /* Verifica somme: categorie = globale, rivenditori di una categoria =
+     soglie di quella categoria, per ogni soglia Oltre 5-90. */
+  const categoryList = Object.values(categories);
+  const verification = { categoriesSumEqualsGlobal: true, merchantsSumEqualsCategory: true, mismatches: [] };
+  for (const t of THRESHOLDS) {
+    const key = 'oltre' + t;
+    const categoriesSum = categoryList.reduce((sum, c) => sum + c.thresholds[key], 0);
+    if (categoriesSum !== thresholds[key]) {
+      verification.categoriesSumEqualsGlobal = false;
+      verification.mismatches.push({ threshold: key, global: thresholds[key], categoriesSum });
+    }
+    for (const c of categoryList) {
+      const merchantsSum = merchantList.filter(s => s.category === c.category)
+        .reduce((sum, s) => sum + s.thresholds[key], 0);
+      if (merchantsSum !== c.thresholds[key]) {
+        verification.merchantsSumEqualsCategory = false;
+        verification.mismatches.push({ threshold: key, category: c.category, categoryValue: c.thresholds[key], merchantsSum });
+      }
+    }
+  }
+  if (verification.mismatches.length) {
+    throw new Error('Verifica soglie fallita: ' + JSON.stringify(verification.mismatches));
   }
   const report = {
     updatedAt: new Date().toISOString(),
@@ -234,7 +285,8 @@ async function main() {
     dedupedOffersDiscount5Plus: deduped.length,
     totalProductsAfterFilters: thresholds['oltre' + MIN_DISCOUNT],
     thresholds,
-    categories: Object.values(categories).sort((a, b) => b.productsAfterFilters - a.productsAfterFilters),
+    verification,
+    categories: categoryList.sort((a, b) => b.productsAfterFilters - a.productsAfterFilters),
     merchants: merchantList,
   };
   fs.writeFileSync(reportPath, JSON.stringify(report, null, 2) + '\n');
