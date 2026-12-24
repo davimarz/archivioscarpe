@@ -73,6 +73,11 @@ const merchantRows = report.merchants.map(m => ({
   rows: m.rows, productsAfterFilters: m.productsAfterFilters,
   thresholds: m.thresholds,
 }));
+for (const m of report.merchants.filter(x => x.category.startsWith('Elettronica'))) {
+  console.log('::notice title=Scaladeiturchi diagnostica ' + m.merchant + '::' +
+    JSON.stringify({merchant:m.merchant,rows:m.rows,usable:m.usable,invalid:m.invalid,rejected:m.rejected,headers:m.headers,separator:m.separator,diagnostics:m.diagnostics})
+      .replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A'));
+}
 for (let i = 0; i < merchantRows.length; i += 8) {
   console.log('::notice title=Scaladeiturchi merchant ' + (i / 8 + 1) + '::' +
     JSON.stringify(merchantRows.slice(i, i + 8))
