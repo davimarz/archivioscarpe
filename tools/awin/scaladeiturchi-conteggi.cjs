@@ -22,7 +22,7 @@ const [dir, manifestPath, reportPath, publisherArg] = process.argv.slice(2);
 const publisher = publisherArg || '3150312';
 const MIN_DISCOUNT = 40;
 const THRESHOLDS = [];
-for (let t = 5; t <= 90; t += 5) THRESHOLDS.push(t);
+for (let t = 0; t <= 90; t += 5) THRESHOLDS.push(t);
 
 const CATEGORY_BY_MERCHANT = {
   '4 elementos it': 'Moda e calzature', 'allpowers it': 'Elettronica, energia e fai-da-te',
@@ -191,6 +191,7 @@ async function main() {
   const downloaded = manifest.downloaded || [];
   const failed = manifest.failed || [];
   const best = new Map(); // dedupe key -> {merchant, discount, total, current}
+  const best0 = new Map(); // oltre0: usable after other filters, even no discount
   const merchants = new Map();
   const stat = name => {
     if (!merchants.has(name)) merchants.set(name, {
@@ -225,6 +226,10 @@ async function main() {
       if (Object.values(d.candidateOld||{}).some(v=>v>d.current && (v-d.current)/v*100>=5)) dg.counterfactual.candidateOld5++;
       if (Object.values(d.candidatePercent||{}).some(v=>v>=5&&v<=99)) dg.counterfactual.candidatePercent5++;
       if (dg.samples.length<3 && !(item.discount>=5)) dg.samples.push({current:d.current,explicitOriginal:d.explicitOriginal,referencePrice:d.referencePrice,savingsPercent:d.savingsPercent,candidateOld:d.candidateOld,candidatePercent:d.candidatePercent});
+      const prev0 = best0.get(item.key);
+      if (!prev0 || item.total < prev0.total || (item.total === prev0.total && item.current < prev0.current)) {
+        best0.set(item.key, { merchant: item.merchant, discount: item.discount, total: item.total, current: item.current });
+      }
       if (item.discount === null || item.discount < 5 || item.discount > 99) {
         s.rejected.belowMinimumDiscount = (s.rejected.belowMinimumDiscount || 0) + 1;
         continue;
@@ -260,6 +265,14 @@ async function main() {
         thresholdsByCategory.get(category)['oltre' + t]++;
       }
     }
+  }
+  for (const d of best0.values()) {
+    const category = merchants.get(d.merchant)?.category || CATEGORY_BY_MERCHANT[normalize(d.merchant)] || 'Altro da classificare';
+    if (!thresholdsByMerchant.has(d.merchant)) thresholdsByMerchant.set(d.merchant, emptyThresholds());
+    if (!thresholdsByCategory.has(category)) thresholdsByCategory.set(category, emptyThresholds());
+    thresholds.oltre0++;
+    thresholdsByMerchant.get(d.merchant).oltre0++;
+    thresholdsByCategory.get(category).oltre0++;
   }
   const merchantList = [...merchants.values()].map(s => {
     const merchantThresholds = thresholdsByMerchant.get(s.merchant) || emptyThresholds();
@@ -311,6 +324,8 @@ async function main() {
     sourceRows: merchantList.reduce((sum, s) => sum + s.rows, 0),
     usableOffers: merchantList.reduce((sum, s) => sum + s.usable, 0),
     dedupedOffersDiscount5Plus: deduped.length,
+    dedupedOffersDiscount0Plus: best0.size,
+    discount0Definition: '0%+ = prodotti dopo altri filtri (joined IT, disponibile, lingua/paese IT se dichiarati, EUR, immagine https, nome/prezzo/link tracciato, deduplica) anche senza sconto o prezzo barrato',
     totalProductsAfterFilters: thresholds['oltre' + MIN_DISCOUNT],
     thresholds,
     verification,
