@@ -74,16 +74,6 @@ const merchantRows = report.merchants.map(m => ({
   thresholds: m.thresholds,
 }));
 console.log('::notice title=Scaladeiturchi oltre0 merchant::' + JSON.stringify(report.merchants.map(m=>[m.merchant,m.thresholds.oltre0])).replace(/%/g,'%25'));
-for (const m of report.merchants.filter(x => x.category.startsWith('Elettronica'))) {
-  console.log('::notice title=Scaladeiturchi diagnostica ' + m.merchant + '::' +
-    JSON.stringify({merchant:m.merchant,rows:m.rows,usable:m.usable,invalid:m.invalid,rejected:m.rejected,headers:m.headers,separator:m.separator,diagnostics:m.diagnostics})
-      .replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A'));
-}
-for (let i = 0; i < merchantRows.length; i += 8) {
-  console.log('::notice title=Scaladeiturchi merchant ' + (i / 8 + 1) + '::' +
-    JSON.stringify(merchantRows.slice(i, i + 8))
-      .replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A'));
-}
 if (process.env.GITHUB_STEP_SUMMARY) {
   const lines = [
     '## Scaladeiturchi conteggi tutte categorie',
