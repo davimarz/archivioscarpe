@@ -60,5 +60,46 @@ for (const m of report.merchants) {
     rows: m.rows, productsAfterFilters: m.productsAfterFilters,
   }));
 }
+/* Annotazioni a blocchi (max 8 merchant per notice) e job summary: il
+   dettaglio per merchant resta leggibile dal run anche senza scaricare
+   l'artefatto. Il report completo viene anche committato sul branch PR
+   dal job report-branch. */
+const merchantRows = report.merchants.map(m => ({
+  merchant: m.merchant, category: m.category, feed: m.feed,
+  rows: m.rows, productsAfterFilters: m.productsAfterFilters,
+}));
+for (let i = 0; i < merchantRows.length; i += 8) {
+  console.log('::notice title=Scaladeiturchi merchant ' + (i / 8 + 1) + '::' +
+    JSON.stringify(merchantRows.slice(i, i + 8))
+      .replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A'));
+}
+if (process.env.GITHUB_STEP_SUMMARY) {
+  const lines = [
+    '## Scaladeiturchi conteggi tutte categorie',
+    '',
+    'Righe sorgente: ' + report.sourceRows +
+      ' · Prodotti dopo filtri (>=40%): ' + report.totalProductsAfterFilters,
+    '',
+    '| Merchant | Categoria | Feed | Righe | Prodotti dopo filtri |',
+    '|---|---|---|---:|---:|',
+    ...merchantRows.map(m => '| ' + m.merchant + ' | ' + m.category + ' | ' +
+      (m.feed ? 'si' : 'no') + ' | ' + m.rows + ' | ' + m.productsAfterFilters + ' |'),
+    '',
+    '### Categorie',
+    '',
+    '| Categoria | Merchant | Feed | Righe | Prodotti dopo filtri |',
+    '|---|---:|---:|---:|---:|',
+    ...report.categories.map(c => '| ' + c.category + ' | ' + c.merchants +
+      ' | ' + c.feeds + ' | ' + c.rows + ' | ' + c.productsAfterFilters + ' |'),
+    '',
+    '### Soglie sconto',
+    '',
+    '```json',
+    JSON.stringify(report.thresholds),
+    '```',
+    '',
+  ];
+  fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n'));
+}
 console.log('Conteggi scaladeiturchi completati: totale dopo filtri ' +
   report.totalProductsAfterFilters);
