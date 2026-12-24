@@ -158,6 +158,21 @@ function evaluate(record, merchant) {
     }
   }
   const discount = original > current ? (original - current) / original * 100 : null;
+  const percentOf = v => { const raw=clean(v); return /^\d{1,3}(?:[.,]\d{1,2})?\s*%?$/.test(raw) ? Number(raw.replace('%','').replace(',','.')) : NaN; };
+  const candidateOldFields=['list_price','retail_price','regular_price','normal_price','full_price','compare_at_price','crossed_price','strikethrough_price','base_price','price_was','wasprice','msrp','recommended_price','product_price','rrp_price','rrp','recommended_retail_price'];
+  const candidatePercentFields=['discount_percent','discount_percentage','percentage_discount','sale_percent','promotion_percent','savings_percentage','savings_percent'];
+  const fieldDiag={};
+  for (const f of [...candidateOldFields,'product_price_old','old_price','was_price','original_price','previous_price','price_before_discount','sale_price','search_price','store_price','price','display_price','currency','currency_code','availability','in_stock','language','country']) {
+    if (f in record) fieldDiag[f]={present:1,nonEmpty:clean(record[f])?1:0,parsedCents:cents(record[f],currency||'EUR'),sample:clean(record[f]).slice(0,40)};
+  }
+  const diag={
+    current, explicitOriginal:explicitOriginal||null, referencePrice:referencePrice||null,
+    savingsPercent:percentOf(record.savings_percent),
+    rrpDiscount:referencePrice>current?(referencePrice-current)/referencePrice*100:null,
+    candidateOld:Object.fromEntries(candidateOldFields.filter(f=>clean(record[f])).map(f=>[f,cents(record[f],currency||'EUR')])),
+    candidatePercent:Object.fromEntries(candidatePercentFields.filter(f=>clean(record[f])).map(f=>[f,percentOf(record[f])])),
+    fields:fieldDiag,
+  };
   const rawGtin = pick(record.product_gtin, record.productgtin, record.ean, record.upc, record.gtin);
   const gtin = /^(?:\d{8}|\d{12,14})$/.test(rawGtin) && !/^0+$/.test(rawGtin) ? rawGtin.padStart(14, '0') : '';
   const variant = [record.brand_name || record.brand, record.mpn || record.model_number,
@@ -167,7 +182,7 @@ function evaluate(record, merchant) {
     : brand && gtin ? JSON.stringify(['gtin', brand, gtin, variant[2], variant[3]])
     : JSON.stringify(['seller', normalize(merchant), url]);
   const shipping = cents(record.delivery_cost, currency) || 0;
-  return { key, merchant, discount, total: current + shipping, current };
+  return { key, merchant, discount, total: current + shipping, current, diag };
 }
 
 async function main() {
@@ -180,7 +195,7 @@ async function main() {
   const stat = name => {
     if (!merchants.has(name)) merchants.set(name, {
       merchant: name, category: CATEGORY_BY_MERCHANT[normalize(name)] || 'Altro da classificare',
-      feed: true, rows: 0, invalid: 0, usable: 0, rejected: {},
+      feed: true, rows: 0, invalid: 0, usable: 0, rejected: {}, headers: [], separator: null, diagnostics: { fieldStats:{}, discountReasons:{}, counterfactual:{rrpAlone5:0,savingsAlone5:0,candidateOld5:0,candidatePercent5:0}, samples:[] },
     });
     return merchants.get(name);
   };
@@ -191,12 +206,25 @@ async function main() {
     // monkey-patch separator via closure variable used in csvRecords: re-implement inline
     let headers = null;
     for await (const record of csvRecordsWithSeparator(file, separator)) {
-      if (record.__headers) { headers = record.__headers; continue; }
+      if (record.__headers) { headers = record.__headers; s.headers=headers; s.separator=separator; continue; }
       s.rows++;
       if (record.__invalid) { s.invalid++; s.rejected.invalidRecord = (s.rejected.invalidRecord || 0) + 1; continue; }
       const item = evaluate(record, feed.advertiserName);
       if (item.reject) { s.rejected[item.reject] = (s.rejected[item.reject] || 0) + 1; continue; }
       s.usable++;
+      const d=item.diag||{}; const dg=s.diagnostics;
+      for (const [f,v] of Object.entries(d.fields||{})) { const fs=dg.fieldStats[f] ||= {present:0,nonEmpty:0,parsed:0,greaterThanCurrent:0,samples:[]}; fs.present+=v.present; fs.nonEmpty+=v.nonEmpty; if(v.parsedCents)fs.parsed++; if(v.parsedCents>d.current)fs.greaterThanCurrent++; if(v.sample&&fs.samples.length<3&&!fs.samples.includes(v.sample))fs.samples.push(v.sample); }
+      let reason='recognized';
+      if (!d.explicitOriginal && d.referencePrice && !(item.discount>=5)) reason='rrpOnlyOrMismatch';
+      else if (!d.explicitOriginal && !d.referencePrice && d.savingsPercent>=5) reason='savingsOnlyIgnored';
+      else if (!d.explicitOriginal && !d.referencePrice && !(d.savingsPercent>=5)) reason='noRecognizedDiscountField';
+      else if (item.discount!==null && item.discount<5) reason='recognizedBelow5';
+      dg.discountReasons[reason]=(dg.discountReasons[reason]||0)+1;
+      if (d.rrpDiscount>=5) dg.counterfactual.rrpAlone5++;
+      if (d.savingsPercent>=5 && d.savingsPercent<=99) dg.counterfactual.savingsAlone5++;
+      if (Object.values(d.candidateOld||{}).some(v=>v>d.current && (v-d.current)/v*100>=5)) dg.counterfactual.candidateOld5++;
+      if (Object.values(d.candidatePercent||{}).some(v=>v>=5&&v<=99)) dg.counterfactual.candidatePercent5++;
+      if (dg.samples.length<3 && !(item.discount>=5)) dg.samples.push({current:d.current,explicitOriginal:d.explicitOriginal,referencePrice:d.referencePrice,savingsPercent:d.savingsPercent,candidateOld:d.candidateOld,candidatePercent:d.candidatePercent});
       if (item.discount === null || item.discount < 5 || item.discount > 99) {
         s.rejected.belowMinimumDiscount = (s.rejected.belowMinimumDiscount || 0) + 1;
         continue;
