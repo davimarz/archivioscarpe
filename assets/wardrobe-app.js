@@ -324,67 +324,179 @@
       navigator.storage.persist().catch(() => {});
     }
 
-    // ---- Installazione dell'app (PWA) ----
+    // ---- Installazione guidata: crea l'icona in Home (PWA) ----
+    // Nessun sito puo creare l'icona in silenzio: il browser richiede sempre
+    // la conferma dell'utente (Android «Installa», iPhone «Aggiungi»).
     let deferredInstallPrompt = null;
+    let relatedAppInstalled = false;
     const INSTALL_DISMISSED_KEY = 'archivio_install_dismissed_v1';
 
     function isAppInstalled() {
-      return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+      return relatedAppInstalled ||
+        window.matchMedia('(display-mode: standalone)').matches ||
+        window.navigator.standalone === true;
     }
     function isIosDevice() {
       return /iphone|ipad|ipod/i.test(navigator.userAgent) ||
         (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     }
+    function isAndroidDevice() { return /android/i.test(navigator.userAgent); }
     function isInAppBrowser() {
-      return /tiktok|instagram|fbav|fban|fb_iab|line\/|micromessenger/i.test(navigator.userAgent);
+      return /tiktok|instagram|fbav|fban|fb_iab|threads|pinterest|telegram|whatsapp|snapchat|line\/|micromessenger|gsa\//i.test(navigator.userAgent);
+    }
+    function installBrowserKind() {
+      const ua = navigator.userAgent || '';
+      if (/edg\//i.test(ua)) return 'edge';
+      if (/firefox|fxios/i.test(ua)) return 'firefox';
+      if (/crios|chrome|chromium/i.test(ua)) return 'chrome';
+      if (/safari/i.test(ua)) return 'safari';
+      return 'altro';
+    }
+    function installCtaLabel() {
+      if (isInAppBrowser()) return '🌐 Apri nel browser';
+      if (isIosDevice()) return '🍎 Metti l’icona in Home';
+      if (isAndroidDevice()) return '📲 Crea l’icona sul telefono';
+      return '💻 Crea l’icona sul desktop';
     }
 
     function updateInstallUI() {
       const installed = isAppInstalled();
-      const dismissedAt = Number(localStorage.getItem(INSTALL_DISMISSED_KEY) || 0);
+      let dismissedAt = 0;
+      try { dismissedAt = Number(localStorage.getItem(INSTALL_DISMISSED_KEY) || 0); } catch {}
       const snoozed = dismissedAt && Date.now() - dismissedAt < 14 * 24 * 60 * 60 * 1000;
       const hero = document.getElementById('installHero');
       if (hero) hero.hidden = installed || snoozed;
-      const settingsButton = document.getElementById('settingsInstallButton');
+      const headerButton = document.getElementById('headerInstallButton');
+      if (headerButton) headerButton.hidden = installed;
+      const label = installCtaLabel();
+      for (const id of ['installAppButton', 'settingsInstallButton']) {
+        const button = document.getElementById(id);
+        if (button) { button.textContent = label; button.hidden = installed; }
+      }
+      const heroSub = document.getElementById('installHeroSub');
+      if (heroSub && !installed) {
+        heroSub.textContent = isInAppBrowser()
+          ? 'Dentro questa app l’icona non si può creare: prima aprila nel browser del telefono.'
+          : isIosDevice()
+            ? 'Su iPhone l’icona si crea con 3 tocchi: te li mostriamo uno alla volta.'
+            : 'Crea l’icona sul telefono: si apre come una vera app, gratis e senza account.';
+      }
+      const settingsTitle = document.getElementById('settingsInstallTitle');
       const settingsText = document.getElementById('settingsInstallText');
-      if (settingsButton) settingsButton.hidden = installed;
-      if (settingsText && installed) settingsText.textContent = 'Archivio Scarpe è già installata su questo dispositivo. Buon archivio!';
+      if (installed) {
+        if (settingsTitle) settingsTitle.textContent = '✅ L’icona è già in Home';
+        if (settingsText) settingsText.textContent = 'Archivio Scarpe è già installata su questo dispositivo: trovi l’icona col logo nella schermata Home.';
+      }
     }
 
-    function showInstallHelp(html) {
-      for (const id of ['installHelp', 'settingsInstallHelp']) {
-        const el = document.getElementById(id);
-        if (el) { el.innerHTML = html; el.hidden = false; }
+    async function refreshRelatedInstalled() {
+      if (!navigator.getInstalledRelatedApps) return;
+      try {
+        const apps = await navigator.getInstalledRelatedApps();
+        if (apps && apps.length) { relatedAppInstalled = true; updateInstallUI(); }
+      } catch {}
+    }
+
+    function showInstallSheet(title, sub, steps, options = {}) {
+      const sheet = document.getElementById('installSheet');
+      if (!sheet) return;
+      document.getElementById('installSheetTitle').textContent = title;
+      document.getElementById('installSheetSub').textContent = sub;
+      document.getElementById('installSheetSteps').innerHTML = steps.map((step, i) =>
+        '<li><span class="install-step-num">' + (i + 1) + '</span>' +
+        '<span class="install-step-icon" aria-hidden="true">' + step[0] + '</span>' +
+        '<span>' + step[1] + '</span></li>').join('');
+      const copy = document.getElementById('installCopyLink');
+      if (copy) copy.hidden = !options.copyLink;
+      const status = document.getElementById('installCopyStatus');
+      if (status) status.textContent = '';
+      const arrow = document.getElementById('installSheetArrow');
+      if (arrow) arrow.hidden = !options.arrow;
+      sheet.hidden = false;
+      const titleEl = document.getElementById('installSheetTitle');
+      sheet.scrollIntoView({ block: 'end' });
+      if (titleEl) titleEl.focus({ preventScroll: true });
+    }
+    function closeInstallSheet() {
+      const sheet = document.getElementById('installSheet');
+      if (sheet) sheet.hidden = true;
+    }
+    async function copyInstallLink() {
+      const url = 'https://davimarz.github.io/archivioscarpe/';
+      const status = document.getElementById('installCopyStatus');
+      try {
+        await navigator.clipboard.writeText(url);
+        if (status) status.textContent = 'Link copiato: incollalo nel browser del telefono.';
+      } catch {
+        if (status) status.textContent = 'Copia questo link: ' + url;
       }
+    }
+    function showInstalledSheet() {
+      showInstallSheet('✅ L’icona è già in Home',
+        'Archivio Scarpe è già sul telefono: trovi l’icona col logo nella schermata Home.',
+        [['🏠', 'Cerca in Home l’icona <strong>Archivio Scarpe</strong>'],
+         ['👟', 'Toccala per aprire l’app a schermo intero'],
+         ['🏷️', 'Vai alle <strong>Offerte</strong> dal -40%']]);
+    }
+    function showMenuSteps() {
+      const browser = installBrowserKind();
+      if (isIosDevice()) {
+        showInstallSheet('Metti l’icona in Home',
+          'Su iPhone l’icona si crea con 3 tocchi. L’ultimo tocco è la tua conferma.',
+          [['⬆️', 'Tocca <strong>Condividi</strong> in basso'],
+           ['➕', 'Scegli <strong>Aggiungi a Home</strong>'],
+           ['✅', 'Tocca <strong>Aggiungi</strong>: l’icona col logo compare in Home']],
+          { arrow: browser === 'safari' });
+        return;
+      }
+      if (browser === 'safari') {
+        showInstallSheet('Crea l’icona sul desktop',
+          'Da Safari aggiungi Archivio Scarpe al Dock o alla Home.',
+          [['⬆️', 'Apri <strong>Condividi</strong> o il menu <strong>File</strong>'],
+           ['➕', 'Scegli <strong>Aggiungi al Dock</strong>'],
+           ['✅', 'Conferma: l’icona col logo è pronta']]);
+        return;
+      }
+      if (browser === 'firefox') {
+        showInstallSheet(isAndroidDevice() ? 'Crea l’icona sul telefono' : 'Crea l’icona sul desktop',
+          'Da Firefox si crea dal menu del browser.',
+          [['⋮', 'Apri il <strong>menu</strong> di Firefox'],
+           ['📲', 'Scegli <strong>Installa</strong> o <strong>Aggiungi a Home</strong>'],
+           ['✅', 'Conferma: l’icona col logo compare in Home']]);
+        return;
+      }
+      showInstallSheet(isAndroidDevice() ? 'Crea l’icona sul telefono' : 'Crea l’icona sul desktop',
+        'Si crea dal menu del browser, gratis e senza account.',
+        [['⋮', 'Tocca il menu <strong>⋮</strong> del browser'],
+         ['📲', 'Scegli <strong>Installa app</strong> o <strong>Aggiungi a schermata Home</strong>'],
+         ['✅', 'Tocca <strong>Installa</strong>: l’icona col logo compare in Home']]);
     }
 
     async function installApp() {
-      if (isAppInstalled()) { updateInstallUI(); return; }
+      await refreshRelatedInstalled();
+      if (isAppInstalled()) { updateInstallUI(); showInstalledSheet(); return; }
       if (isInAppBrowser()) {
-        showInstallHelp('<strong>Per installarla, aprila nel browser.</strong><ol>' +
-          '<li>Tocca il menu <strong>⋯</strong> in alto</li>' +
-          '<li>Scegli <strong>Apri nel browser</strong></li>' +
-          '<li>Tocca di nuovo <strong>Installa l’app gratuita</strong></li></ol>');
+        showInstallSheet('Prima apri nel browser',
+          'Dentro questa app l’icona non si può creare: prima si esce nel browser del telefono.',
+          [['⋯', 'Tocca <strong>⋯</strong> in alto'],
+           ['🌐', 'Scegli <strong>Apri nel browser</strong>'],
+           ['📲', 'Tocca <strong>Crea l’icona sul telefono</strong> e conferma']],
+          { copyLink: true });
         return;
       }
       if (deferredInstallPrompt) {
-        deferredInstallPrompt.prompt();
-        const choice = await deferredInstallPrompt.userChoice.catch(() => null);
-        if (choice && choice.outcome === 'accepted') deferredInstallPrompt = null;
+        const promptEvent = deferredInstallPrompt;
+        deferredInstallPrompt = null; // evento consumato anche se rifiuta
+        try {
+          await promptEvent.prompt();
+          const choice = await promptEvent.userChoice.catch(() => null);
+          if (choice && choice.outcome === 'accepted') { updateInstallUI(); return; }
+        } catch {}
+        showMenuSteps();
         updateInstallUI();
         return;
       }
-      if (isIosDevice()) {
-        showInstallHelp('<strong>Su iPhone si installa da Safari:</strong><ol>' +
-          '<li>Tocca <strong>Condividi</strong> (il quadrato con la freccia in su)</li>' +
-          '<li>Scegli <strong>Aggiungi alla schermata Home</strong></li>' +
-          '<li>Tocca <strong>Aggiungi</strong>: l’icona è in Home, gratis</li></ol>');
-        return;
-      }
-      showInstallHelp('<strong>Installazione dal menu del browser:</strong><ol>' +
-        '<li>Tocca il menu <strong>⋮</strong> del browser</li>' +
-        '<li>Scegli <strong>Installa app</strong> oppure <strong>Aggiungi a schermata Home</strong></li>' +
-        '<li>Conferma: l’icona è in Home, gratis</li></ol>');
+      showMenuSteps();
     }
 
     function dismissInstallCard() {
@@ -399,11 +511,14 @@
     });
     window.addEventListener('appinstalled', () => {
       deferredInstallPrompt = null;
+      relatedAppInstalled = true;
+      closeInstallSheet();
       updateInstallUI();
-      showToast('Archivio Scarpe installata. La trovi nella schermata Home!');
+      showToast('✅ Icona creata: la trovi nella schermata Home!');
     });
     document.addEventListener('DOMContentLoaded', () => {
       updateInstallUI();
+      refreshRelatedInstalled();
       updateBackupStatus();
       // Scorciatoie dall'icona dell'app installata (manifest): ?tab=add|check|promotions
       const requestedTab = new URLSearchParams(location.search).get('tab');

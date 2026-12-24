@@ -31,7 +31,7 @@
   </script>
   <meta name="theme-color" content="#fcfbf4">
   <meta name="application-name" content="Archivio Scarpe">
-  <link rel="manifest" href="./manifest.webmanifest?v=9">
+  <link rel="manifest" href="./manifest.webmanifest?v=10">
   <link rel="icon" type="image/svg+xml" href="./assets/archivio-scarpe-blu.svg">
   <link rel="icon" type="image/png" href="./assets/archivio-scarpe-blu-192.png">
   <link rel="apple-touch-icon" href="./assets/archivio-scarpe-blu-180.png">
@@ -313,7 +313,7 @@
     @media(min-width:640px){#promotionsFilterDialog{inset:0;margin:auto;border-radius:16px}}
 </style>
   <link rel="stylesheet" href="./assets/camera.css">
-  <link rel="stylesheet" href="./assets/guardaroba.css?v=22">
+  <link rel="stylesheet" href="./assets/guardaroba.css?v=23">
   <link rel="stylesheet" href="./assets/migliorie.css?v=6">
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans pb-32">
@@ -340,6 +340,7 @@
     </div>
 
 
+    <button id="headerInstallButton" type="button" onclick="installApp()" aria-label="Crea l’icona di Archivio Scarpe sul telefono" class="header-install-button">📲 Crea icona</button>
     <button id="headerSettingsButton" type="button" onclick="switchTab('settings')" aria-label="Apri impostazioni" title="Impostazioni" class="absolute right-4 top-1/2 -translate-y-1/2 shrink-0 w-11 h-11 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-300"><i class="fa-solid fa-gear"></i></button>
   </header>
 
@@ -350,9 +351,10 @@
       <div id="installHero" class="install-hero" hidden>
         <button type="button" class="install-dismiss" onclick="dismissInstallCard()" aria-label="Chiudi invito a installare">×</button>
         <h2 class="hero-title">Le tue scarpe,<br><span class="lime">niente doppioni.</span></h2>
-        <p class="hero-sub">Archivia, confronta e trova le offerte.</p>
-        <button type="button" id="installAppButton" class="install-cta" onclick="installApp()">📲 Installa l'app gratuita</button>
-        <p class="hero-note">Icona in Home · Schermo intero · Anche offline</p>
+        <p class="hero-sub" id="installHeroSub">Crea l’icona sul telefono: si apre come una vera app, gratis e senza account.</p>
+        <button type="button" id="installAppButton" class="install-cta" onclick="installApp()">📲 Crea l’icona sul telefono</button>
+        <p class="hero-note">Gratis · Nessun account · Icona col logo in Home</p>
+        <button type="button" class="install-later" onclick="dismissInstallCard()">Non ora</button>
         <div id="installHelp" class="install-help" hidden></div>
       </div>
       <div id="backupReminder" class="backup-reminder" hidden>
@@ -618,9 +620,9 @@
     <section id="view-settings" class="hidden space-y-2">
       <h2 class="text-lg font-bold">Impostazioni</h2>
       <div id="settingsInstallCard" class="rounded-2xl border border-slate-800 p-3 space-y-2">
-        <p class="text-sm font-bold text-slate-100">📲 App installabile gratuita</p>
-        <p class="help-text" id="settingsInstallText">Installa Archivio Scarpe nella schermata Home: si apre a schermo intero e funziona anche offline.</p>
-        <button type="button" id="settingsInstallButton" class="install-cta" onclick="installApp()">Installa l'app gratuita</button>
+        <p class="text-sm font-bold text-slate-100" id="settingsInstallTitle">📲 Crea l’icona sul telefono</p>
+        <p class="help-text" id="settingsInstallText">Metti l’icona Archivio Scarpe, col suo logo, nella schermata Home: si apre a schermo intero e funziona anche offline.</p>
+        <button type="button" id="settingsInstallButton" class="install-cta" onclick="installApp()">📲 Crea l’icona sul telefono</button>
         <div id="settingsInstallHelp" class="install-help" hidden></div>
       </div>
       <div class="rounded-2xl bg-slate-900 border border-slate-800 p-3 space-y-2">
@@ -798,11 +800,24 @@
         <li><strong>💾 Memorizza</strong><span>Se il pulsante è verde o arancione, toccalo per salvare la scarpa. Controlla marca, modello e taglia, poi conferma. Le tue scarpe restano in <b>Armadio</b>.</span></li>
         <li><strong>🏷️ Cerca le offerte</strong><span>In <b>Armadio</b> la barra delle offerte scorre da sola: puoi anche scorrerla con il dito. Oppure tocca <b>Offerte</b> in basso: trovi solo sconti veri, di almeno il <b>40%</b>. Tocca una scarpa per andare al negozio e comprarla.</span></li>
         <li><strong>♥ Segna i preferiti</strong><span>Tocca il piccolo cuore sulla scheda di un'offerta; diventa rosso. La freccia accanto serve per condividerla. Se il prezzo scende, alla riapertura trovi il badge rosso sul tasto Offerte e l'elenco dei cali in cima alle Offerte.</span></li>
-        <li><strong>📲 Installa l'app gratis</strong><span>Tocca “Installa l'app gratuita” in alto nella home: avrai l'icona sul telefono, come una vera app.</span></li>
+        <li><strong>📲 Crea l’icona sul telefono</strong><span>Tocca “📲 Crea icona” in alto e segui i 3 passi: l’icona col logo compare in Home, come una vera app.</span></li>
         <li><strong>🛡️ Salva una copia</strong><span>Le tue scarpe sono salvate solo su questo telefono: non c’è un account che le sincronizza. Ogni tanto tocca l’ingranaggio in alto a destra e salva una copia fuori dal telefono: così non le perdi se lo cambi o lo rompi.</span></li>
       </ol>
       <button type="button" class="simple-guide-ok" onclick="closeSimpleGuide()">Ho capito, grazie!</button>
     </div>
+  </div>
+  <div id="installSheet" class="install-sheet" hidden role="dialog" aria-modal="true" aria-labelledby="installSheetTitle">
+    <div class="install-sheet-card">
+      <button type="button" class="install-sheet-close" onclick="closeInstallSheet()" aria-label="Chiudi la guida">✕</button>
+      <h2 id="installSheetTitle" tabindex="-1">Crea l’icona sul telefono</h2>
+      <p id="installSheetSub" class="install-sheet-sub"></p>
+      <ol id="installSheetSteps" class="install-steps"></ol>
+      <button type="button" id="installCopyLink" class="install-copy" onclick="copyInstallLink()" hidden>🔗 Copia link</button>
+      <p id="installCopyStatus" class="install-copy-status" role="status"></p>
+      <button type="button" class="install-sheet-ok" onclick="closeInstallSheet()">Ho capito</button>
+      <button type="button" class="install-sheet-later" onclick="dismissInstallCard();closeInstallSheet()">Non ora</button>
+    </div>
+    <div id="installSheetArrow" class="install-sheet-arrow" hidden aria-hidden="true">⬇</div>
   </div>
   <div id="offlineStatus" class="hidden fixed top-2 right-2 z-50 rounded-lg bg-amber-500 text-slate-950 px-3 py-1 text-xs font-bold" role="status">Offline · archivio locale disponibile</div>
   <div id="appToast" class="hidden fixed bottom-24 left-1/2 -translate-x-1/2 z-50 max-w-xs w-[90%] rounded-xl bg-emerald-700 text-white px-4 py-3 text-sm text-center shadow-xl" role="status" aria-live="polite"></div>
@@ -824,7 +839,7 @@
   <script src="./assets/master-core.js?v=9"></script>
   <script src="./assets/camera.js?v=2"></script>
   <script src="./assets/archive-storage.js?v=1"></script>
-  <script src="./assets/wardrobe-app.js?v=14"></script>
+  <script src="./assets/wardrobe-app.js?v=15"></script>
   <script src="./assets/gemini-app.js?v=5"></script>
 
   <script src="./assets/footwear.js?v=2"></script>
